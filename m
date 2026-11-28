@@ -1,37 +1,74 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/27/10
-Message-ID: <87wlpys71v.fsf@gentoo.org>
-Date: Fri, 27 Nov 2026 14:06:04 +0000
-From: Sam James <sam@...too.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/28/1
+Message-ID: <awrEJl/RmvbkQcBQ@256bit.org>
+Date: Sat, 28 Nov 2026 13:08:06 +0100
+From: Christian Brabandt <cb@...bit.org>
 To: oss-security@...ts.openwall.com
-Subject: Fwd: Security vulnerabilities fixed in WeeChat 4.10.5
+Subject: [vim-security] Windows: job_start() and system() run executables from cwd in Vim < 9.2.1421
 Content-Type: text/plain; charset=utf-8
 
+Windows: job_start() and system() run executables from cwd in Vim < 9.2.1421
+============================================================================
+Date: 28.11.2026
+Severity: Medium
+CVE: *requested, not yet assigned*
+CWE: Uncontrolled Search Path Element (CWE-427)
 
--------------------- Start of forwarded message --------------------
-Date: Thu, 26 Nov 2026 22:35:20 +0100
-From: Sébastien Helleu <flashcode@...shtux.org>
-To: weechat-security@...gnu.org
-Subject: Security vulnerabilities fixed in WeeChat 4.10.5
+## Summary
 
-Hi all,
+On Windows, Vim may execute a program from the current directory instead of
+the intended system program, when a script or plugin starts it using
+`job_start()`, `term_start()` or `system()` with a List argument.  This is a
+follow-up to GHSA-g77q-xrww-p834.
 
-Two security vulnerabilities have been fixed in WeeChat 4.10.5, which was
-released on November 26th, 2026:
+## Description
 
-- WSA-2026-33: [IRC] Sender of IRC message removed with an incomplete WeeChat
-  color code in a message tag.
-- WSA-2026-34: [Xfer] Allocation of Resources Without Limits or Throttling
+Patch v9.1.1947 fixed GHSA-g77q-xrww-p834 by setting the
+`$NoDefaultCurrentDirectoryInExePath` environment variable before running
+external commands through the shell, so that `cmd.exe` no longer searches the
+current directory for executables.
 
-For more information, see the security page:
-https://weechat.org/doc/weechat/security/
+However, `job_start()`, `term_start()` (using ConPTY) and, since patch
+v9.2.0025, `system()` and `systemlist()` with a List argument do not use the
+shell, but call `CreateProcessW()` directly.  The environment variable was not
+set for these calls, so `CreateProcessW()` still searched the current
+directory before the system directories and `$PATH`.
 
+An attacker could place a trojanized executable with a common name (e.g.
+`git.exe`) in a project folder.  It would run when the user opens a file there
+and a plugin starts that program by its name, e.g. a Git integration, a
+language server client or a linter.
+
+## Impact
+
+Arbitrary code execution with the privileges of the user running Vim.
+
+Exploitation requires:
+- Vim running on Windows
+- the current directory set to an attacker-controlled directory, e.g. a cloned
+  repository, by starting Vim there, by `:cd`, `:lcd` or `:tcd`, or by opening
+  a file from Windows Explorer
+- a script or plugin that starts an external program by its name using
+  `job_start()`, `term_start()` or `system()` with a List argument
+
+Since this requires a script or plugin that starts external programs by their
+name and the user working in an attacker-controlled directory, the severity
+is rated medium.
+
+## Acknowledgements
+
+The Vim project would like to thank Mark Woods for reporting the issue.
+
+## References
+
+The issue has been fixed as of Vim patch [v9.2.1421](https://github.com/vim/vim/releases/tag/v9.2.1421).
+
+- [Commit](https://github.com/vim/vim/commit/0602bccebe16e20e4a11edcc02078ce653f35dba)
+- [Github Security Advisory](https://github.com/vim/vim/security/advisories/GHSA-6mf5-6cf6-hf9c)
+- [Related: GHSA-g77q-xrww-p834](https://github.com/vim/vim/security/advisories/GHSA-g77q-xrww-p834)
+
+Best,
+Christian
 -- 
-Sébastien Helleu
-
-web: weechat.org / flashtux.org
-irc: FlashCode @ irc.libera.chat
-
--------------------- End of forwarded message --------------------
-
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+Wie man sein Kind nicht nennen sollte: 
+  Bred R. Zaun 
