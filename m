@@ -1,74 +1,57 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/28/1
-Message-ID: <awrEJl/RmvbkQcBQ@256bit.org>
-Date: Sat, 28 Nov 2026 13:08:06 +0100
-From: Christian Brabandt <cb@...bit.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/28/2
+Message-ID: <awsl_RpQ7Tz3ta8I@donburi.himad.notcom.org>
+Date: Sat, 28 Nov 2026 21:19:26 +0200
+From: Valtteri Vuorikoski <vuori@...com.org>
 To: oss-security@...ts.openwall.com
-Subject: [vim-security] Windows: job_start() and system() run executables from cwd in Vim < 9.2.1421
+Subject: CVE-2026-99362: Pre-auth heap overflow in the Linux NFS server "NFS2ROOT"
 Content-Type: text/plain; charset=utf-8
 
-Windows: job_start() and system() run executables from cwd in Vim < 9.2.1421
-============================================================================
-Date: 28.11.2026
-Severity: Medium
-CVE: *requested, not yet assigned*
-CWE: Uncontrolled Search Path Element (CWE-427)
+Since it looks like this wasn't here yet, forwarding in case someone missed
+the latest branded kernel vulnerability: NFS2ROOT.
 
-## Summary
+Summary section of the OpenSec advisory <https://opensec.in/blog/nfs2root-cve-2026-99362>:
 
-On Windows, Vim may execute a program from the current directory instead of
-the intended system program, when a script or plugin starts it using
-`job_start()`, `term_start()` or `system()` with a List argument.  This is a
-follow-up to GHSA-g77q-xrww-p834.
+  Pre-auth heap overflow in the Linux NFS server (nfsd)
 
-## Description
+  Fixed in Linux 6.12.117, 6.18.61, 7.3.2 and 7.4-rc1. Update the kernel and reboot.
 
-Patch v9.1.1947 fixed GHSA-g77q-xrww-p834 by setting the
-`$NoDefaultCurrentDirectoryInExePath` environment variable before running
-external commands through the shell, so that `cmd.exe` no longer searches the
-current directory for executables.
+  What you need to know
 
-However, `job_start()`, `term_start()` (using ConPTY) and, since patch
-v9.2.0025, `system()` and `systemlist()` with a List argument do not use the
-shell, but call `CreateProcessW()` directly.  The environment variable was not
-set for these calls, so `CreateProcessW()` still searched the current
-directory before the system directories and `$PATH`.
+    What: a pre-auth heap overflow in the kernel's NFS server, nfsd.
+    Who: any Linux host serving NFSv4.1 or 4.2 (the default) on a reachable tcp/2049.
+    Impact: one TCP connection writes 61 bytes past a kernel heap object; chained, that gives a root shell.
+    Now: patch and reboot. Until then, firewall tcp/2049.
 
-An attacker could place a trojanized executable with a common name (e.g.
-`git.exe`) in a project folder.  It would run when the user opens a file there
-and a plugin starts that program by its name, e.g. a Git integration, a
-language server client or a linter.
+[end quote]
 
-## Impact
+The patch is apparently 5d5a72e965c8b6ec870f114b9fe4961b8697732e
+<https://github.com/torvalds/linux/commit/5d5a72e965c8>. From the commit message:
 
-Arbitrary code execution with the privileges of the user running Vim.
+  nfsd: preflight SEQUENCE replies before accepting a slot
+  
+  nfsd4_sequence() narrows the reply buffer to the session's cached
+  reply limit before it accepts the slot seqid. A client may negotiate
+  ca_maxresponsesize_cached down to NFSD_MIN_HDR_SEQ_SZ, and
+  nfsd4_alloc_slot() then gives every slot a zero-length sl_data[]. A
+  COMPOUND tag can fill that narrowed buffer until it holds the
+  SEQUENCE opcode but not the status word that follows.
+  nfsd4_encode_operation() returns without running
+  nfsd4_encode_sequence(), so cstate.data_offset stays zero. It leaves
+  op->status at nfs_ok as well, so the COMPOUND is treated as having
+  succeeded.
 
-Exploitation requires:
-- Vim running on Windows
-- the current directory set to an attacker-controlled directory, e.g. a cloned
-  repository, by starting Vim there, by `:cd`, `:lcd` or `:tcd`, or by opening
-  a file from Windows Explorer
-- a script or plugin that starts an external program by its name using
-  `job_start()`, `term_start()` or `system()` with a List argument
+  nfsd4_store_cache_entry() declines to cache a lone SEQUENCE that
+  returned an error. That test reads the status the operation
+  reported, so it passes here. The copy starts at offset zero and
+  takes the whole reply, RPC and COMPOUND headers included, into the
+  zero-length sl_data[]. The COMPOUND tag is copied along with it, so
+  the client picks most of the bytes written past the end of the slot[.]
 
-Since this requires a script or plugin that starts external programs by their
-name and the user working in an attacker-controlled directory, the severity
-is rated medium.
+[end quote]
 
-## Acknowledgements
+Debian has updates for all supported releases according to Security Tracker
+<https://security-tracker.debian.org/tracker/CVE-2026-99362>.
 
-The Vim project would like to thank Mark Woods for reporting the issue.
-
-## References
-
-The issue has been fixed as of Vim patch [v9.2.1421](https://github.com/vim/vim/releases/tag/v9.2.1421).
-
-- [Commit](https://github.com/vim/vim/commit/0602bccebe16e20e4a11edcc02078ce653f35dba)
-- [Github Security Advisory](https://github.com/vim/vim/security/advisories/GHSA-6mf5-6cf6-hf9c)
-- [Related: GHSA-g77q-xrww-p834](https://github.com/vim/vim/security/advisories/GHSA-g77q-xrww-p834)
-
-Best,
-Christian
--- 
-Wie man sein Kind nicht nennen sollte: 
-  Bred R. Zaun 
+ -valtteri
+ 
