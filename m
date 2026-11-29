@@ -1,51 +1,29 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/2
-Message-ID: <291cc99a-535e-481d-9113-0461be11142e@cpansec.org>
-Date: Mon, 30 Nov 2026 00:02:28 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-120362: Email::Address::XS versions before 1.06 for Perl allow injection of extra addresses when formatting a display name that contains "=?"
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/3
+Message-ID: <18b0c9f4-4f41-a481-0133-9a110b7b7266@apache.org>
+Date: Sun, 29 Nov 2026 13:22:22 +0000
+From: Arrigo Marchiori <ardovm@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-90625: Apache OpenOffice: HyperSQL Arbitrary File Creation Vulnerability 
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-120362                                      CPAN Security Group
-========================================================================
+Severity: important 
 
-         CVE ID:  CVE-2026-120362
+Affected versions:
 
-   Distribution:  Email-Address-XS
-       Versions:  before 1.06
-       MetaCPAN:  https://metacpan.org/dist/Email-Address-XS
-       VCS Repo:  https://github.com/pali/Email-Address-XS
+- Apache OpenOffice through 4.1.16
 
+Description:
 
-Email::Address::XS versions before 1.06 for Perl allow injection of
-extra addresses when formatting a display name that contains "=?"
+A missing control over program settings in the HSQLDB module of Apache OpenOffice versions through 4.1.16 allows a crafted database file to create arbitrary files with arbitrary contents.
+Users are recommended to upgrade to version 4.1.17, which fixes this issue.
 
-Description
------------
-Email::Address::XS versions before 1.06 for Perl allow injection of
-extra addresses when formatting a display name that contains "=?".
+Credit:
 
-The formatter treats any display name or group name containing "=?" as
-an RFC 2047 encoded word and writes it without quoting or escaping. A
-name such as "=? <admin@...mple.com>, x" is emitted as address-list
-syntax.
+truff working with TrendAI Zero Day Initiative (finder)
 
-An attacker who controls a display name passed to
-format_email_addresses or format can add recipients to the formatted
-address list.
+References:
 
-Problem types
--------------
-- CWE-116 Improper Encoding or Escaping of Output
-
-Solutions
----------
-Upgrade to Email-Address-XS 1.06 or later.
-
-References
-----------
-https://metacpan.org/release/PALI/Email-Address-XS-1.06/changes
-https://metacpan.org/release/PALI/Email-Address-XS-1.06/diff/PALI/Email-Address-XS-1.05
+https://openoffice.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-90625
 
