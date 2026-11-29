@@ -1,54 +1,41 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/5
-Message-ID: <0532f3d3-460f-4a5d-8aff-433c8cf9d58e@cpansec.org>
-Date: Sun, 29 Nov 2026 21:42:55 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-130488: PAGI::FastAPI versions from 1.0.0 before 1.4.0 for Perl serve requests without registered authentication or CSRF middleware in applications built with to_app
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/2
+Message-ID: <9ef6cba2-3b01-69a7-9974-2a588c85fc2e@apache.org>
+Date: Sun, 29 Nov 2026 08:04:59 +0000
+From: Serge Huber <shuber@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-126634: Apache Unomi: Public context personalization sanitizer does not apply filtered contents 
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-130488                                      CPAN Security Group
-========================================================================
+Severity: important 
+    CVSS 4.0: 8.8 (high) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:N/SC:N/SI:N/SA:N
 
-         CVE ID:  CVE-2026-130488
+Affected versions:
 
-   Distribution:  PAGI-FastAPI
-       Versions:  from 1.0.0 before 1.4.0
-       MetaCPAN:  https://metacpan.org/dist/PAGI-FastAPI
-       VCS Repo:  https://github.com/manwar/PAGI-FastAPI
+- Apache Unomi 1.5.2 before 3.1.0
+- Apache Unomi 4.0.0-rc1 before 4.0.0
+
+Description:
+
+Incomplete List of Disallowed Inputs vulnerability in Apache Unomi.
 
 
-PAGI::FastAPI versions from 1.0.0 before 1.4.0 for Perl serve requests
-without registered authentication or CSRF middleware in applications
-built with to_app
 
-Description
------------
-PAGI::FastAPI versions from 1.0.0 before 1.4.0 for Perl serve requests
-without registered authentication or CSRF middleware in applications
-built with to_app.
+This issue affects Apache Unomi: from 1.5.2 before 3.1.0, from 4.0.0-rc1 before 4.0.0.
 
-add_middleware keeps middleware objects in a separate stack. These
-include PAGI::Middleware classes such as Auth::Basic, and the CSRF
-middleware that enable_csrf installs. to_app, the entry point the
-documentation deploys with, never applies that stack, and nothing warns
-that the middleware does not run. Middleware registered as a code
-reference is unaffected.
 
-A remote attacker can call protected routes without credentials and
-forge cross-site state-changing requests.
 
-Problem types
--------------
-- CWE-306 Missing Authentication for Critical Functionality
-- CWE-352 Cross-Site Request Forgery
+Users are recommended to upgrade to version 3.1.0 or 4.0.0, which fix this issue.
 
-Solutions
----------
-Upgrade to PAGI-FastAPI 1.4.0 or later.
+Credit:
 
-References
-----------
-https://metacpan.org/release/MANWAR/PAGI-FastAPI-v1.4.0/changes
+MopMonk (finder)
+
+References:
+
+https://github.com/apache/unomi/pull/876
+https://github.com/apache/unomi/pull/890
+https://unomi.apache.org/security/cve-2026-126634.txt
+https://unomi.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-126634
 
