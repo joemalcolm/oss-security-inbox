@@ -1,60 +1,31 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/7
-Message-ID: <43dd9baf-f69d-4b23-bdf7-efc2ab834e5d@cpansec.org>
-Date: Sun, 29 Nov 2026 22:43:03 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-40558: Net::FTP versions before 3.17 for Perl connect the passive data channel to the address named in the server's PASV reply
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/4
+Message-ID: <25e47f37-8186-b313-b51c-41c9e188d461@apache.org>
+Date: Sun, 29 Nov 2026 13:26:07 +0000
+From: Arrigo Marchiori <ardovm@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-90638: Apache OpenOffice: Out-of-bounds write in CFF - OpenType decoding 
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-40558                                       CPAN Security Group
-========================================================================
+Severity: important 
 
-         CVE ID:  CVE-2026-40558
+Affected versions:
 
-   Distribution:  libnet
-       Versions:  before 3.17
-       MetaCPAN:  https://metacpan.org/dist/libnet
-       VCS Repo:  https://github.com/steve-m-hay/perl-libnet
+- Apache OpenOffice through 4.1.16
 
-   Distribution:  perl
-       Versions:  from 5.7.3 through 5.45.5
-       MetaCPAN:  https://metacpan.org/dist/perl
-       VCS Repo:  https://github.com/Perl/perl5
+Description:
 
+An uncontrolled memory access in the PDF export code of Apache OpenOffice versions through 4.1.16 allows a crafted CFF font to cause an out-of-bounds write, causing program crash or memory corruption.
 
-Net::FTP versions before 3.17 for Perl connect the passive data channel
-to the address named in the server's PASV reply
+Users are recommended to upgrade to version 4.1.17, which fixes this issue.
 
-Description
------------
-Net::FTP versions before 3.17 for Perl connect the passive data channel
-to the address named in the server's PASV reply.
+Credit:
 
-The pasv method uses the IP address from the server's 227 reply for the
-data connection and never compares it with the control connection's
-peer.
+Kai Martin (KG3N Dynamics) (finder)
+Noam Hamnich from EXPONE (finder)
 
-A malicious FTP server can make the client open TCP connections to
-arbitrary hosts and ports, including internal addresses reachable only
-from the client.
+References:
 
-Problem types
--------------
-- CWE-918 Server-Side Request Forgery
-
-Workarounds
------------
-Install libnet 3.17 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.17 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/4e5ce1cfa901a9bc2aad2b635b5434154983ff12.patch
-https://metacpan.org/release/SHAY/libnet-3.17/changes
+https://openoffice.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-90638
 
