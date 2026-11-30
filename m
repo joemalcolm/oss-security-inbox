@@ -1,53 +1,36 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/18
-Message-ID: <1803f357-32c1-b8ea-98c0-c43bb1cc19ad@apache.org>
-Date: Mon, 30 Nov 2026 13:07:54 +0000
-From: Andrea Cosentino <acosentino@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/8
+Message-ID: <d4b6f234-a008-4df0-4a53-b00fd583258b@apache.org>
+Date: Mon, 30 Nov 2026 10:30:29 +0000
+From: Lukasz Lenart <lukaszlenart@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-105968: Apache Camel: camel-netty-http matches security-constraint roles by substring instead of exact value 
+Subject: CVE-2026-133639: Apache Struts: Javatemplates plugin writes additional tag attributes without HTML escaping 
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 3.1: 5.9 (medium) CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N
+Severity: low 
 
 Affected versions:
 
-- Apache Camel (org.apache.camel:camel-netty-http) 4.0.0 before 4.18.6
-- Apache Camel (org.apache.camel:camel-netty-http) 4.19.0 before 4.22.2
+- Apache Struts 2.2.1 through 2.3.37
+- Apache Struts 2.5.0 through 2.5.33
+- Apache Struts 6.0.0 through 6.12.0
+- Apache Struts 7.0.0 through 7.4.0
 
 Description:
 
-Improper Authorization vulnerability in Apache Camel Netty HTTP component.
+Improper neutralization of input during web page generation ('Cross-site Scripting') vulnerability in Apache Struts. If the application uses the Javatemplates plugin, an additional attribute passed to a UI tag, that is an attribute which is not part of the tag's own attribute set and is written through to the rendered element, is placed into the page without HTML escaping. Where such an attribute carries a value derived from the request, a crafted request could inject markup or script into the rendered page. Applications rendering the UI tags with the default FreeMarker templates are not affected.
 
+This issue affects Apache Struts: from 2.2.1 through 2.3.37, from 2.5.0 through 2.5.33, from 6.0.0 through 6.12.0, from 7.0.0 through 7.4.0.
 
-
-This issue affects Apache Camel: from 4.0.0 before 4.18.6, from 4.19.0 before 4.22.2.
-
-
-
-In camel-netty-http, the roles declared in a security constraint were compared to the authenticated roles using substring matching rather than exact comparison. A role whose name merely contained a required role as a substring could therefore satisfy a constraint it should not, so a caller could reach a route whose authorization it was not entitled to pass. The fixed releases match security-constraint roles by exact value.
-
-
-
-Users are recommended to upgrade to 4.18.6 for the 4.18.x LTS releases stream, to 4.22.2 for the 4.22.x LTS releases stream, or to 4.23.0.
-
-Solution:
-
-Upgrade to a fixed Apache Camel release; see the fixed versions in the affected ranges and the linked issue.
+Users are recommended to upgrade to version 6.13.0 or 7.5.0, which fixes the issue.
 
 Credit:
 
-Andrea Cosentino (finder)
-Andrea Cosentino (remediation developer)
-Claude Security (tool)
+Claude and Ada Logics (finder)
 
 References:
 
-https://camel.apache.org/security/CVE-2026-105968.html
-https://issues.apache.org/jira/browse/CAMEL-25376
-https://github.com/apache/camel/pull/27432
-https://github.com/apache/camel/pull/27441
-https://github.com/apache/camel/pull/27481
-https://incubator.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-105968
+https://cwiki.apache.org/confluence/display/WW/S2-083
+https://struts.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-133639
 
