@@ -1,47 +1,53 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/19
-Message-ID: <20261130151127.GA17118@openwall.com>
-Date: Mon, 30 Nov 2026 16:11:27 +0100
-From: Solar Designer <solar@...nwall.com>
-To: ipedrosa@...hat.com
-Cc: Alejandro Colomar <alx+shadow@...nel.org>, oss-security@...ts.openwall.com, serge@...lyn.com, Dickson Wu <dickson.wu@...tik.com>
-Subject: Re: Re: [PATCH v7 0/2] shadow: Security fix for newgidmap(1)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/18
+Message-ID: <1803f357-32c1-b8ea-98c0-c43bb1cc19ad@apache.org>
+Date: Mon, 30 Nov 2026 13:07:54 +0000
+From: Andrea Cosentino <acosentino@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-105968: Apache Camel: camel-netty-http matches security-constraint roles by substring instead of exact value 
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+Severity: 
+    CVSS 3.1: 5.9 (medium) CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N
 
-I'm sorry I'm late to follow up on this.
+Affected versions:
 
-On Wed, Nov 25, 2026 at 09:05:05AM +0100, ipedrosa@...hat.com wrote:
-> I'll shed a bit of light on this matter. Yesterday, someone from Red Hat's 
-> internal security team got in touch with me and shared the link, asking 
-> whether I thought it was necessary to open a CVE. To be honest, I hadn't 
-> been following this discussion very closely, but from what I had gathered, 
-> it did seem necessary to open one. Given that the link was already public, 
-> I didn't think it was necessary to place an embargo on it.
+- Apache Camel (org.apache.camel:camel-netty-http) 4.0.0 before 4.18.6
+- Apache Camel (org.apache.camel:camel-netty-http) 4.19.0 before 4.22.2
 
-Yes, what you did was right.  Alejandro previously gave linux-distros
-including Red Hat advance notice, but the embargo ended on November 22.
+Description:
 
-I am surprised Red Hat does not appear to be tracking this CVE further
-yet, beyond this Bugzilla entry.  No "access" page for this CVE yet.
-Was it overlooked while on linux-distros?  Severity under-estimated?
-I expect it will be an Important once you score it.
+Improper Authorization vulnerability in Apache Camel Netty HTTP component.
 
-> On 24/11/2026 22:47, Alejandro Colomar <alx+shadow@...nel.org> wrote:
-> >Yup; I was a bit confused by the report coming encrypted but having
-> >a link to a public github page with the report.  We kept it embargoed
-> >because
-> >
-> >1)  The issue wasn't too critical, so even if some people might have
-> >     found that, I don't think they could do much harm.
-> >
-> >2)  There were some chances that nobody had found that link.  Hopefully,
-> >     the reporter didn't share that link with other people.
-> >
-> >3)  If we went public before having a fix, we'd have given that link
-> >     more publicity.
 
-This makes sense to me.  Thank you!
 
-Alexander
+This issue affects Apache Camel: from 4.0.0 before 4.18.6, from 4.19.0 before 4.22.2.
+
+
+
+In camel-netty-http, the roles declared in a security constraint were compared to the authenticated roles using substring matching rather than exact comparison. A role whose name merely contained a required role as a substring could therefore satisfy a constraint it should not, so a caller could reach a route whose authorization it was not entitled to pass. The fixed releases match security-constraint roles by exact value.
+
+
+
+Users are recommended to upgrade to 4.18.6 for the 4.18.x LTS releases stream, to 4.22.2 for the 4.22.x LTS releases stream, or to 4.23.0.
+
+Solution:
+
+Upgrade to a fixed Apache Camel release; see the fixed versions in the affected ranges and the linked issue.
+
+Credit:
+
+Andrea Cosentino (finder)
+Andrea Cosentino (remediation developer)
+Claude Security (tool)
+
+References:
+
+https://camel.apache.org/security/CVE-2026-105968.html
+https://issues.apache.org/jira/browse/CAMEL-25376
+https://github.com/apache/camel/pull/27432
+https://github.com/apache/camel/pull/27441
+https://github.com/apache/camel/pull/27481
+https://incubator.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-105968
+
