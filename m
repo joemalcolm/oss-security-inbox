@@ -1,37 +1,55 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/1
-Message-ID: <618596b0-09d6-1f9c-335e-d3d689e4f530@apache.org>
-Date: Mon, 30 Nov 2026 23:12:18 +0000
-From: Cole Greer <colegreer@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-74249: Apache TinkerPop: DoS: CWE-770 unbounded pre-allocation in the GraphBinary deserializer 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/23
+Message-ID: <f3840a6e-92e0-4db5-bd77-d6829d04fe5e@cpansec.org>
+Date: Mon, 30 Nov 2026 21:19:00 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-137097: Net::WoRMS versions before 1.901 for Perl allow SQL injection via SOAP response fields in the SQL output of printRecord
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+========================================================================
+CVE-2026-137097                                      CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-137097
 
-- Apache TinkerPop through 3.7.6
-- Apache TinkerPop 3.8.0 through 3.8.1
-
-Description:
-
-Allocation of resources without limits or throttling vulnerability in Apache TinkerPop, which could be utilized in a DoS attack.
-
+   Distribution:  Net-WoRMS
+       Versions:  before 1.901
+       MetaCPAN:  https://metacpan.org/dist/Net-WoRMS
 
 
-This issue affects GraphBinary serialization in gremlin-core: through 3.7.6, from 3.8.0 through 3.8.1.
+Net::WoRMS versions before 1.901 for Perl allow SQL injection via SOAP
+response fields in the SQL output of printRecord
 
+Description
+-----------
+Net::WoRMS versions before 1.901 for Perl allow SQL injection via SOAP
+response fields in the SQL output of printRecord.
 
+Net::WoRMS is a tool for querying the World Register of Marine Species
+(WoRMS).
 
-Users are recommended to upgrade to version 3.7.7 or 3.8.2, which fixes the issue.
+The SQL output format writes each record from the WoRMS SOAP service as
+an INSERT statement. String values escape ' as \', which standard SQL
+does not treat as an escape, and backslashes are left as they are. The
+AphiaID and valid_AphiaID values are written unquoted with no numeric
+check. The default endpoint uses plain HTTP.
 
-Credit:
+An attacker who controls the SOAP response, including anyone on the
+network path to the default endpoint, can run arbitrary SQL when the
+generated script is loaded into a database.
 
-n0mi1k Security (finder)
+Problem types
+-------------
+- CWE-89 Improper Neutralization of Special Elements used in an SQL
+   Command ('SQL Injection')
 
-References:
+Solutions
+---------
+Upgrade to Net-WoRMS 1.901 or later.
 
-https://tinkerpop.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-74249
+References
+----------
+https://metacpan.org/release/HUCKFINN/Net-WoRMS-1.901/source/CHANGELOG
+https://metacpan.org/release/HUCKFINN/Net-WoRMS-1.901/diff/HUCKFINN/Net-WoRMS-1.9
 
