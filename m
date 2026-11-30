@@ -1,35 +1,64 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/9
-Message-ID: <0a6d90ae-b526-f704-6a77-5b8898635877@apache.org>
-Date: Mon, 30 Nov 2026 10:30:36 +0000
-From: Lukasz Lenart <lukaszlenart@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/20
+Message-ID: <CA+H=a0eNQL=+XDdbATPBs-xp-2QfM2W6cQpt=R33K3cv+KboFQ@mail.gmail.com>
+Date: Mon, 30 Nov 2026 12:25:55 -0700
+From: Hard Keel <contact@...dkeel.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-133640: Apache Struts: Incomplete fix for CVE-2026-104712: disproportionate response size when rendering BigDecimal request parameters 
+Subject: Quantum Scan 0.7: open-source inventory of quantum-vulnerable and weak encryption, feedback welcome
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Hi all,
 
-Affected versions:
+I've been working on Quantum Scan, an Apache-2.0 command-line tool and
+GitHub Action that tries to find where a project or network still
+depends on encryption a quantum computer will break, plus the weak
+stuff that's already broken. Some of you may have seen an earlier
+version on pqc-forum. The feedback I've gotten has helped shape this
+release, and I'm hoping this list can find what I'm still missing.
 
-- Apache Struts 2.5.12 through 2.5.33
-- Apache Struts 6.0.0 through 6.12.0
-- Apache Struts 7.0.0 through 7.4.0
+What it currently looks for:
 
-Description:
+- RSA, ECDSA, ECDH, Ed25519, X25519 and DH in code, including JWT and
+JOSE names like RS256 and ES256, with the NIST replacement and IR 8547
+date for each
+- MD5, SHA-1, DES/3DES, RC4, ECB, DSA, RSA under 2048 bits and TLS 1.0/1.1
+- exposed settings in Terraform, CloudFormation, Kubernetes,
+Dockerfiles and nginx/Apache/HAProxy config
+- leaked keys and passwords, masked in output
+- certificates, public keys and JSON Web Keys in your files, read for
+their real algorithm, curve and key size
+- container images saved with docker save or podman save, offline:
+system encryption packages, sshd and OpenSSL settings, and keys left
+in any layer
+- with "map", for domains you've proved with a DNS TXT record: TLS and
+SSH from the outside (about six handshakes, no logins), the OIDC or
+SAML signing algorithm, hybrid ML-KEM support, and forgotten hostnames
+from certificate transparency logs
+- on the local machine and LAN, read only: SSH, OpenSSL, certificate
+and Windows SChannel settings, and routers, printers and cameras still
+on Telnet, factory certificates or setup pages
 
-Asymmetric resource consumption (amplification) vulnerability in Apache Struts. The fix released for CVE-2026-104712 in Struts 6.12.0 and 7.4.0 does not cover all affected values. When a request parameter is bound to an arbitrary-precision decimal (java.math.BigDecimal) property that is then rendered as text through the property tag or a form field, the framework can still produce a response many orders of magnitude larger than the request, allowing an unauthenticated remote attacker to exhaust server CPU and outbound network capacity with sustained low-volume traffic. Applications that do not bind request parameters to BigDecimal properties, or never render such a property as text through the property tag or a form field, are not affected. Properties of other numeric types are not affected.
+Output is a CycloneDX 1.6 CBOM, SARIF 2.1.0, and a migration plan
+ordered by deadline. No dependencies. On a workstation it sends one
+anonymized summary per run by default (rounded counts and a random ID,
+never code, files, hostnames or IPs), and nothing from CI unless you
+turn it on; --offline or DO_NOT_TRACK=1 turns it off.
 
-This issue affects Apache Struts: from 2.5.12 through 2.5.33, from 6.0.0 through 6.12.0, from 7.0.0 through 7.4.0.
+As a sanity check, I scanned 100 of the most-starred projects on
+GitHub on November 20. 36 use RSA or elliptic-curve encryption in
+their own code, 7 name a post-quantum algorithm, and only 8 of 118 MD5
+and SHA-1 uses I checked by hand were real security choices. Write-up:
+https://hardkeel.com/learn/open-source-encryption-study/
 
-Users are recommended to upgrade to version 6.13.0 or 7.5.0, which fixes the issue.
+It's far from perfect. It follows values across files and into
+functions, but it isn't full data-flow analysis, so values built at
+run time or kept in objects can slip past, and Terraform variables
+aren't followed yet. If you try it, I'd really appreciate hearing
+about misses, false positives, or anything you'd expect a tool like
+this to catch that it doesn't.
 
-Credit:
+https://github.com/Hard-Keel/quantum-scan-cli
 
-Yu Deshui (于得水), (@qiushui_sky) (finder)
-
-References:
-
-https://cwiki.apache.org/confluence/display/WW/S2-084
-https://struts.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-133640
-
+Thanks,
+Brian
+Hard Keel
