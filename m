@@ -1,53 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/16
-Message-ID: <b37d8ff8-94a2-edbd-61a6-a30ae0fea771@apache.org>
-Date: Mon, 30 Nov 2026 13:06:42 +0000
-From: Andrea Cosentino <acosentino@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/10
+Message-ID: <9e8ee7e3-d5fe-91d7-3e2a-a6a3ef637004@apache.org>
+Date: Mon, 30 Nov 2026 10:30:45 +0000
+From: Lukasz Lenart <lukaszlenart@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-103873: Apache Camel: camel-spring-ws does not apply the HeaderFilterStrategy to outbound SOAP responses, disclosing Camel-internal headers to clients 
+Subject: CVE-2026-133641: Apache Struts: Disproportionate expansion of BigDecimal request parameters in the number tag and localized messages 
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 3.1: 5.3 (medium) CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+Severity: moderate 
 
 Affected versions:
 
-- Apache Camel (org.apache.camel:camel-spring-ws) 4.0.0 before 4.18.6
-- Apache Camel (org.apache.camel:camel-spring-ws) 4.19.0 before 4.22.2
+- Apache Struts 2.5.12 through 2.5.33
+- Apache Struts 6.0.0 through 6.12.0
+- Apache Struts 7.0.0 through 7.4.0
 
 Description:
 
-Exposure of Sensitive Information to an Unauthorized Actor vulnerability in Apache Camel Spring-Ws component.
+Asymmetric resource consumption (amplification) vulnerability in Apache Struts. When a request parameter is bound to an arbitrary-precision decimal (java.math.BigDecimal) property that is then rendered through the number tag, or passed as an argument into a localized message, including the error message of a validator that rejects the value, the framework can build a string many orders of magnitude larger than the request that produced it. The string is built on the server whether or not it is sent to the client, allowing an unauthenticated remote attacker to exhaust server CPU and memory. Applications that do not bind request parameters to BigDecimal properties, or that neither render them with the number tag nor pass them into localized messages, are not affected. Properties of other numeric types are not affected.
 
+This issue affects Apache Struts: from 2.5.12 through 2.5.33, from 6.0.0 through 6.12.0, from 7.0.0 through 7.4.0.
 
-
-This issue affects Apache Camel: from 4.0.0 before 4.18.6, from 4.19.0 before 4.22.2.
-
-
-
-In camel-spring-ws, the configured HeaderFilterStrategy was not applied to outbound SOAP responses, so Camel-internal headers (names beginning with Camel, camel or org.apache.camel.) that were set on the exchange during routing were copied into the SOAP response returned to the remote client. A remote client could therefore observe internal routing state that should not leave the application. The fixed releases apply the outbound header filter to SOAP responses so that Camel-internal headers are not disclosed.
-
-
-
-Users are recommended to upgrade to 4.18.6 for the 4.18.x LTS releases stream, to 4.22.2 for the 4.22.x LTS releases stream, or to 4.23.0. As a workaround, a removeHeaders EIP can be used before the response is produced to strip the Camel-internal headers.
-
-Solution:
-
-Upgrade to a fixed Apache Camel release; see the fixed versions in the affected ranges and the linked issue.
+Users are recommended to upgrade to version 6.13.0 or 7.5.0, which fixes the issue.
 
 Credit:
 
-Andrea Cosentino (finder)
-Andrea Cosentino (remediation developer)
-Claude Security (tool)
+Arun Manni (finder)
 
 References:
 
-https://camel.apache.org/security/CVE-2026-103873.html
-https://issues.apache.org/jira/browse/CAMEL-25340
-https://github.com/apache/camel/pull/27377
-https://github.com/apache/camel/pull/27423
-https://github.com/apache/camel/pull/27424
-https://camel.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-103873
+https://cwiki.apache.org/confluence/display/WW/S2-085
+https://struts.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-133641
 
