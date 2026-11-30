@@ -1,53 +1,29 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/17
-Message-ID: <e5372365-899b-07ca-104c-baaad703dd4b@apache.org>
-Date: Mon, 30 Nov 2026 13:07:14 +0000
-From: Andrea Cosentino <acosentino@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/22
+Message-ID: <2960eb7e-be74-87f2-515b-a022fb71bbde@apache.org>
+Date: Mon, 30 Nov 2026 19:51:01 +0000
+From: Arrigo Marchiori <ardovm@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-105966: Apache Camel: camel-undertow does not enforce the security provider and allowed roles on WebSocket endpoints 
+Subject: CVE-2026-90640: Apache OpenOffice: Local file disclosure via SVG and HTML file:// references 
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 3.1: 7.5 (high) CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+Severity: important 
 
 Affected versions:
 
-- Apache Camel (org.apache.camel:camel-undertow) 4.0.0 before 4.18.6
-- Apache Camel (org.apache.camel:camel-undertow) 4.19.0 before 4.22.2
+- Apache OpenOffice through 4.1.16
 
 Description:
 
-Missing Authorization vulnerability in Apache Camel Undertow component.
-
-
-
-This issue affects Apache Camel: from 4.0.0 before 4.18.6, from 4.19.0 before 4.22.2.
-
-
-
-In camel-undertow, the configured securityProvider and allowedRoles were not enforced on WebSocket endpoints, so a client could open a WebSocket consumer without passing the authentication and role checks that apply to the HTTP endpoints. A route that the application intended to protect could therefore be reached without the required authorization. The fixed releases run the security-constraint checks for WebSocket consumers as well, so the same authentication and allowed roles are enforced.
-
-
-
-Users are recommended to upgrade to 4.18.6 for the 4.18.x LTS releases stream, to 4.22.2 for the 4.22.x LTS releases stream, or to 4.23.0.
-
-Solution:
-
-Upgrade to a fixed Apache Camel release; see the fixed versions in the affected ranges and the linked issue.
+The SVG import filter in Apache OpenOffice versions through 4.1.16 allows a crafted document to read any local file without prompt, and include its contents when the document is saved or exported as PDF.
+Users are recommended to upgrade to version 4.1.17, which fixes this issue.
 
 Credit:
 
-Andrea Cosentino (finder)
-Andrea Cosentino (remediation developer)
-Claude Security (tool)
+Kai Martin (KG3N Dynamics) (finder)
 
 References:
 
-https://camel.apache.org/security/CVE-2026-105966.html
-https://issues.apache.org/jira/browse/CAMEL-25375
-https://github.com/apache/camel/pull/27435
-https://github.com/apache/camel/pull/27489
-https://github.com/apache/camel/pull/27492
-https://camel.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-105966
+https://openoffice.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-90640
 
