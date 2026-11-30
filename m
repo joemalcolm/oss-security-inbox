@@ -1,33 +1,53 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/14
-Message-ID: <131b68aa-495b-3a28-c55b-bd6d0c30c469@apache.org>
-Date: Mon, 30 Nov 2026 10:29:18 +0000
-From: Lukasz Lenart <lukaszlenart@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/16
+Message-ID: <b37d8ff8-94a2-edbd-61a6-a30ae0fea771@apache.org>
+Date: Mon, 30 Nov 2026 13:06:42 +0000
+From: Andrea Cosentino <acosentino@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-133649: Apache Struts: HTTP method restriction declared on an action class is not enforced in Struts 6.9.0 
+Subject: CVE-2026-103873: Apache Camel: camel-spring-ws does not apply the HeaderFilterStrategy to outbound SOAP responses, disclosing Camel-internal headers to clients 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+Severity: 
+    CVSS 3.1: 5.3 (medium) CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
 
 Affected versions:
 
-- Apache Struts 6.9.0
+- Apache Camel (org.apache.camel:camel-spring-ws) 4.0.0 before 4.18.6
+- Apache Camel (org.apache.camel:camel-spring-ws) 4.19.0 before 4.22.2
 
 Description:
 
-Incorrect authorization vulnerability in Apache Struts. Struts can restrict an action to a set of HTTP methods through annotations declared either on the action class or on the action method. In Struts 6.9.0 a restriction declared only on the action class is not enforced when the action configuration names the method to be invoked, so a request that uses a method the application intended to reject is accepted and the action runs. Applications that do not use these annotations are not affected. Neither are applications that declare the restriction on the invoked method, nor actions left to the default method. Struts 6.8.0 and earlier are not affected, and no release on the 7.x maintenance line is affected.
+Exposure of Sensitive Information to an Unauthorized Actor vulnerability in Apache Camel Spring-Ws component.
 
-This issue affects Apache Struts: 6.9.0.
 
-Users are recommended to upgrade to version 6.10.0, which fixes the issue.
+
+This issue affects Apache Camel: from 4.0.0 before 4.18.6, from 4.19.0 before 4.22.2.
+
+
+
+In camel-spring-ws, the configured HeaderFilterStrategy was not applied to outbound SOAP responses, so Camel-internal headers (names beginning with Camel, camel or org.apache.camel.) that were set on the exchange during routing were copied into the SOAP response returned to the remote client. A remote client could therefore observe internal routing state that should not leave the application. The fixed releases apply the outbound header filter to SOAP responses so that Camel-internal headers are not disclosed.
+
+
+
+Users are recommended to upgrade to 4.18.6 for the 4.18.x LTS releases stream, to 4.22.2 for the 4.22.x LTS releases stream, or to 4.23.0. As a workaround, a removeHeaders EIP can be used before the response is produced to strip the Camel-internal headers.
+
+Solution:
+
+Upgrade to a fixed Apache Camel release; see the fixed versions in the affected ranges and the linked issue.
 
 Credit:
 
-Gouri Sankar A (g0w6y) (finder)
+Andrea Cosentino (finder)
+Andrea Cosentino (remediation developer)
+Claude Security (tool)
 
 References:
 
-https://cwiki.apache.org/confluence/display/WW/S2-079
-https://struts.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-133649
+https://camel.apache.org/security/CVE-2026-103873.html
+https://issues.apache.org/jira/browse/CAMEL-25340
+https://github.com/apache/camel/pull/27377
+https://github.com/apache/camel/pull/27423
+https://github.com/apache/camel/pull/27424
+https://camel.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-103873
 
