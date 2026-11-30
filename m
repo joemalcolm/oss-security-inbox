@@ -1,35 +1,47 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/6
-Message-ID: <124df926-aa36-70f2-7c3d-1b85083011bd@apache.org>
-Date: Mon, 30 Nov 2026 10:29:47 +0000
-From: Lukasz Lenart <lukaszlenart@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-133637: Apache Struts: Validation message evaluated as an expression in the Bean Validation plugin 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/19
+Message-ID: <20261130151127.GA17118@openwall.com>
+Date: Mon, 30 Nov 2026 16:11:27 +0100
+From: Solar Designer <solar@...nwall.com>
+To: ipedrosa@...hat.com
+Cc: Alejandro Colomar <alx+shadow@...nel.org>, oss-security@...ts.openwall.com, serge@...lyn.com, Dickson Wu <dickson.wu@...tik.com>
+Subject: Re: Re: [PATCH v7 0/2] shadow: Security fix for newgidmap(1)
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Hi,
 
-Affected versions:
+I'm sorry I'm late to follow up on this.
 
-- Apache Struts 2.5.0 through 2.5.33
-- Apache Struts 6.0.0 through 6.12.0
-- Apache Struts 7.0.0 through 7.4.0
+On Wed, Nov 25, 2026 at 09:05:05AM +0100, ipedrosa@...hat.com wrote:
+> I'll shed a bit of light on this matter. Yesterday, someone from Red Hat's 
+> internal security team got in touch with me and shared the link, asking 
+> whether I thought it was necessary to open a CVE. To be honest, I hadn't 
+> been following this discussion very closely, but from what I had gathered, 
+> it did seem necessary to open one. Given that the link was already public, 
+> I didn't think it was necessary to place an embargo on it.
 
-Description:
+Yes, what you did was right.  Alejandro previously gave linux-distros
+including Red Hat advance notice, but the embargo ended on November 22.
 
-Improper neutralization of special elements used in an expression language statement ('Expression Language Injection') vulnerability in Apache Struts. If the application uses the Bean Validation plugin, a validation message that places the submitted value into its text could be evaluated as an expression rather than shown as text, which may lead to remote code execution. This can happen with validation constraints whose standard message already includes the value being validated. Struts 7 is affected only when the OGNL allowlist is disabled; it is enabled by default. Applications that do not use the Bean Validation plugin are not affected.
+I am surprised Red Hat does not appear to be tracking this CVE further
+yet, beyond this Bugzilla entry.  No "access" page for this CVE yet.
+Was it overlooked while on linux-distros?  Severity under-estimated?
+I expect it will be an Important once you score it.
 
-This issue affects Apache Struts: from 2.5.0 through 2.5.33, from 6.0.0 through 6.12.0, from 7.0.0 through 7.4.0.
+> On 24/11/2026 22:47, Alejandro Colomar <alx+shadow@...nel.org> wrote:
+> >Yup; I was a bit confused by the report coming encrypted but having
+> >a link to a public github page with the report.  We kept it embargoed
+> >because
+> >
+> >1)  The issue wasn't too critical, so even if some people might have
+> >     found that, I don't think they could do much harm.
+> >
+> >2)  There were some chances that nobody had found that link.  Hopefully,
+> >     the reporter didn't share that link with other people.
+> >
+> >3)  If we went public before having a fix, we'd have given that link
+> >     more publicity.
 
-Users are recommended to upgrade to version 6.13.0 or 7.5.0, which fixes the issue.
+This makes sense to me.  Thank you!
 
-Credit:
-
-Adam Korczynski of Ada Logics, for Anthropic (finder)
-
-References:
-
-https://cwiki.apache.org/confluence/display/WW/S2-081
-https://struts.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-133637
-
+Alexander
