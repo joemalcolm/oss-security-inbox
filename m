@@ -1,41 +1,51 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/29/2
-Message-ID: <9ef6cba2-3b01-69a7-9974-2a588c85fc2e@apache.org>
-Date: Sun, 29 Nov 2026 08:04:59 +0000
-From: Serge Huber <shuber@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-126634: Apache Unomi: Public context personalization sanitizer does not apply filtered contents 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/11/30/2
+Message-ID: <291cc99a-535e-481d-9113-0461be11142e@cpansec.org>
+Date: Mon, 30 Nov 2026 00:02:28 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-120362: Email::Address::XS versions before 1.06 for Perl allow injection of extra addresses when formatting a display name that contains "=?"
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
-    CVSS 4.0: 8.8 (high) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:N/SC:N/SI:N/SA:N
+========================================================================
+CVE-2026-120362                                      CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-120362
 
-- Apache Unomi 1.5.2 before 3.1.0
-- Apache Unomi 4.0.0-rc1 before 4.0.0
-
-Description:
-
-Incomplete List of Disallowed Inputs vulnerability in Apache Unomi.
-
+   Distribution:  Email-Address-XS
+       Versions:  before 1.06
+       MetaCPAN:  https://metacpan.org/dist/Email-Address-XS
+       VCS Repo:  https://github.com/pali/Email-Address-XS
 
 
-This issue affects Apache Unomi: from 1.5.2 before 3.1.0, from 4.0.0-rc1 before 4.0.0.
+Email::Address::XS versions before 1.06 for Perl allow injection of
+extra addresses when formatting a display name that contains "=?"
 
+Description
+-----------
+Email::Address::XS versions before 1.06 for Perl allow injection of
+extra addresses when formatting a display name that contains "=?".
 
+The formatter treats any display name or group name containing "=?" as
+an RFC 2047 encoded word and writes it without quoting or escaping. A
+name such as "=? <admin@...mple.com>, x" is emitted as address-list
+syntax.
 
-Users are recommended to upgrade to version 3.1.0 or 4.0.0, which fix this issue.
+An attacker who controls a display name passed to
+format_email_addresses or format can add recipients to the formatted
+address list.
 
-Credit:
+Problem types
+-------------
+- CWE-116 Improper Encoding or Escaping of Output
 
-MopMonk (finder)
+Solutions
+---------
+Upgrade to Email-Address-XS 1.06 or later.
 
-References:
-
-https://github.com/apache/unomi/pull/876
-https://github.com/apache/unomi/pull/890
-https://unomi.apache.org/security/cve-2026-126634.txt
-https://unomi.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-126634
+References
+----------
+https://metacpan.org/release/PALI/Email-Address-XS-1.06/changes
+https://metacpan.org/release/PALI/Email-Address-XS-1.06/diff/PALI/Email-Address-XS-1.05
 
