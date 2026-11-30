@@ -1,37 +1,31 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/2
-Message-ID: <71b1d6e8-9e94-1f52-79d1-2ae1c7b36854@apache.org>
-Date: Mon, 30 Nov 2026 23:17:04 +0000
-From: Cole Greer <colegreer@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/3
+Message-ID: <a5e79cc4-c322-1f50-c4b3-82de4898a33e@apache.org>
+Date: Mon, 30 Nov 2026 23:52:08 +0000
+From: Jarek Potiuk <potiuk@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-134135: Apache TinkerPop: gremlin-server: Unsafe Deserialization in GraphSON and GraphBinary 
+Subject: CVE-2026-120351: Apache Airflow: Asset events API discloses Dag runs of Dags the user is not allowed to read 
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Severity: low 
 
 Affected versions:
 
-- Apache TinkerPop: gremlin-server before 3.7.7
-- Apache TinkerPop: gremlin-server 3.8.0 before 3.8.2
+- Apache Airflow 2.4.0 before 3.0.0
+- Apache Airflow 3.0.0 before 3.4.0
 
 Description:
 
-Deserialization of untrusted data vulnerability in Apache TinkerPop: gremlin-server, creating the potential for authenticated users to escalate privileges and execute arbitrary code.
-
-
-
-This issue affects Apache TinkerPop: gremlin-server: before 3.7.7, from 3.8.0 before 3.8.2.
-
-
-
-Users are recommended to upgrade to version 3.7.7 or 3.8.2, which fixes the issue.
+In Apache Airflow 2.4.0 through 3.3.x, an authenticated user who may read only some Dags could see Dag runs of other Dags through the asset events API. The asset events returned by `GET /api/v2/assets/events` (`GET /api/v1/datasets/events` in Airflow 2) and by the upstream asset events endpoint of a Dag run listed every Dag run an event had triggered, including run IDs, dates and states of Dags the user is not allowed to read. Only deployments that restrict users to a subset of Dags are affected. Users are advised to upgrade to Apache Airflow 3.4.0 or later; Airflow 2 has reached end of life and will not receive a fix.
 
 Credit:
 
-n0mi1k Security (finder)
+Antonio Alonso-Stepanov (finder)
+Jarek Potiuk (remediation developer)
 
 References:
 
-https://tinkerpop.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-134135
+https://github.com/apache/airflow/pull/76234
+https://airflow.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-120351
 
