@@ -1,53 +1,113 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/23
-Message-ID: <lhu5wxcq3gp.fsf@oldenburg.str.redhat.com>
-Date: Tue, 01 Dec 2026 19:07:50 +0100
-From: Florian Weimer <fweimer@...hat.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/9
+Message-Id: <4A11E067-4FDB-426E-909C-ED1C1F6AC2C5@oxide.computer>
+Date: Tue, 1 Dec 2026 12:13:38 -0500
+From: Dan McDonald <danmcd@...decomputer.com>
 To: oss-security@...ts.openwall.com
-Subject: Sun RPC cross-request information disclosure due to stale buffer read
+Subject: illumos: 16 bugfixes addressing 15 CVES now in illumos-gate
 Content-Type: text/plain; charset=utf-8
 
-The only public reference I can find for this is in Red Hat Bugzilla:
+Pardon the top-post,
+Dan
 
-| A flaw was found in libtirpc. The SunRPC UDP/datagram server transport
-| (svc_dg_recv / svcudp_create) reuses a single XDR decode stream sized
-| to the allocated receive buffer. On each datagram, the receive path
-| resets the stream position and calls xdr_callmsg, but it does not
-| rebind the decode bound (x_handy) to the actual received length
-| rlen. Because the XDR memory backend uses x_handy as the remaining
-| length, a shorter request can be decoded together with stale bytes
-| left by a prior datagram. Florian Weimer reproduced this with
-| tst-udp-stale: a full request leaves argument bytes at the tail of the
-| buffer after a shorter reply is encoded; a follow-up truncated
-| AUTH_NONE call with no arguments then has svc_getargs consume those
-| leftover bytes and echo them back. A correctly bounded decoder would
-| fail with GARBAGE_ARGS. This is a logical datagram-boundary violation,
-| not a read past the allocated buffer. The same inherited SunRPC
-| pattern exists in glibc sunrpc/svc_udp.c (legacy ABI compatibility;
-| glibc is expected to assign a separate CVE) and in other copies such
-| as krb5 GSSRPC. CVE-2026-104357 is assigned to the libtirpc
-| implementation. Reported by Aisle Research against glibc; Red Hat
-| confirmed the bug is present in libtirpc. Related tracking: OSIM-77274
-| / RHEL-217046 (glibc report), PSIRTSUPT-22635 (coordination).
+> Begin forwarded message:
+> 
+> From: Dan McDonald <danmcd@...de.computer>
+> Subject: 16 bugfixes addressing 15 CVES now in illumos-gate
+> Date: December 1, 2026 at 11:10:43 AM EST
+> To: illumos-developer <developer@...ts.illumos.org>
+> 
+> Hello folks!
+> 
+> Multiple security fixes for illumos just landed in -gate. Your favorite
+> illumos distros will all have distro-specific instruction on how to upgrade
+> to get these fixes.
+> 
+> Here's the overview of what just landed:
+> 
+> https://illumos.org/issues/18019 / CVE-2026-16344
+> 
+>        This is an SMB client panic fix. Discovered by Sourque.
+> 
+> https://illumos.org/issues/18604 / CVE-2026-115530
+> 
+>        This fixes processing of ICMP messages reporting IP-in-IPv4 problems.
+>        Discovered by Project Glasswing.
+> 
+> https://illumos.org/issues/18605 / CVE-2026-115531
+> 
+>        This fixes processing of ICMPv6 messages with weird inner headers.
+>        Discovered by Project Glasswing.
+> 
+> https://illumos.org/issues/18606 / CVE-2026-115532
+> 
+>        This adds robustness to SCTP INIT tag processing. Discovered by
+>        Project Glasswing.
+> 
+> https://illumos.org/issues/18608 / CVE-2026-113871
+> 
+>        This hardens VMM against malicious guest viona drivers. Discovered by
+>        Ayoub Faouzi.
+> 
+> https://illumos.org/issues/18612 / CVE-2026-113880
+> 
+>        This prevents malicious NFSv3 file handles from scribbling into
+>        kernel memory. Discovered by French, Wynne, et. al.
+> 
+> https://illumos.org/issues/18648 / CVE-2026-114586
+> https://illumos.org/issues/18759 / CVE-2026-114586
+> 
+>        These two harden STREAMS message processing. The first one fixes a
+>        potential privilege escalation. Discovered by French, Wynne, et. al.
+> 
+> https://illumos.org/issues/18740 / CVE-2026-134177
+> 
+>        This prevents a malicious self-encapsulated TCP SYN from panicking or
+>        locking-up a machine. Discovered by Justin Azoff.
+> 
+> https://illumos.org/issues/18634 / CVE-2026-136233
+> 
+>        This hardens ipf against fragmented VLAN packets it's inspecting.
+>        Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18636 / CVE-2026-136234
+> 
+>        This makes BHYVE check paddr_guest2host() for NULL returns more.
+>        Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18640 / CVE-2026-136236
+> 
+>        This hardens BHYVE against scribbling into its own memory based on a
+>        malicious guest viona driver.  Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18645 / CVE-2026-136238
+> 
+>        This prevents the viona driver from being plumbed on vnics visible
+>        outside its zone. Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18622 / CVE-2026-136232
+> 
+>        This brings viona up to spec regarding page-straddling descriptors.
+>        Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18641 / CVE-2026-136237
+> 
+>        This prevents a guest from setting viona MSI-X outside boundaries.
+>        Discovered by Nick Wilkens.
+> 
+> https://illumos.org/issues/18644 / CVE-2026-136235
+> 
+>        This prevents BHYVE modern virtio from getting unbounded and/or
+>        non-power-of-two ring sizes. Discovered by Nick Wilkens.
+> 
+> 
+> In addition to the aforementioned discoverers (one of whom helped with code
+> and testing), we'd like to thank Dan Cross, Andy Fiddaman, Dale Ghent, Dan
+> McDonald, Robert Mustacchi, Hans Rosenfeld, Gordon Ross, Bill Sommerfeld,
+> Toomas Soome, and Ryan Zeseski for fixes and/or reviews.
+> 
+> 
+> Thanks!
+> The illumos security team
 
-<https://bugzilla.redhat.com/show_bug.cgi?id=2576161>
 
-The assignment of CVE-2026-104357 is specifically scoped to libtirpc,
-but this flaw was originally reported against glibc.  It's replicated
-across most code bases derived from Sun RPC code.  At least for glibc, I
-expect a separate assignment.
-
-I'm attaching a libtirpc/standalone port of an LLM-generated glibc test
-case.  For transparency, I'm including the original report.  The fix is
-not quite right; I think its better to call the high-level xdrmem_create
-function with the appropriate buffer and its length.  Both send and
-receive paths need to do this.
-
-I think I'm required to mention: Found by AISLE in partnership with Red Hat
-
-Thanks,
-Florian
-
-View attachment "tst-udp-stale.c" of type "text/plain" (7496 bytes)
-
-View attachment "AISLE-Report-PSIRTSUPT-14921.md" of type "text/markdown" (6167 bytes)
