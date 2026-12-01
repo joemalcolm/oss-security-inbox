@@ -1,36 +1,53 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/22
-Message-ID: <1335b332-6e76-f406-22f6-1e8ba8e82549@apache.org>
-Date: Tue, 01 Dec 2026 15:02:32 +0000
-From: David Handermann <exceptionfactory@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/23
+Message-ID: <lhu5wxcq3gp.fsf@oldenburg.str.redhat.com>
+Date: Tue, 01 Dec 2026 19:07:50 +0100
+From: Florian Weimer <fweimer@...hat.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-116636: Apache NiFi: Missing Cross-Site Request Forgery Protection for Client Certificate Authentication 
+Subject: Sun RPC cross-request information disclosure due to stale buffer read
 Content-Type: text/plain; charset=utf-8
 
-Severity: Medium 
-    CVSS 4.0: 6.0 (medium) CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:L/VI:H/VA:H/SC:N/SI:N/SA:N/S:P/AU:N/R:U/V:C/RE:L/U:Green
+The only public reference I can find for this is in Red Hat Bugzilla:
 
-Affected versions:
+| A flaw was found in libtirpc. The SunRPC UDP/datagram server transport
+| (svc_dg_recv / svcudp_create) reuses a single XDR decode stream sized
+| to the allocated receive buffer. On each datagram, the receive path
+| resets the stream position and calls xdr_callmsg, but it does not
+| rebind the decode bound (x_handy) to the actual received length
+| rlen. Because the XDR memory backend uses x_handy as the remaining
+| length, a shorter request can be decoded together with stale bytes
+| left by a prior datagram. Florian Weimer reproduced this with
+| tst-udp-stale: a full request leaves argument bytes at the tail of the
+| buffer after a shorter reply is encoded; a follow-up truncated
+| AUTH_NONE call with no arguments then has svc_getargs consume those
+| leftover bytes and echo them back. A correctly bounded decoder would
+| fail with GARBAGE_ARGS. This is a logical datagram-boundary violation,
+| not a read past the allocated buffer. The same inherited SunRPC
+| pattern exists in glibc sunrpc/svc_udp.c (legacy ABI compatibility;
+| glibc is expected to assign a separate CVE) and in other copies such
+| as krb5 GSSRPC. CVE-2026-104357 is assigned to the libtirpc
+| implementation. Reported by Aisle Research against glibc; Red Hat
+| confirmed the bug is present in libtirpc. Related tracking: OSIM-77274
+| / RHEL-217046 (glibc report), PSIRTSUPT-22635 (coordination).
 
-- Apache NiFi 1.14.0 through 2.12.0
+<https://bugzilla.redhat.com/show_bug.cgi?id=2576161>
 
-Description:
+The assignment of CVE-2026-104357 is specifically scoped to libtirpc,
+but this flaw was originally reported against glibc.  It's replicated
+across most code bases derived from Sun RPC code.  At least for glibc, I
+expect a separate assignment.
 
-Apache NiFi 1.14.0 through 2.12.0 apply Cross-Site Request Forgery protection to REST API requests only when the request carries the Authorization Bearer cookie, conditioning Request Token enforcement on the presence of that cookie. Installations that authenticate users with X.509 client certificates do not use that cookie, so state-changing requests authenticated by a client certificate are processed without Cross-Site Request Forgery evaluation. A page on an unrelated origin can cause a browser that holds a selected client certificate to submit authenticated state-changing requests, within the scope of the certificate user's authorizations and without reading the response. Installations that authenticate interactive users with other strategies are not subject to this vulnerability. Upgrading to Apache NiFi 2.13.0 is the recommended mitigation, which evaluates the Sec-Fetch-Site header as sent from supported web browsers.
+I'm attaching a libtirpc/standalone port of an LLM-generated glibc test
+case.  For transparency, I'm including the original report.  The fix is
+not quite right; I think its better to call the high-level xdrmem_create
+function with the appropriate buffer and its length.  Both send and
+receive paths need to do this.
 
-This issue is being tracked as NIFI-16510 
+I think I'm required to mention: Found by AISLE in partnership with Red Hat
 
-Credit:
+Thanks,
+Florian
 
-Adam Korczynski (finder)
+View attachment "tst-udp-stale.c" of type "text/plain" (7496 bytes)
 
-References:
-
-https://nifi.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-116636
-https://issues.apache.org/jira/browse/NIFI-16510
-
-Timeline:
-
-2026-09-23: reported
-
+View attachment "AISLE-Report-PSIRTSUPT-14921.md" of type "text/markdown" (6167 bytes)
