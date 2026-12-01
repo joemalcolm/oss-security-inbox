@@ -1,244 +1,303 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/10
-Message-ID: <CADk+mPBXXWW9oA+7chdNEGrXQWx=QBWR5fZ187osvSSAZ_HFNw@mail.gmail.com>
-Date: Tue, 1 Dec 2026 11:30:05 -0500
-From: rgerhards@...scon.com
-To: oss-security@...ts.openwall.com
-Subject: rsyslog: 2 security advisories published 2026-12-01 (imjournal)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/7
+Message-ID: <CAAwz41TSNUUk+kGUVj2tX_6ex164M+2tqjYhayOCOBpO3qd4Lg@mail.gmail.com>
+Date: Tue, 1 Dec 2026 20:34:48 +0400
+From: Norbert Pócs <norbertp@...nssl.org>
+To: oss-security@...ts.openwall.com, openssl-users <openssl-users@...nssl.org>
+Subject: OpenSSL Security Advisory: 3 Moderate, 1 Low (ECH, ASN.1 encoding, AES-SIV)
 Content-Type: text/plain; charset=utf-8
 
-Hello,
+Hi,
 
-rsyslog has published the following security advisory(ies). The
-distros list was notified in advance.
+OpenSSL patch versions 4.1.1, 4.0.4, 3.5.10 are now released. 3 Moderate
+severity
+issues, 1 Low severity issue and all the previously posted 12 Low severity
+issues were
+fixed. The advisories for this release that have not yet been published are:
 
-Fix: https://github.com/rsyslog/rsyslog/pull/8145
+OpenSSL Security Advisory [1st December 2026]
+=============================================
 
-GHSA-3w8v-2pjp-5r8p: imjournal permits local journal clients to inject
-record delimiters through syslog tag fields
-Advisory: https://github.com/rsyslog/rsyslog/security/advisories/GHSA-3w8v-2pjp-5r8p
+ECH Server Name Verification Bypass after HelloRetryRequest
+(CVE-2026-120665)
+=============================================================================
 
-### Summary
+Severity: Moderate
 
-The optional `imjournal` input copies the journal fields
-`SYSLOG_IDENTIFIER` and `SYSLOG_PID` into rsyslog's `syslogtag`.
-systemd-journald
-does not validate these client-supplied, non-underscore fields and
-permits binary
-field values. A local unprivileged process that can submit an entry to the
-system journal can therefore place line feeds and other control bytes in the
-tag. imjournal sanitizes NUL bytes in these values, but does not neutralize
-other control bytes; the message sanitizer applies to `MESSAGE`, not the tag.
+Issue summary: A TLS client using Encrypted Client Hello (ECH) can be made
+to
+accept a certificate for a domain chosen by an attacker as valid for the
+server name the application requested.
 
-When a configured action renders `%syslogtag%` into a line-oriented format, one
-journal entry can produce multiple physical log lines. With the built-in
-forward format and default LF-delimited TCP framing, an embedded LF can also end
-the first frame. A downstream syslog receiver then parses the remaining bytes as
-an independent record with attacker-chosen PRI, timestamp, short hostname, and
-message body.
+Impact summary: An attacker who can forge DNS responses to a client can
+impersonate any server the client connects to using ECH. The client then
+sends
+its application data to the attacker and accepts the attacker's responses as
+coming from the requested server.
 
-The trusted `_PID` fallback is derived from sender credentials and is not a
-client-controlled injection source. `_COMM` is also a trusted journald field.
-Although a process may choose its task name, LF injection through
-`_COMM` was not
-reproduced on systemd 255 and is not part of the confirmed vector.
+CWE: CWE-295: Improper Certificate Validation
 
-### Affected configurations and prerequisites
+Description: When ECH is rejected, a client verifies the server's
+certificate
+against the public name in the ECH configuration, so that it can obtain a
+corrected configuration, and then aborts the handshake. The server's first
+message decides whether ECH was accepted. If that message is a
+HelloRetryRequest which rejects ECH, the OpenSSL client switches certificate
+verification to the public name but does not treat the rejection as final. A
+following ServerHello which signals ECH acceptance then causes the client to
+complete the handshake and report ECH success, while the certificate is
+still
+checked against the public name instead of the name the application set with
+SSL_set1_dnsname(), SSL_set1_host() or X509_VERIFY_PARAM_set1_host().
 
-- rsyslog loads `imjournal` and consumes the system journal.
-- The attacker is a local low-privilege process permitted to submit journal
-  entries. This is normally available through the native journal socket.
-- The output template renders the tag without control-character escaping. The
-  built-in file and forward formats do so.
-- Creation of a separate downstream record additionally requires a
-  delimiter-based transport/receiver path, such as the default LF-delimited
-  `omfwd` TCP framing demonstrated here. Octet-counted framing or a safely
-  escaping template changes that effect.
+ECH configurations are normally obtained from DNS HTTPS records, which are
+not
+authenticated unless DNSSEC is used. An attacker who can forge those records
+can give the client an ECH configuration for which it holds the private key,
+with a public name for a domain it controls and holds a valid certificate
+for. The same forged DNS responses can direct the client to connect to the
+attacker's own server. That server can then send a HelloRetryRequest that
+rejects ECH followed by a ServerHello that accepts it, and the client will
+accept its certificate as authenticating the requested server. The same
+applies to a client-facing server in a split-mode ECH deployment, which
+holds
+the ECH private key and a certificate for the public name but must not be
+able
+to impersonate the backend servers.
 
-### Impact
+Only TLS clients that are configured to use ECH are affected. Clients that
+send only GREASE ECH and servers are not affected. ECH support was added in
+OpenSSL 4.0, it must be explicitly configured by the application, and the
+attacker must be able to forge DNS responses to the client or otherwise
+supply
+it with an ECH configuration. For these reasons this issue was assessed as
+Moderate severity.
 
-This is a log-integrity vulnerability. A local user can make one journal entry
-appear as multiple local file lines and, under the demonstrated default TCP
-forwarding path, as a neighboring syslog record at a collector. The injected
-record can claim a different facility/severity, timestamp, short hostname, and
-program/message text.
+FIPS impact: no
+No FIPS modules are affected by this issue as the affected code is outside
+the OpenSSL FIPS module boundary.
 
-Local clients can already submit arbitrary message text and plausible program
-identifiers. The additional security effect is crossing the record boundary and
-forging metadata that would normally be supplied by rsyslog's output template.
-No confidentiality, memory-safety, log-deletion, or availability impact was
-demonstrated.
+OpenSSL 4.1 and 4.0 are vulnerable to this issue.
 
-### Technical details
+OpenSSL 3.5, 3.0, 1.1.1 and 1.0.2 are not affected by this issue.
 
-On affected versions, `readjournal()` obtains `SYSLOG_IDENTIFIER` and
-`SYSLOG_PID`, passes each through `sanitizeValue()`, and assembles the tag with
-`asprintf()`. `sanitizeValue()` replaces only NUL. `enqMsg()` calls
-`parser.SanitizeMsg()` for the raw `MESSAGE` and then separately calls
-`MsgSetTAG()` with the unsafely assembled tag.
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.1.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.4.
 
-On fresh public main `a6c1f4023df4f4e783158ea3837796dc0ef45e4e`, a UID-1000
-process submitted one live journal entry containing LF in both fields. The
-default file template produced multiple physical lines. A fresh-main sender and
-receiver using default TCP forwarding produced two receiver messages from that
-single entry; the second raw frame began:
+This issue was reported on 15 October 2026 by Anthropic's OSS Scanner, and
+independently on 17 October 2026 by Laurent Gaffie (secorizon.com) and on
+19 October 2026 by Igor Morgenstern and Khaled Suliman (Aisle Research). It
+was also found independently on 16 October 2026 by Sabith Saheb as part of
+pull request #33233, but was not recognised as a security vulnerability at
+that time.
+The fix has been developed by Sabith Saheb.
 
-```text
-<34>Nov 14 00:00:00 forge CODEX-GHSA-3W8V-20261114
-```
+Heap Buffer Overflow When Re-Encoding Cached ASN.1 Items Above INT_MAX
+(CVE-2026-120667)
+========================================================================================
 
-### Affected versions
+Severity: Moderate
 
-The identifier-to-tag path was introduced by commit
-`289e54fdb5d4ebf722425982ff54d7c96132e306` and first appeared in tag
-`v7.3.11` (first stable series release `v7.4.0`). The PID component was added by
-`1e3167f227e8e5f94f8c103031ed4fd01731c968`. The NUL-only sanitizer added in
-`e33c8ffaeca79f1860ce048cf0addcdc23d91c22` did not address other control
-bytes. The behavior remains present on current public main.
+Issue summary: An application that parses a maliciously crafted DER CRL,
+certificate or CSR from a buffer larger than 4 GiB may trigger a heap buffer
+overflow when OpenSSL re-encodes the item's cached encoding.
 
-### Resolution and workarounds
+Impact summary: An attacker who supplies a crafted CRL, certificate or CSR
+to
+an application that parses untrusted DER from a buffer larger than 4 GiB
+causes a heap out-of-bounds write of attacker-controlled data, crashing the
+process: Denial of Service.
 
-Update to the patched disclosure-day daily-stable build listed in this
-advisory when available. The fix neutralizes control bytes before
-journal-derived
-identifier and PID values are assembled into the tag and adds regression tests
-for both fields.
+CWE: CWE-787: Out-of-bounds Write
 
-Until then, operators can reduce exposure by using an output template that
-escapes or replaces control bytes in tag-derived properties and by using
-octet-counted forwarding where supported. Restricting which local processes may
-submit journal entries also reduces exposure. Octet-counted forwarding prevents
-the demonstrated frame split but does not by itself make multiline local file
-output safe.
+Description: ASN1_item_i2d() encodes an item in two passes, sizing the
+buffer
+first and writing it second. For an item with a cached DER encoding,
+ossl_asn1_enc_restore() reports that length through an int while copying the
+full long. A cached encoding longer than INT_MAX is reported truncated, so
+the
+caller allocates a small buffer and the second pass copies the whole span
+into
+it.
 
-### Acknowledgements
+The cache is kept for the signed parts of CRLs, certificates and CSRs.
+Parsing
+a CRL reaches it: d2i_X509_CRL() fingerprints the CRL and re-encodes that
+part, and a CRL inside PKCS#7 or CMS triggers it when the container is
+parsed.
+Certificates reach it at the first X509_verify() or extension-cache
+fingerprint, CSRs at X509_REQ_verify(). The attacker must supply a DER
+object
+whose signed part spans more than 2^32 bytes from a buffer of at least 4
+GiB,
+on a platform with a 64-bit long. TLS, the HTTP CRL fetch, the BIO, PEM,
+decoder and store readers cap input below 4 GiB.
 
-Found and reported by Rainer Gerhards during an internal imjournal security
-review. The internal audit, reproducer preparation, and draft text used AI
-assistance; Rainer Gerhards retains sole ownership of the maintainer validation
-and disclosure.
+The oversized copy runs off the end of the heap mapping and the process
+dies.
+Nothing is read out of bounds or returned to the attacker, and the fixed
+overrun size leaves no partial overwrite to steer.
 
-Affected: rsyslog >= 7.3.11
-Fixed in: 2026-12-01 daily stable
-Severity: Low, CVSS 3.1 3.3 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N)
-Credits: @rgerhards
+FIPS impact: no
+The affected code is outside the FIPS module boundary.
 
-GHSA-pff6-5vr4-hf2h: imjournal permits local journal clients to bypass
-message-size limits and consume rsyslog memory and disk
-Advisory: https://github.com/rsyslog/rsyslog/security/advisories/GHSA-pff6-5vr4-hf2h
+OpenSSL 4.1 and 4.0 are vulnerable to this issue.
 
-## Summary
+OpenSSL 3.5, 3.0, 1.1.1 and 1.0.2 are not affected by this issue.
 
-The optional `imjournal` input uses
-`sd_journal_set_data_threshold(maxMessageSize)` when reading journal
-entries, but libsystemd documents that threshold as a hint and may
-return larger objects. imjournal does not apply its own per-field or
-per-entry limit after reading the data.
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.1.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.4.
 
-A local process permitted to write to journald can submit oversized
-`SYSLOG_IDENTIFIER`, `SYSLOG_PID`, `MESSAGE`, or other non-underscore
-fields. imjournal copies the complete identifier and PID into the
-syslog tag and copies every journal field into the message's `$!` JSON
-tree. Core raw-message truncation occurs only after imjournal has
-allocated and copied the complete `MESSAGE`, and it does not truncate
-the tag or JSON properties. The imjournal rate limiter counts messages
-and is invoked after these objects are built, so it does not bound
-bytes or peak allocation.
+This issue was reported on 25 October 2026 by Bhabani Sankar Das.
+The fix has been developed by Nikola Pajkovsky and Bhabani Sankar Das.
 
-Affected deployments load `imjournal`. Memory pressure needs no
-particular output template. Disk growth additionally requires a
-template that writes the tag or structured fields; the default file
-format writes the tag. Forwarding templates may also transmit an
-oversized tag.
+Unbounded Memory Growth in ECH Transcript Buffer From Repeated ClientHellos
+(CVE-2026-123780)
+=============================================================================================
 
-The attacker must already have local journal-write capability. Trusted
-`_COMM` and `_PID` fallback fields are not the oversized
-attacker-controlled path. Journald's version-dependent field, entry,
-transport, and storage limits still apply, but those limits are much
-larger than rsyslog's normal `maxMessageSize`, and journald storage
-quotas do not cap rsyslog's root-owned output files.
+Severity: Moderate
 
-## Reproduction and impact
+Issue summary: A peer that can make an OpenSSL TLS or DTLS server process
+repeated ClientHellos on the same connection, causes the server to append
+every message to a per-connection buffer without any limit. This happens
+even
+if the server does not use ECH (Encrypted Client Hello) support.
 
-On rsyslog main `a6c1f4023df4f4e783158ea3837796dc0ef45e4e`, a live
-unprivileged submission on systemd 255 containing a 1 MiB identifier,
-64 KiB PID, and 1 MiB additional field was accepted. imjournal
-constructed a 1,114,115-byte tag while configured with
-`maxMessageSize=8192`; the structured field remained 1 MiB.
+Impact summary: An unauthenticated peer can exhaust a server's memory by
+sending ClientHellos that the server retains, causing Denial of Service.
+Servers in their default configuration are affected, including TLS 1.2 only
+servers. The attacker must send as much data as is retained, and the memory
+is
+released when the connection is freed.
 
-A production-like audit using five 40 MB identifiers produced a
-200,000,205-byte default output file and 438 MB peak rsyslog RSS. A
-separate entry with a 60 MB `MESSAGE` and a 60 MB additional field
-retained both complete values in `$!` while `$msg` was limited to
-8,096 bytes. No memory corruption was observed.
+CWE: CWE-770: Allocation of Resources Without Limits or Throttling
 
-Repeated entries can fill an rsyslog output filesystem, exhaust
-rsyslog memory, or disrupt log collection. Large tag and JSON objects
-persist while queued and may accumulate behind slow or blocked
-actions; without queueing, much of the allocation is per-message and
-transient. The impact is availability only.
+Description: OpenSSL keeps a per-connection copy of the inner ClientHello so
+that ECH (Encrypted Client Hello) can confirm the handshake. However,
+the server appends every ClientHello carrying an encrypted_client_hello
+extension of type inner to that copy, including ones the server goes on
+to refuse, and the copy is only freed with the connection.
+Although ECH is only defined for TLS 1.3, this code runs for every
+ClientHello
+a server receives, whether or not the server has an ECH configuration and
+whether or not it supports TLS 1.3. ECH support is built in by default.
 
-## Affected configuration
+Any peer that can make a server read one ClientHello after another on the
+same
+connection therefore controls how much memory that connection holds. By
+default a TLS 1.2 or DTLS 1.2 server refuses a client-initiated
+renegotiation
+with a warning alert and keeps the connection open, so a client that has
+completed a handshake can repeat this indefinitely. A DTLS server doing
+cookie
+exchange (as openssl s_server -dtls does, and as a DTLS listener created
+with
+SSL_new_listener() does by default in OpenSSL 4.1) reads ClientHellos the
+same
+way before the peer's address is validated, as does a TLS 1.3 server that
+calls SSL_stateless() repeatedly on one SSL object. Servers using
+DTLSv1_listen() are not affected by the cookie exchange path, but are
+affected
+through renegotiation.
 
-- rsyslog loads `imjournal` and reads a journal writable by the local attacker.
-- Disk impact requires an action/template that emits the tag or `$!`
-fields; default file output emits the tag.
-- Memory pressure occurs during ingestion regardless of the selected
-output template.
+Each ClientHello can add up to about 128 KB. The attacker must send as much
+data as the server retains, so there is no amplification, and the memory is
+freed when the application frees the connection. Because a single connection
+can grow without limit and servers in their default configuration are
+affected, this issue was assessed as Moderate severity.
 
-The issue has existed since imjournal first shipped the affected tag
-and all-field JSON paths in rsyslog 7.3.11. Current main remained
-affected when tested. The absence of an upper bound in the
-affected-version field means no patched version has yet been
-identified; it does not claim that unsupported historical branches
-receive fixes.
+FIPS impact: no
+The affected code is outside the FIPS module boundary.
 
-## Severity
+OpenSSL 4.1 and 4.0 are vulnerable to this issue.
 
-Medium, CVSS 3.1 5.5: `CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`.
+OpenSSL 3.5, 3.0, 1.1.1 and 1.0.2 are not affected by this issue.
 
-The local access prerequisite and optional imjournal deployment keep
-the issue below High severity. High availability impact reflects the
-demonstrated ability, under repetition or queueing, to exhaust the
-logging service's memory or output filesystem.
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.1.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.4.
 
-## Weakness classification
+This issue was reported on 19 October 2026 by Anthropic's OSS Scanner and on
+20 November 2026 by Areg Gasparyan.
+The fix has been developed by Matt Caswell.
 
-Primary: CWE-770 (Allocation of Resources Without Limits or Throttling).
+AES-SIV Silently Ignores Additional Authenticated Data Supplied After
+Plaintext (CVE-2026-120666)
+=================================================================================================
 
-Secondary: CWE-400 (Uncontrolled Resource Consumption).
+Severity: Low
 
-## Remediation direction
+Issue summary: An application that passes additional authenticated data to
+EVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using
+AES-SIV may have that data excluded from authentication, while the call
+still
+reports success.
 
-Apply explicit limits at the libsystemd-to-rsyslog boundary: cap
-identifier and PID before tag construction, cap each copied structured
-value, and impose a total per-entry structured-data budget. Do not
-rely on the libsystemd threshold. Handle truncation deterministically
-and test oversized identifier, PID, `MESSAGE`, an arbitrary field, and
-many-field totals.
+Impact summary: Data an application intended to authenticate within a
+message
+is silently left unauthenticated. An attacker can forge the AAD in messages
+sent or received by such an application.
 
-Tag-size remediation should be coordinated technically with the
-separate control-character issue in `GHSA-3w8v-2pjp-5r8p`, because the
-findings share a construction site. The findings, advisories, CVEs,
-credits, and notifications remain distinct.
+CWE: CWE-345: Insufficient Verification of Data Authenticity
 
-## Credit and AI assistance disclosure
+Description: AES-SIV in the default provider is an AEAD mode, and
+EVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece
+of additional authenticated data (AAD) into the S2V state before the tag is
+computed. When an application supplies AAD after the plaintext,
+aes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has
+already
+been computed and that state is never read again. The call returns success
+and
+leaves nothing on the error queue.
 
-Found and reported by Rainer Gerhards during an internal imjournal
-security audit.
+Only applications that use AES-SIV through the default provider and pass AAD
+in that order are exposed. The usual sequence, setting the tag and supplying
+AAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and
+CMS
+implementations do not use AES-SIV this way. Other AEAD ciphers either
+reject
+late AAD or authenticate it.
 
-AI assistance was used during source review, test-harness development,
-evidence synthesis, and advisory drafting. The source analysis, live
-unprivileged journald reproduction, affected-version history, severity
-decision, and final advisory were reviewed and approved by the
-maintainer. AI assistance is acknowledged textually; no GitHub
-identity is claimed for an AI system.
+A signer that supplies AAD after the plaintext produces a tag covering only
+the AAD sent before it, so an attacker can drop the later AAD and the
+message
+still verifies. The severity is Low because the flaw depends on an unusual
+call order chosen by the application.
 
-Affected: rsyslog >= 7.3.11
-Fixed in: 2026-12-01 daily stable
-Severity: Medium, CVSS 3.1 5.5 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H)
-Credits: @rgerhards
+FIPS impact: no
+The AES-SIV algorithms are not FIPS validated.
 
-Regards,
-the rsyslog security team
-(sent automatically by the rsyslog release system)
+OpenSSL 4.1, 4.0, 3.5 and 3.0 are vulnerable to this issue.
+
+OpenSSL 1.1.1 and 1.0.2 are not affected by this issue.
+
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.1.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.4.
+OpenSSL 3.5 users should upgrade to OpenSSL 3.5.10.
+
+Premium support customers only:
+OpenSSL 3.0 users should upgrade to OpenSSL 3.0.24.
+
+This issue was reported on 22 October 2026 by Jonathan Bateman (Rochester
+Institute of Technology).
+The fix has been developed by Jonathan Bateman (Rochester Institute of
+Technology).
+
+General Advisory Notes
+======================
+
+URL for this Security Advisory:
+https://openssl-library.org/news/secadv/20261201.txt
+
+Note: the online version of the advisory may be updated with additional
+details over time.
+
+Only currently supported releases have been analysed. OpenSSL 3.1, 3.2, 3.3,
+3.4, and 3.6 are out of support and have not been analysed.
+
+For details of OpenSSL severity classifications please see:
+https://openssl-library.org/policies/general/security-policy/
+
+
+--
+Norbert
+
