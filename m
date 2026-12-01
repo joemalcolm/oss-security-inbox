@@ -1,37 +1,111 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/18
-Message-ID: <89380307-9d8d-5ab0-434b-d847a8cda343@apache.org>
-Date: Tue, 01 Dec 2026 14:45:56 +0000
-From: David Handermann <exceptionfactory@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/14
+Message-ID: <CADk+mPC6NcuZGqaT_3P8O59q7fqRdPEi8VECXfweV78KvC-abg@mail.gmail.com>
+Date: Tue, 1 Dec 2026 10:30:21 -0600
+From: rgerhards@...scon.com
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-107163: Apache NiFi: Incorrect Handling of Proxied Entity Identity during Cluster Request Replication 
+Subject: rsyslog: imuxsock can leak SCM_RIGHTS descriptors, enabling local file-descriptor exhaustion (GHSA-rj3v-jjhc-8vpf)
 Content-Type: text/plain; charset=utf-8
 
-Severity: High 
-    CVSS 4.0: 7.6 (high) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N/S:P/AU:Y/R:U/V:C/RE:L/U:Amber
+Hello,
 
-Affected versions:
+rsyslog has published the following security advisory(ies). The
+distros list was notified in advance.
 
-- Apache NiFi 2.0.0 through 2.12.0
+Fix: https://github.com/rsyslog/rsyslog/pull/8149
 
-Description:
+GHSA-rj3v-jjhc-8vpf: imuxsock can leak SCM_RIGHTS descriptors,
+enabling local file-descriptor exhaustion
+Advisory: https://github.com/rsyslog/rsyslog/security/advisories/GHSA-rj3v-jjhc-8vpf
 
-Apache NiFi 2.0.0 through 2.12.0 replicate authenticated user requests between cluster nodes and identify the user through the X-ProxiedEntitiesChain header. The framework builds that header from the authenticated user, but it does not remove a differently cased copy supplied by the client. Later header normalization can allow the client-supplied value to replace the authenticated user's identity. An authenticated user can therefore cause replicated requests to run as another identity. Apache NiFi installations that are not configured as a cluster are not subject to this vulnerability. Upgrading to Apache NiFi 2.13.0 is the recommended mitigation, which removes case-variant proxied-entity headers before setting the framework-generated value.
+## Summary
 
-This issue is being tracked as NIFI-16417 
+On builds where `imuxsock` receives ancillary credentials or
+timestamps, notably Linux builds with `SCM_CREDENTIALS`, it calls
+`recvmsg()` with a control buffer but handles only credential and
+timestamp control messages.
 
-Credit:
+A local process able to write to an imuxsock Unix datagram socket can
+attach file descriptors using `SCM_RIGHTS`. The kernel installs the
+delivered descriptors in rsyslogd, but imuxsock does not close them.
+Repeated datagrams can therefore exhaust rsyslogd's file-descriptor
+limit.
 
-ZeroVuln Labs (finder)
-wirsbf (finder)
+## Affected configurations
 
-References:
+- The affected component is `plugins/imuxsock`.
+- The ancillary receive path is present from rsyslog 5.7.1 when the
+relevant credential-processing options are enabled.
+- System-timestamp reception made this path enabled by default on
+affected platforms from rsyslog 5.9.1.
+- The sender must be able to send datagrams to the configured imuxsock
+socket. Sockets created by rsyslog are normally mode `0666`;
+permissions and namespace exposure of externally supplied sockets are
+deployment-specific.
+- Builds without the affected ancillary-data support are not exposed
+through this path.
 
-https://nifi.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-107163
-https://issues.apache.org/jira/browse/NIFI-16417
+## Technical details
 
-Timeline:
+When credentials or timestamps are requested, imuxsock supplies a
+control buffer to `recvmsg()`. Its ancillary-message loop processes
+`SCM_CREDENTIALS` and `SO_TIMESTAMP`, but does not recognize or
+release descriptors delivered in an `SCM_RIGHTS` message.
 
-2026-09-11: reported
+Testing confirmed that eight descriptors attached to one datagram
+remained installed in the receiving process while the log message
+itself was processed normally. The number of datagrams needed for
+exhaustion depends on rsyslogd's current descriptor use and
+`RLIMIT_NOFILE`.
 
+No memory corruption is involved.
+
+## Impact
+
+A low-privileged local process can exhaust rsyslogd's file-descriptor
+table. This can prevent rsyslog from opening or reopening output and
+queue files, accepting new connections, or reconnecting network
+outputs, disrupting logging.
+
+Already-open files, sockets, and connections may continue operating
+until they require a new descriptor. The impact is therefore resource
+exhaustion and logging availability loss, not necessarily an immediate
+process crash.
+
+## Affected versions
+
+The vulnerable ancillary receive path is present from rsyslog 5.7.1.
+Default timestamp-based exposure on affected platforms begins with
+rsyslog 5.9.1.
+
+No fixed version has yet been assigned.
+
+## Remediation
+
+The fix closes every descriptor delivered in `SCM_RIGHTS` control
+messages and validates ancillary-message lengths before reading their
+payloads. Truncated ancillary data is handled without trusting
+incomplete credentials or timestamps.
+
+`MSG_CMSG_CLOEXEC`, where supported, provides defense in depth but
+does not replace closing received descriptors.
+
+## Severity
+
+CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H — 5.5 Medium
+
+CWE-775: Missing Release of File Descriptor or Handle after Effective Lifetime.
+
+## Credits
+
+Found by Rainer Gerhards, rsyslog maintainer, during an internal
+AI-assisted review of imuxsock with Claude Code.
+
+Affected: rsyslog >= 5.7.1
+Fixed in: 2026-12-01 daily stable
+Severity: Medium, CVSS 3.1 5.5 (CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H)
+Credits: @rgerhards
+
+Regards,
+the rsyslog security team
+(sent automatically by the rsyslog release system)
