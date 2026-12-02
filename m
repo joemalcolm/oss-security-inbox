@@ -1,28 +1,39 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/16
-Message-ID: <010601a23c754d55-d20a0640-489c-4cbf-9407-e554036aee5e-000000@ap-northeast-1.amazonses.com>
-Date: Thu, 3 Dec 2026 15:10:50 +0000
-From: Void Relic <security@...drelic.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/02/12
+Message-ID: <cd14af63-f333-4d0a-afd0-548e885af2cf@oracle.com>
+Date: Wed, 2 Dec 2026 15:18:27 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
 To: oss-security@...ts.openwall.com
-Subject: VAST Data Cosmos Labs: external security assessment (626 findings, 38 critical)
+Subject: Fwd: Go 1.27.5 and Go 1.26.12 pre-announcement
 Content-Type: text/plain; charset=utf-8
 
-We are publishing an external security assessment of the environment VAST Data operates at
-thecosmoslabs.com. It documents 626 findings, 38 of them critical, across tenant isolation,
-host and cloud credential handling, and distribution-chain integrity.
 
-Disclosure record: 21 messages over 36 days to twelve named recipients including the CEO, all
-four co-founders and the Chief Legal Officer. VAST Data replied five times, all from its VP of
-Finance. No security engineer engaged with the technical content, no case number was issued,
-and the terms of the reward programme it referred to were never provided. The last reply
-asserted that the activity was unauthorised and reserved legal rights.
 
-The public edition contains no customer data, no credentials and no exploitation steps. A
-technical edition with reproduction steps exists and has been offered to VAST Data since
-11 November, conditional on a named technical contact and a transfer method. That offer was
-not taken up.
 
-Report: https://github.com/voidrelic-security/vast-data-2026
+-------- Forwarded Message --------
+Subject: 	[security] Go 1.27.5 and Go 1.26.12 pre-announcement
+Date: 	Wed, 2 Dec 2026 22:04:39 +0000
+From: 	announce@...ang.org
+To: 	golang-nuts@...glegroups.com
 
-Void Relic
-security@...drelic.org
+Hello gophers,
+
+We plan to issue Go 1.27.5 and Go 1.26.12 during US business hours on Tuesday, December 8.
+
+These minor releases include PRIVATE security fixes to the standard library, covering the following CVEs:
+
+   * CVE-2026-97048
+   * CVE-2026-97050
+   * CVE-2026-97049
+   * CVE-2026-97044
+   * CVE-2026-97047
+   * CVE-2026-97053
+
+Following our security policy, this is the pre-announcement of those releases.
+
+Thanks,
+Michael and David for the Go team
+
+-- 
+You received this message because you are subscribed to the Google Groups "golang-announce" group.
+To view this discussion visit https://groups.google.com/d/msgid/golang-announce/17da2bf5.EAAACfihqDMAAAAAAAAAA-p9MGAAAYKKSQYAAAAAADE8OwBrEJX3%40mailjet.com
