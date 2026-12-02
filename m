@@ -1,19 +1,12 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/26
-Message-ID: <CADk+mPDnFvdbzVNmbiU=XO5exJbsaqgiw-feO+BxxjGYX-yQiQ@mail.gmail.com>
-Date: Tue, 1 Dec 2026 12:55:05 -0600
-From: rgerhards@...scon.com
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/02/2
+Message-Id: <FE7CB913-5DD7-4BB3-B799-D012781B8963@gmail.com>
+Date: Wed, 2 Dec 2026 11:42:48 +0100
+From: Antoine du Hamel <duhamelantoine1995@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: Re: rsyslog: gtls driver: x509/name check can accept a certificate that has no matching Common Name (GHSA-2j6x-gq6h-q426)
+Subject: Node.js security updates for all active release lines, December 2026
 Content-Type: text/plain; charset=utf-8
 
-Hello,
+The Node.js project will release new versions of all supported release lines on or shortly after December 9th, 2026
 
-follow-up: the fix is merged and fixed packages are available.
-Merged: https://github.com/rsyslog/rsyslog/pull/8147
-GHSA-2j6x-gq6h-q426: fixed in 2026-12-01 daily stable
-(https://github.com/rsyslog/rsyslog/security/advisories/GHSA-2j6x-gq6h-q426)
-
-Regards,
-the rsyslog security team
-(sent automatically by the rsyslog release system)
+For more information, see: https://nodejs.org/en/blog/vulnerability/december-2026-security-releases
