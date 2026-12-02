@@ -1,113 +1,36 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/01/9
-Message-Id: <4A11E067-4FDB-426E-909C-ED1C1F6AC2C5@oxide.computer>
-Date: Tue, 1 Dec 2026 12:13:38 -0500
-From: Dan McDonald <danmcd@...decomputer.com>
-To: oss-security@...ts.openwall.com
-Subject: illumos: 16 bugfixes addressing 15 CVES now in illumos-gate
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/02/8
+Message-ID: <20261202180633.GA2902@openwall.com>
+Date: Wed, 2 Dec 2026 19:06:33 +0100
+From: Solar Designer <solar@...nwall.com>
+To: Hard Keel <contact@...dkeel.com>
+Cc: oss-security@...ts.openwall.com
+Subject: Re: Quantum Scan 0.7: open-source inventory of quantum-vulnerable and weak encryption, feedback welcome
 Content-Type: text/plain; charset=utf-8
 
-Pardon the top-post,
-Dan
+Hi,
 
-> Begin forwarded message:
-> 
-> From: Dan McDonald <danmcd@...de.computer>
-> Subject: 16 bugfixes addressing 15 CVES now in illumos-gate
-> Date: December 1, 2026 at 11:10:43 AM EST
-> To: illumos-developer <developer@...ts.illumos.org>
-> 
-> Hello folks!
-> 
-> Multiple security fixes for illumos just landed in -gate. Your favorite
-> illumos distros will all have distro-specific instruction on how to upgrade
-> to get these fixes.
-> 
-> Here's the overview of what just landed:
-> 
-> https://illumos.org/issues/18019 / CVE-2026-16344
-> 
->        This is an SMB client panic fix. Discovered by Sourque.
-> 
-> https://illumos.org/issues/18604 / CVE-2026-115530
-> 
->        This fixes processing of ICMP messages reporting IP-in-IPv4 problems.
->        Discovered by Project Glasswing.
-> 
-> https://illumos.org/issues/18605 / CVE-2026-115531
-> 
->        This fixes processing of ICMPv6 messages with weird inner headers.
->        Discovered by Project Glasswing.
-> 
-> https://illumos.org/issues/18606 / CVE-2026-115532
-> 
->        This adds robustness to SCTP INIT tag processing. Discovered by
->        Project Glasswing.
-> 
-> https://illumos.org/issues/18608 / CVE-2026-113871
-> 
->        This hardens VMM against malicious guest viona drivers. Discovered by
->        Ayoub Faouzi.
-> 
-> https://illumos.org/issues/18612 / CVE-2026-113880
-> 
->        This prevents malicious NFSv3 file handles from scribbling into
->        kernel memory. Discovered by French, Wynne, et. al.
-> 
-> https://illumos.org/issues/18648 / CVE-2026-114586
-> https://illumos.org/issues/18759 / CVE-2026-114586
-> 
->        These two harden STREAMS message processing. The first one fixes a
->        potential privilege escalation. Discovered by French, Wynne, et. al.
-> 
-> https://illumos.org/issues/18740 / CVE-2026-134177
-> 
->        This prevents a malicious self-encapsulated TCP SYN from panicking or
->        locking-up a machine. Discovered by Justin Azoff.
-> 
-> https://illumos.org/issues/18634 / CVE-2026-136233
-> 
->        This hardens ipf against fragmented VLAN packets it's inspecting.
->        Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18636 / CVE-2026-136234
-> 
->        This makes BHYVE check paddr_guest2host() for NULL returns more.
->        Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18640 / CVE-2026-136236
-> 
->        This hardens BHYVE against scribbling into its own memory based on a
->        malicious guest viona driver.  Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18645 / CVE-2026-136238
-> 
->        This prevents the viona driver from being plumbed on vnics visible
->        outside its zone. Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18622 / CVE-2026-136232
-> 
->        This brings viona up to spec regarding page-straddling descriptors.
->        Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18641 / CVE-2026-136237
-> 
->        This prevents a guest from setting viona MSI-X outside boundaries.
->        Discovered by Nick Wilkens.
-> 
-> https://illumos.org/issues/18644 / CVE-2026-136235
-> 
->        This prevents BHYVE modern virtio from getting unbounded and/or
->        non-power-of-two ring sizes. Discovered by Nick Wilkens.
-> 
-> 
-> In addition to the aforementioned discoverers (one of whom helped with code
-> and testing), we'd like to thank Dan Cross, Andy Fiddaman, Dale Ghent, Dan
-> McDonald, Robert Mustacchi, Hans Rosenfeld, Gordon Ross, Bill Sommerfeld,
-> Toomas Soome, and Ryan Zeseski for fixes and/or reviews.
-> 
-> 
-> Thanks!
-> The illumos security team
+This is probably the last update on Quantum Scan that we let through to
+the list.  We generally only allow initial and infrequent (like no more
+than one per year on average) major update announcements of security
+tools that are Open Source or at least helpful for work on Open Source.
 
+On Wed, Dec 02, 2026 at 09:00:31AM -0700, Hard Keel wrote:
+> Quick note on Quantum Scan. Starting with 0.8.0 it's licensed under
+> PolyForm Shield 1.0.0 instead of Apache-2.0. 0.7.0 and earlier stay
+> Apache. The full source is still public for verification and
+> transparency, so anyone can see exactly what it does.
 
+I'm not familiar with PolyForm Shield, but per Hard Keel's own
+clarification in README "The one thing it rules out is using it, or
+something built from it, to compete with Hard Keel: offering a product
+that competes with the scanner or with anything Hard Keel offers using
+it."  As I understand, this is incompatible with The Open Source
+Definition from OSI, which says "The license must not restrict anyone
+from making use of the program in a specific field of endeavor. For
+example, it may not restrict the program from being used in a business".
+
+This alone isn't a sufficient reason not to talk about this tool here,
+but it does make it less relevant and less valuable.
+
+Alexander
