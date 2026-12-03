@@ -1,71 +1,28 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/14
-Message-ID: <6a29edc1-8a63-440d-84dd-f9c7e02837c5@gmail.com>
-Date: Thu, 3 Dec 2026 09:53:17 -0500
-From: Brian Rosmaita <rosmaita.fossdev@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/7
+Message-ID: <21c6fb1f-f5ee-00b3-662b-0b7cb370ff7f@apache.org>
+Date: Thu, 03 Dec 2026 10:40:19 +0000
+From: Tamás Hanicz <hanicz@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: [OSSA-2026-055] Nova: Unauthorized volume access after failed rebuild of volume backed instance (CVE-2026-132810)
+Subject: CVE-2026-92295: Apache Knox: Passcode token verification cache allows authentication as another user 
 Content-Type: text/plain; charset=utf-8
 
-====================================================================
-OSSA-2026-055: Nova: Unauthorized volume access after failed rebuild
-of volume backed instance
-====================================================================
+Severity: important 
 
-:Date: December 03, 2026
-:CVE: CVE-2026-132810
+Affected versions:
 
+- Apache Knox 1.6.0 through 2.1.0
 
-Affects
-~~~~~~~
-- Nova: >=26.0.0 <32.2.2, >=33.0.0 <33.0.3, >=34.0.0 <34.0.1
+Description:
 
+Improper authentication in the Apache Knox JWT federation provider allows an authenticated user holding a valid passcode token to authenticate as another user by pairing their own passcode with the other user's token ID. This issue affects Apache Knox from 1.6.0 through 2.1.0. Users are recommended to upgrade to version 2.1.1 or 3.0.0, which fix the issue.
 
-Description
-~~~~~~~~~~~
-Jan Wasilewski from Atman reported a vulnerability in Nova
-compute.  Unauthorized access to a volume can occur after a hard
-reboot or start of a volume backed instance that underwent a
-failure during the reimaging phase of an instance rebuild.  In
-such a case the volume connection_info from the instance may refer
-to a device that has been reused by the compute host in the
-interim, leading to the instance attaching to another project's
-volume.  This can happen for the instance's boot volume or for its
-data volumes.
+Credit:
 
-A failure that triggers this condition may be forced by causing a
-timeout to occur during volume reimaging by requesting an image
-whose virtual size is much larger than its Glance-reported size.
-This can be done accidentally or intentionally by any authorized
-user who has permission to create and rebuild a server.
+nomilksec@...il.com (reporter)
 
-Only deployments with iSCSI or FC volumes are affected.
+References:
 
+https://knox.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-92295
 
-
-Patches
-~~~~~~~
-- https://review.opendev.org/1018831 (2025.2/flamingo)
-- https://review.opendev.org/1018830 (2026.1/gazpacho)
-- https://review.opendev.org/1018829 (2026.2/hibiscus)
-- https://review.opendev.org/1018828 (2027.1/indri (development))
-
-
-Credits
-~~~~~~~
-- Jan Wasilewski from Atman
-
-
-References
-~~~~~~~~~~
-- https://launchpad.net/bugs/2170617
-- http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-132810
-
-
-Notes
-~~~~~
-- Support for volume backed server rebuild was introduced in the Compute
-   API microversion 2.93 (OpenStack Zed release, Nova 26.0.0).
-
-
-Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (237 bytes)
