@@ -1,38 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/2
-Message-ID: <dd90dd73-2074-3654-6d89-a9cd0a4f6399@apache.org>
-Date: Thu, 03 Dec 2026 00:04:56 +0000
-From: Cole Greer <colegreer@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/15
+Message-ID: <da97b319-5fd8-492f-8de1-02789ff08fb2@octobus.net>
+Date: Thu, 3 Dec 2026 16:00:28 +0100
+From: Raphaël Gomès <raphael.gomes@...obus.net>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-134067: Apache TinkerPop: gremlin-server: Potential to Bypass Authorizer via HTTP Requests 
+Cc: Pierre-Yves David <pierre-yves.david@...obus.net>
+Subject: Mercurial 7.2.6 critical security release
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Hello all,
 
-Affected versions:
+As announced earlier this week, this release fixes several high impact 
+vulnerabilities that can be combined with each other. Together, they 
+allow arbitrary code execution on clients and remote code execution on 
+servers.
 
-- Apache TinkerPop: gremlin-server 3.5.0 before 3.7.8
-- Apache TinkerPop: gremlin-server 3.8.0 before 3.8.3
+Most issues need data crafted by an attacker: a repository, a bundle or 
+a clone bundle. You are exposed if you clone, pull, unbundle or apply 
+patches from a source you do not fully trust, or if you run commands 
+like `hg archive`, `hg cat` or `hg diff` on revisions coming from such a 
+source.
 
-Description:
+Servers that untrusted people can push to are exposed too: some 
+server-side validation could be bypassed, and seemingly harmless 
+read-only operations could execute arbitrary code. Unpatched servers can 
+also relay malicious data to their users.
 
-Unprotected alternate channel, Incorrect Authorization vulnerability in Apache TinkerPop: gremlin-server.
+Vulnerabilities:
 
+HG-SA-2026-001, arbitrary code execution via hg archive and others (all 
+versions): changesets containing .hg/ paths or writing through symlinks 
+could be exported and exchanged, leading to configuration injection or 
+writes outside of the working copy.
 
+HG-SA-2026-002, integrity check bypass through cache poisoning (7.1 to 
+7.2.5): a crafted bundle could make Mercurial use non-validated content 
+in the same process, for example during hg clone or hg pull -u.
 
-This issue affects Apache TinkerPop: gremlin-server: from 3.5.0 before 3.7.8, from 3.8.0 before 3.8.3, and allows an unauthenticated HTTP request to bypass configured authorization in the server. This vulnerability only applies to gremlin-server configurations which utilize AllowAllAuthenticator, or a custom Authorizer implementation which evaluates based on the contents of the gremlin traversal. All other configurations are unaffected. The websocket path is unaffected.
+HG-SA-2026-003, writing through a symlink during a parallel update (2.6 
+to 7.2.5): a race in the symlink auditing of parallel workers could be 
+reliably exploited by a malicious changeset.
 
+HG-SA-2026-004, configuration injection through a malformed .hgsub (all 
+versions, Windows included): line breaks in subrepository URLs could 
+inject configuration into repositories created in the background, from 
+operations as simple as hg log --patch, without checking anything out.
 
+No new upstream releases are planned for older series, but we are 
+providing backported patches to distributions on request. Mercurial has 
+extremely rarely broken backwards compatibility, so upgrading should be 
+painless.
 
-Users are recommended to upgrade to version 3.7.8 or 3.8.3, which fixes the issue.
+More details here: https://mercurial-scm.org/news/2026/0009-release-7.2.6
 
-Credit:
-
-MUTED CYBERSECURITY S.L. (finder)
-Huy Bùi (finder)
-
-References:
-
-https://tinkerpop.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-134067
+Thanks,
+Raphaël
 
