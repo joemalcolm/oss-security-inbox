@@ -1,58 +1,62 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/15
-Message-ID: <da97b319-5fd8-492f-8de1-02789ff08fb2@octobus.net>
-Date: Thu, 3 Dec 2026 16:00:28 +0100
-From: Raphaël Gomès <raphael.gomes@...obus.net>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/13
+Message-ID: <ff306468-f480-4835-befd-7d2370770914@oracle.com>
+Date: Thu, 3 Dec 2026 14:56:51 +0100
+From: "Casper H.S. Dik - Senior Principal Software Engineer" <casper.dik@...cle.com>
 To: oss-security@...ts.openwall.com
-Cc: Pierre-Yves David <pierre-yves.david@...obus.net>
-Subject: Mercurial 7.2.6 critical security release
+Subject: Re: Sun RPC cross-request information disclosure due to stale buffer read
 Content-Type: text/plain; charset=utf-8
 
-Hello all,
+Hi Florian,
 
-As announced earlier this week, this release fixes several high impact 
-vulnerabilities that can be combined with each other. Together, they 
-allow arbitrary code execution on clients and remote code execution on 
-servers.
+Thanks for the report.
 
-Most issues need data crafted by an attacker: a repository, a bundle or 
-a clone bundle. You are exposed if you clone, pull, unbundle or apply 
-patches from a source you do not fully trust, or if you run commands 
-like `hg archive`, `hg cat` or `hg diff` on revisions coming from such a 
-source.
+Looking through the old source code archive, so like that most have 
+existed in SunOS 3.0, around 1984.
 
-Servers that untrusted people can push to are exposed too: some 
-server-side validation could be bypassed, and seemingly harmless 
-read-only operations could execute arbitrary code. Unpatched servers can 
-also relay malicious data to their users.
+There are several copied in Solaris itself today and I have located 
+three different version; the original version work on sockets and later 
+STREAM based networking.
 
-Vulnerabilities:
 
-HG-SA-2026-001, arbitrary code execution via hg archive and others (all 
-versions): changesets containing .hg/ paths or writing through symlinks 
-could be exported and exchanged, leading to configuration injection or 
-writes outside of the working copy.
+Unfortunately, the proposed fix is not correct.
 
-HG-SA-2026-002, integrity check bypass through cache poisoning (7.1 to 
-7.2.5): a crafted bundle could make Mercurial use non-validated content 
-in the same process, for example during hg clone or hg pull -u.
+diff --git a/sunrpc/svc_udp.c b/sunrpc/svc_udp.c
+--- a/sunrpc/svc_udp.c
++++ b/sunrpc/svc_udp.c
+@@ -297,9 +297,15 @@ svcudp_recv (SVCXPRT *xprt, struct rpc_msg *msg)
+    if (rlen < 16)                /* < 4 32-bit ints? */
+      return FALSE;
+    xdrs->x_op = XDR_DECODE;
+-  XDR_SETPOS (xdrs, 0);
++  if (!XDR_SETPOS (xdrs, 0))
++    return FALSE;
++  /* Bound decode to bytes received in this datagram.  */
++  xdrs->x_private = xdrs->x_base;
++  xdrs->x_handy = (u_int) rlen;
+    if (!xdr_callmsg (xdrs, msg))
+      return FALSE;
 
-HG-SA-2026-003, writing through a symlink during a parallel update (2.6 
-to 7.2.5): a race in the symlink auditing of parallel workers could be 
-reliably exploited by a malicious changeset.
+The xdrs structure has three important fields when it comes to consuming 
+data and one implicit field:
 
-HG-SA-2026-004, configuration injection through a malformed .hgsub (all 
-versions, Windows included): line breaks in subrepository URLs could 
-inject configuration into repositories created in the background, from 
-operations as simple as hg log --patch, without checking anything out.
+  * x_base: the address of the buffer
+  * x_private: the address of where we are currently are in the buffer
+  * x_handy: how much we have consumed.
+  * the size of the buffer; it only be derived: x_bufsize = x_handy +
+    (x_private - x_base)
 
-No new upstream releases are planned for older series, but we are 
-providing backported patches to distributions on request. Mercurial has 
-extremely rarely broken backwards compatibility, so upgrading should be 
-painless.
 
-More details here: https://mercurial-scm.org/news/2026/0009-release-7.2.6
+By changing x_handy, we lose the the size of the buffer and we can no 
+longer send a reply larger than he size of the (small) request.  By 
+changing the reply of PROC_EXIT in tst-udp-stale.c to be much bigger, we 
+can no longer send such a reply.
 
-Thanks,
-Raphaël
+The bad news is that the actual use of "x_handy" is *after* we returned 
+from svcudp_recv() and so need to find another way to restore the size 
+of x_handy; I suggest adding a field x_bufsize to struct XDR and set it 
+when we create an XDR and restore x_handy when we call XDR_SETPOS(xdrs, 0).
+
+Casper
+
 
