@@ -1,10 +1,10 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/8
-Message-ID: <5b3274a3-77c5-ae66-06b6-7dd765ad0a80@apache.org>
-Date: Thu, 03 Dec 2026 10:40:46 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/9
+Message-ID: <0d007880-1a75-96d0-40f1-71445767c12b@apache.org>
+Date: Thu, 03 Dec 2026 10:39:31 +0000
 From: Tamás Hanicz <hanicz@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-93874: Apache Knox: Missing authorization in KnoxToken getUserTokens endpoint exposes other users' token metadata 
+Subject: CVE-2026-93913: Apache Knox: Missing authorization in KnoxToken enable/disable endpoints 
 Content-Type: text/plain; charset=utf-8
 
 Severity: critical 
@@ -15,14 +15,18 @@ Affected versions:
 
 Description:
 
-Missing authorization in the Apache Knox KnoxToken service's getUserTokens endpoint allows any authenticated user to view token metadata belonging to other users. This issue affects Apache Knox from 1.6.0 through 2.1.0. Users are recommended to upgrade to version 2.1.1 or 3.0.0, which fix the issue.
+Missing authorization in the Apache Knox KnoxToken service's enable and disable endpoints allows any authenticated user to enable or disable tokens belonging to other users, including re-enabling tokens an administrator has disabled.
+
+This issue affects Apache Knox from 1.6.0 through 2.1.0.
+
+Users are recommended to upgrade to version 2.1.1 or 3.0.0, which fix the issue.
 
 Credit:
 
-Andrew Rukin (arenadata) (reporter)
+Andrew Rukin (arenadata) (finder)
 
 References:
 
 https://knox.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-93874
+https://www.cve.org/CVERecord?id=CVE-2026-93913
 
