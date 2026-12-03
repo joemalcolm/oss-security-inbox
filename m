@@ -1,39 +1,41 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/02/5
-Message-ID: <375a8cc6-e2c2-1a11-62cb-a36da6c0db77@apache.org>
-Date: Wed, 02 Dec 2026 15:22:30 +0000
-From: Adam Saghy <adamsaghy@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/1
+Message-ID: <e7787c8b-3d6a-5fff-f681-8ee5b51bfdb4@apache.org>
+Date: Thu, 03 Dec 2026 00:03:02 +0000
+From: Cole Greer <colegreer@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-120744: Apache Fineract: Plaintext Password Logging in AuthenticationApiResource on Failed Login Attempts 
+Subject: CVE-2026-133953: Apache TinkerPop: gremlin-server: DoS: Bypass of traversal evaluationTimeout in gremlin-server 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+Severity: moderate 
 
 Affected versions:
 
-- Apache Fineract before 1.16.1
-- Apache Fineract 1.16.1 unaffected
+- Apache TinkerPop: gremlin-server 3.4.0 before 3.7.8
+- Apache TinkerPop: gremlin-server 3.8.0 before 3.8.3
 
 Description:
 
-Apache Fineract's `AuthenticationApiResource` includes plaintext passwords in exception messages when authentication requests contain null credentials or malformed JSON. The `POST /api/v1/authentication` endpoint is publicly accessible without prior authentication (explicitly permitted via `SecurityConfig`). When a request with a null username or password field is received, the code throws an `IllegalArgumentException` whose message includes both the full JSON request body and the individual password value in cleartext. The `DefaultExceptionMapper` then returns this exception message directly in the HTTP 500 response body, exposing the password to the caller. The exception is also logged at WARN level to server logs. This constitutes a PCI-DSS violation (Requirement 8.2.2) and a direct credential exposure.
+Missing release of resource after effective lifetime vulnerability in Apache TinkerPop: gremlin-server.
 
 
 
-
-This issue affects Apache Fineract: before 1.16.1.
-
+It is possible for certain traversals to continue running and consuming server resources beyond the configured evaluationTimeout, potentially supporting a DoS attack.
 
 
-Users are recommended to upgrade to version 1.16.1, which fixes the issue.
+
+This issue affects Apache TinkerPop: gremlin-server: from 3.4.0 before 3.7.8, from 3.8.0 before 3.8.3.
+
+
+
+Users are recommended to upgrade to version 3.7.8 or 3.8.3, which fixes the issue.
 
 Credit:
 
-Andrea Cosentino (ancosen@...il.com) (finder)
-Andrea Cosentino (ancosen@...il.com) (remediation developer)
+Alex Palinkash (finder)
 
 References:
 
-https://fineract.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-120744
+https://tinkerpop.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-133953
 
