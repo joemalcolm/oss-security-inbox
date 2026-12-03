@@ -1,51 +1,39 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/21
-Message-Id: <E1xZEEW-0000000CqXN-0AvL@xenbits.xenproject.org>
-Date: Thu, 03 Dec 2026 21:20:52 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/20
+Message-Id: <E1xZEES-0000000CqW3-0GNJ@xenbits.xenproject.org>
+Date: Thu, 03 Dec 2026 21:20:48 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 543 v1 (CVE-2026-142564) - x86: insufficient grant unmapping checks for HVM domains
+Subject: Xen Security Advisory 542 v1 (CVE-2026-142563) - x86: VCVTPS2PH used by a guest to crash Xen
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-142564 / XSA-543
+           Xen Security Advisory CVE-2026-142563 / XSA-542
 
-       x86: insufficient grant unmapping checks for HVM domains
+              x86: VCVTPS2PH used by a guest to crash Xen
 
 ISSUE DESCRIPTION
 =================
 
-Grants allow a domain to map pages of another domain, either read-only
-or writable.  When an x86 HVM or PVH guest unmaps a grant, Xen checks
-that the address given by the guest holds a grant mapping of the right
-page, but not whether that mapping is the read-only or the writable one.
-
-A HVM/PVH domain which has the same page mapped both writable and read-only
-can therefore ask Xen to remove its writable mapping while naming the
-read-only one.  Xen then no longer accounts for a writable mapping, but
-the guest still has it.
-
-This is the same problem that XSA-234 fixed for PV guests.
+The emulation of VCVTPS2PH failed to set up suitable exception handling.
+As a result, Xen may crash with an unhandled exception.
 
 IMPACT
 ======
 
-A domain can retain an unaccounted writable mapping to a page.  This can
-lead to privilege escalation, Denial of Service (DoS) affecting the entire
-host, and information leaks.
+A malicious guest may be able to crash Xen, causing Denial of Service
+(DoS) affecting the entire host.
 
 VULNERABLE SYSTEMS
 ==================
 
-Xen versions 4.0 and onwards are vulnerable.  Xen versions 3.4 and
-older are not vulnerable.
+Xen versions 4.11 and later are vulnerable.  Xen versions 4.10 and
+earlier are not vulnerable.
 
-Only x86 systems are vulnerable.  Arm systems are not vulnerable.
-
-Only HVM and PVH domains can leverage the vulnerability.
+Only x86 systems are affected.  Arm systems are not affected.
 
 MITIGATION
 ==========
@@ -67,10 +55,14 @@ apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-xsa543.patch           xen-unstable - Xen 4.17.x
+xsa542.patch           xen-unstable
+xsa542-4.22.patch      Xen 4.22.x - Xen 4.18.x
+xsa542-4.17.patch      Xen 4.17.x
 
-$ sha256sum xsa543*
-615a54b90403e655756fa984738097ee35e334550e7ce5a8e433fe8c8e77e5c4  xsa543.patch
+$ sha256sum xsa542*
+b42749398880642566f2854e0d12af136fd45bd5d81dfca249b6bbb2ed9c5871  xsa542.patch
+ff8577d7176f8df4e77792d1def09294b97339b846d13e3e93d4cc189f9c14e5  xsa542-4.17.patch
+67338c34663d224cf3aa6dc78b404f9cc63d76717e6d7db5c4898b4616a6b7ee  xsa542-4.22.patch
 $
 
 NOTE REGARDING LACK OF EMBARGO
@@ -79,14 +71,18 @@ NOTE REGARDING LACK OF EMBARGO
 The issue was (also) reported in public.
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsR3RoMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZRq4H/2M0qRDDGj7UDLSmrnm7g+gUslArIzcNKl53asma
-XWqI31w2dQ6DknZMthHDBJvvorWUxEvcqpSNYqYKc6X4BZDfjfg8JozpHi9WBtLL
-4FmmQ2cSv8HBj0TUmuDQIGryexxQGM8zICTlumOSCeFyZL9YcQ0hTjYyWWYi+TcW
-Lbjpw0AeLQZSwOdTf9aqVH1sMM6MuFe8iLjlIuDpxAIjl5H79O0BUuvPruuQ6leY
-76biUX5No27HhXIOuJwJd5QYxzGEdqAk0cRm87/VopPhMb2VZ+O7B4cbnEsTg7x5
-Fith5amVEHpvy2uv7vUy7Ao8kUwud3oFh+Xvnvpbf93nAkQ=
-=l8Fd
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsR3RkMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZZhcH/3uTTnps1Vyz9sFBFoa1fqad9O74Vk3EY9jR7GYe
+1i+UmnGlXtMKEl4g0u57+eBDr4llcfQFgBhHiR7L694BepMu5zBiQKW7VMhwMuGd
+BVhVX9lrNK3WSDavFOAjyOSqhvoWKo7YTVhcjgznRarj4S2gt+JZwfy5L2oBkJ3q
+IPybMNeQdDHhBoeVOYNWTSAIOsFKzFlu5uBHNWTpTMtfPzbOudIlMEiT2jjmhKpC
+Ttv1Z+x5CwTCWV7shvs7SAJNuzpe9ZZoH8JVoE4b6ivEA2fPIi9UacKjODHJZBb2
++MnIrOksudkQ7SWa5z917Pmxx7b8ZdN3TkLo1MvL5W58DFo=
+=p9E/
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa543.patch" of type "application/octet-stream" (2596 bytes)
+Download attachment "xsa542.patch" of type "application/octet-stream" (1181 bytes)
+
+Download attachment "xsa542-4.17.patch" of type "application/octet-stream" (1193 bytes)
+
+Download attachment "xsa542-4.22.patch" of type "application/octet-stream" (1199 bytes)
