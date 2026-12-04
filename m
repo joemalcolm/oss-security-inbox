@@ -1,55 +1,52 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/03/19
-Message-ID: <3b0f63a5-3f00-416a-e7e7-de4f26f4e0a6@apache.org>
-Date: Thu, 03 Dec 2026 20:39:42 +0000
-From: "Christopher L. Shannon" <cshannon@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/8
+Message-ID: <94d9a0ac-715e-b653-483c-107ee74a25ea@apache.org>
+Date: Fri, 04 Dec 2026 17:57:21 +0000
+From: Alexandre Dutra <adutra@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-144427: Apache ActiveMQ Client, Apache ActiveMQ Broker, Apache ActiveMQ All, Apache ActiveMQ: CVE-2026-39304: Correction to affected versions 
+Subject: CVE-2026-129974: Apache Polaris: Incorrect authorization in table rename operation 
 Content-Type: text/plain; charset=utf-8
 
 Severity: important 
+    CVSS 4.0: 7.7 (high) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
 
 Affected versions:
 
-- Apache ActiveMQ Client before 5.19.5
-- Apache ActiveMQ Client 6.0.0 before 6.2.4
-- Apache ActiveMQ Broker before 5.19.5
-- Apache ActiveMQ Broker 6.0.0 before 6.2.4
-- Apache ActiveMQ All before 5.19.5
-- Apache ActiveMQ All 6.0.0 before 6.2.4
-- Apache ActiveMQ before 5.19.5
-- Apache ActiveMQ 6.0.0 before 6.2.4
+- Apache Polaris 0.9.0-incubating through 1.8.0
+- Apache Polaris 1.9.0 unaffected
 
 Description:
 
-Note: CVE-2026-144427 corrects the affected versions in the original advisory for CVE-2026-39304. That advisory incorrectly listed the affected Apache ActiveMQ Classic 5.x versions as "before 5.19.4". Version 5.19.4 is affected. The fix was released in 5.19.5, so the correct range is "before 5.19.5". The affected 6.x range is unchanged.
+When a table was renamed into a different namespace, Polaris did not validate the table's stored locations against the destination namespace, as it does when a table is created: neither the catalog's allowed locations, nor the namespace boundary (unless ALLOW_UNSTRUCTURED_TABLE_LOCATION is enabled), nor overlap with the destination's sibling tables was checked, and the renamed table kept its old location. In addition, the location checks applied to existing tables when committing and when vending storage credentials did not compare the table's location with its parent namespace's location. A principal able to create and drop tables in one namespace and create tables in another could therefore cause a table to point outside the boundaries of its namespace, including at the location of tables that are created later by other principals. Storage credentials vended for the renamed table then covered that data and remained valid for access after the principal's privileges on the original namespace were revoked, allowing the data to be read, overwritten or deleted. Views are affected by the same rename gap, but Polaris does not vend credentials for views.
 
 
 
-Description from CVE-2026-39304  (with updated version info):
+Exploitation requires an authenticated principal with permission to create and drop tables in the source namespace, to create tables in the destination namespace, and to read and write data on the renamed table, plus another principal that later creates tables under the location the attacker has claimed. The optimized sibling check (OPTIMIZED_SIBLING_CHECK), when enabled, prevents the overlap part of the issue but not the missing namespace-boundary validation.
 
 
 
-Denial of Service via Out of Memory vulnerability in Apache ActiveMQ Client, Apache ActiveMQ Broker, Apache ActiveMQ.
+This issue affects Apache Polaris: from 0.9.0 before 1.9.0.
 
 
 
-ActiveMQ NIO SSL transports do not correctly handle TLSv1.3 handshake KeyUpdates triggered by clients. This makes it possible for a client to rapidly trigger updates which causes the broker to exhaust all its memory in the SSL engine leading to DoS.
+Users are recommended to upgrade to version 1.9.0, which fixes the issue. In 1.9.0, a table or view rename validates locations as if the entity were created in the destination namespace, and existing tables are validated against their parent namespace's location on commit and credential vending. Note that this is a behavior change: with ALLOW_UNSTRUCTURED_TABLE_LOCATION=false (the default), renaming a table into another namespace is only possible if its location lies within the destination namespace's location, and existing tables whose location lies outside their namespace's location are refused at commit and credential vending with HTTP 403.
 
-Note: TLS versions before TLSv1.3 (such as TLSv1.2) are broken but are not vulnerable to OOM. Previous TLS versions require a full handshake renegotiation which causes a connection to hang but not OOM. This is fixed as well.
+Credit:
 
-
-
-
-This issue affects Apache ActiveMQ Client: before 5.19.5, from 6.0.0 before 6.2.4; Apache ActiveMQ Broker: before 5.19.5, from 6.0.0 before 6.2.4; Apache ActiveMQ All: before 5.19.5, from 6.0.0 before 6.2.4; Apache ActiveMQ: before 5.19.5, from 6.0.0 before 6.2.4.
-
-
-
-Users are recommended to upgrade to version 6.2.4 or 5.19.5, which fixes the issue.
+Lawrence Yu (finder)
+Alexandre Dutra (analyst)
 
 References:
 
-https://activemq.apache.org/security-advisories.data/CVE-2026-39304-announcement.txt
-https://activemq.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-144427
+https://github.com/apache/polaris/pull/5856
+https://github.com/apache/polaris/releases/tag/apache-polaris-1.9.0
+https://polaris.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-129974
+
+Timeline:
+
+2026-10-09: reported to security@...che.org
+2026-10-10: forwarded to the Polaris PMC
+2026-10-28: fix merged (PR #5856)
+2026-11-11: fixed in 1.9.0
 
