@@ -1,14 +1,14 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/9
-Message-ID: <d78f7e2f-1dee-9f48-bc06-f422329060ef@apache.org>
-Date: Fri, 04 Dec 2026 17:57:34 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/10
+Message-ID: <a4827c38-d0e7-c364-574b-7da7181b08d4@apache.org>
+Date: Fri, 04 Dec 2026 17:58:10 +0000
 From: Alexandre Dutra <adutra@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-130015: Apache Polaris: Incorrect authorization in location overlap validation 
+Subject: CVE-2026-130017: Apache Polaris: Improper validation of file paths in cleanup operations 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
-    CVSS 4.0: 2.3 (low) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N
+Severity: important 
+    CVSS 4.0: 6.1 (medium) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N
 
 Affected versions:
 
@@ -17,11 +17,11 @@ Affected versions:
 
 Description:
 
-An Iceberg table may keep data or metadata outside its base location through the write.data.path and write.metadata.path properties, and storage credentials vended for the table cover those paths. The overlap checks that run when a table or namespace is created compared only the base locations of sibling tables, and never the write paths. A principal allowed to create tables in a namespace could therefore create a table whose write path points at the default location of a table or namespace that did not exist yet, and obtain storage credentials that cover it. When another principal then created a table or namespace at that location, the overlap check did not detect the conflict, and the credentials issued earlier gave access to that principal's data. Tables with write paths outside their own location were also accepted at creation although every later load of them was refused.
+When a table is dropped with purge, and when old metadata files are deleted after a commit (write.metadata.delete-after-commit.enabled), Polaris deleted file paths that it read from files stored in the table's own storage (the table metadata file, manifest lists and manifests) without checking that they were located under the table. In addition, the storage location used to scope the credentials of a purge task was read from the table metadata file instead of from the table recorded in Polaris. A principal able to write to a table's storage could therefore add paths belonging to other tables or buckets to those files, so that Polaris deleted them using the cleanup credentials, or widen the scope of the purge credentials.
 
 
 
-By default (ALLOW_UNSTRUCTURED_TABLE_LOCATION disabled), only the credentials issued when the table was created cover the write path, and they are valid for a limited time (one hour by default). When ALLOW_UNSTRUCTURED_TABLE_LOCATION is enabled, and for EXTERNAL catalogs, credentials vended on every load of the table cover its write paths. Exploitation requires an authenticated principal with permission to create tables in a namespace, and that another principal later creates a table or namespace at a location the attacker can predict. Deployments that set ALLOW_TABLE_LOCATION_OVERLAP to true accept overlapping locations by design.
+The impact depends on the storage credentials used for the cleanup. With per-table scoped credentials (for example STS credential vending), deletes outside the table's own locations are refused by the storage service unless the credentials also cover the other data; with catalogs that do not use scoped credentials (for example stsUnavailable), or storage roles that span several tables or buckets, objects of other tables can be deleted. Exploitation requires an authenticated principal that can write to a table's storage and either holds the privilege to drop the table with purge (the DROP_WITH_PURGE_ENABLED feature flag must be enabled, which is not the default since 1.0.0) or can commit to a table with write.metadata.delete-after-commit.enabled.
 
 
 
@@ -29,7 +29,7 @@ This issue affects Apache Polaris: from 0.9.0 before 1.9.0.
 
 
 
-Users are recommended to upgrade to version 1.9.0, which fixes the issue. In 1.9.0, sibling overlap checks include the write paths of sibling tables, tables with write paths outside their own location are rejected at creation unless ALLOW_UNSTRUCTURED_TABLE_LOCATION is enabled, and credentials are no longer vended for a table whose write paths overlap another table or namespace.
+Users are recommended to upgrade to version 1.9.0, which fixes the issue. In 1.9.0, purge tasks and metadata cleanup after a commit only delete files under the locations recorded on the table, and purge task credentials are scoped from the recorded locations. Purging a table whose metadata does not match its recorded locations is refused.
 
 Credit:
 
@@ -38,14 +38,15 @@ Alexandre Dutra (analyst)
 
 References:
 
-https://github.com/apache/polaris/pull/5910
+https://github.com/apache/polaris/pull/5912
 https://github.com/apache/polaris/releases/tag/apache-polaris-1.9.0
 https://polaris.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-130015
+https://www.cve.org/CVERecord?id=CVE-2026-130017
 
 Timeline:
 
-2026-10-10: reported to security@...che.org and forwarded to the Polaris PMC
-2026-11-02: fix merged (PR #5910)
+2026-10-09: reported to security@...che.org and forwarded to the Polaris PMC
+2026-10-10: addendum reported to security@...che.org and forwarded to the Polaris PMC
+2026-11-03: fix merged (PR #5912)
 2026-11-11: fixed in 1.9.0
 
