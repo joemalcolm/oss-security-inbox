@@ -1,130 +1,52 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/1
-Message-ID: <axK7SHsxqpOya8Ja@teal.hq.k1024.org>
-Date: Fri, 4 Dec 2026 14:08:24 +0100
-From: Iustin Pop <iustin@...24.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/6
+Message-ID: <5e6dfdb5-d853-0c0e-0dce-5c35f44d5432@apache.org>
+Date: Fri, 04 Dec 2026 17:56:48 +0000
+From: Alexandre Dutra <adutra@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: pyxattr: heap buffer over-read when an extended attribute changes size during a read (GHSA-654c-pch2-4pcx)
+Subject: CVE-2026-129921: Apache Polaris: Incorrect authorization in location-overlap validation 
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+Severity: low 
+    CVSS 4.0: 2.3 (low) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N
 
-I'm the upstream author of pyxattr, a Python C extension for accessing
-filesystem extended attributes (packaged as python3-pyxattr /
-python-pyxattr in most distributions). Version 0.8.2, released today,
-fixes a heap buffer over-read.
+Affected versions:
 
-Advisory: https://github.com/iustin/pyxattr/security/advisories/GHSA-654c-pch2-4pcx
-Release:  https://github.com/iustin/pyxattr/releases/tag/v0.8.2
-Changes:  https://github.com/iustin/pyxattr/compare/v0.8.1...v0.8.2
-Fix:      https://github.com/iustin/pyxattr/commit/415efe1d815dcb3cdb4ff8ac06c6805505169afe
+- Apache Polaris 0.9.0-incubating through 1.8.0
+- Apache Polaris 1.9.0 unaffected
 
-A CVE ID was requested through GitHub on 2026-11-14 but has not been
-assigned yet; I'll follow up here when it is.
+Description:
 
-Affected versions
------------------
+When creating or updating a table or namespace, the default (list-based) sibling check skipped any sibling whose name equaled the entity being validated, regardless of whether the sibling was a table or a namespace. Because a table and a namespace may share the same name under one parent namespace, a table could be created at the same storage location as a sibling namespace of the same name (and vice versa), and the two were never compared. A principal allowed to create tables in a namespace could therefore obtain storage credentials, vended for its own table, that also cover the data of tables subsequently created in the same-named child namespace, which that principal is not authorized to access through Polaris.
 
-All versions up to and including 0.8.1. Fixed in 0.8.2, which contains
-only this fix on top of 0.8.1. The patch applies cleanly to the 0.6.x
-and 0.7.x releases as well; versions before 0.6.0 have an equivalent
-flaw in a different code path and need a manual backport.
 
-Description
------------
 
-When reading an attribute value or the attribute list, pyxattr retries
-on ERANGE with a buffer sized by a size query (getxattr()/listxattr()
-with size 0). If the attribute was empty at the time of that query, the
-buffer was resized to 0 bytes, and the retry then passed size 0 to the
-syscall again, which the kernel treats as another size query. If the
-attribute had become non-empty in the meantime, the call returned its
-full length, and pyxattr built the result from that many bytes of a
-0-byte allocation.
+Exploitation requires an authenticated principal with permission to create a table in the parent namespace, and a child namespace whose name matches that table's name. The check is enabled by default; deployments that set ALLOW_TABLE_LOCATION_OVERLAP to true accept overlapping locations by design, and deployments using the optimized sibling check (OPTIMIZED_SIBLING_CHECK) were not affected.
 
-The leaked heap memory is returned to the caller as the attribute value
-(get, get_all, and the deprecated getxattr) or parsed as attribute names
-(list, listxattr). In get_all(), the zero size persisted for the
-remaining attributes of the same file, so those leaked without further
-racing.
 
-Impact
-------
 
-Local information disclosure, and possibly a crash of the reading
-process. There is no write primitive and no code execution.
+This issue affects Apache Polaris: from 0.9.0 before 1.9.0.
 
-A local user who can set user.* xattrs on their own files can flip an
-attribute between large and empty while a more privileged process reads
-it; that process then stores or returns its own heap memory as the
-attribute value, up to the size the attacker chose for the attribute
-(typically up to 4 KiB on ext4, up to 64 KiB on other filesystems). The
-attacker also needs a way to see the result. Known users of pyxattr that
-fit this pattern:
 
-- bup: reads xattrs via get_all() when saving metadata; the leaked bytes
-  end up in the repository and are written back onto the user's files on
-  restore.
-- rdiff-backup: reads via list()/get() and also writes the xattrs onto
-  the files in the mirror directory, so if the mirror is readable by the
-  user, no restore is needed.
 
-The race is easy to win on multi-core machines. With one process
-flipping the attribute, the share of reads returning heap memory was
-about 9% on x86-64 (2 CPUs) and 42-60% on an arm64 VM (2 to 8 CPUs) with
-0.8.1, and about 23% on x86-64 with 0.5.6. With all processes restricted
-to a single CPU, it never triggered.
+Users are recommended to upgrade to version 1.9.0, which fixes the issue.
 
-Suggested CVSS: CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:L (5.3, medium).
+Credit:
 
-Fix
----
+Lawrence Yu (finder)
+Alexandre Dutra (remediation developer)
 
-The read buffer now only ever grows (to at least twice its previous size
-on each retry), so the syscall is never called with a zero size. The
-number of retries is bounded, which also stops a concurrently changing
-attribute from keeping the read loop going indefinitely, and any result
-larger than the buffer is rejected.
+References:
 
-A reproducer is inline further below, and also included in the GitHub
-advisory.
+https://github.com/apache/polaris/pull/5848
+https://github.com/apache/polaris/releases/tag/apache-polaris-1.9.0
+https://polaris.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-129921
 
-Timeline
---------
+Timeline:
 
-2026-11-14: issue found, reported to the Debian security team, CVE requested
-2026-11-29: agreed with the Debian security team on a public release without embargo
-2026-12-04: 0.8.2 released (GitHub, PyPI), advisory published
+2926-10-11: reported to security@...che.org
+2026-10-12: forwarded to the Polaris PMC
+2026-10-22: fix merged (PR #5848)
+2026-11-11: fixed in 1.9.0
 
-Found during a code review of pyxattr's C extension carried out with the
-help of Claude (Anthropic), fix architected by myself.
-
-Reproducer
-----------
-
-Also in the GitHub advisory. Requires Linux, >= 2 CPUs, and an existing
-/tmp/f on an xattr-capable filesystem:
-
-import os, multiprocessing as mp, xattr
-P = "/tmp/f"
-def flip(stop):
-    while not stop.is_set():
-        os.setxattr(P, "user.x", b"A" * 4000)
-        os.setxattr(P, "user.x", b"")
-if __name__ == "__main__":
-    stop = mp.Event()
-    p = mp.Process(target=flip, args=(stop,))
-    p.start()
-    bad = 0
-    for _ in range(200000):
-        try:
-            v = xattr.get(P, "user.x")
-        except OSError:
-            continue
-        if v.strip(b"A"):
-            bad += 1
-    stop.set(); p.join()
-    print("reads returning non-attribute data:", bad)
-
-Thanks,
-Iustin Pop
