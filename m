@@ -1,14 +1,14 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/8
-Message-ID: <94d9a0ac-715e-b653-483c-107ee74a25ea@apache.org>
-Date: Fri, 04 Dec 2026 17:57:21 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/11
+Message-ID: <546d5ade-40eb-8516-1e0b-fd02d9d629bf@apache.org>
+Date: Fri, 04 Dec 2026 17:58:19 +0000
 From: Alexandre Dutra <adutra@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-129974: Apache Polaris: Incorrect authorization in table rename operation 
+Subject: CVE-2026-130019: Apache Polaris: Improper verification of table metadata 
 Content-Type: text/plain; charset=utf-8
 
 Severity: important 
-    CVSS 4.0: 7.7 (high) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+    CVSS 4.0: 8.7 (high) CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
 
 Affected versions:
 
@@ -17,11 +17,11 @@ Affected versions:
 
 Description:
 
-When a table was renamed into a different namespace, Polaris did not validate the table's stored locations against the destination namespace, as it does when a table is created: neither the catalog's allowed locations, nor the namespace boundary (unless ALLOW_UNSTRUCTURED_TABLE_LOCATION is enabled), nor overlap with the destination's sibling tables was checked, and the renamed table kept its old location. In addition, the location checks applied to existing tables when committing and when vending storage credentials did not compare the table's location with its parent namespace's location. A principal able to create and drop tables in one namespace and create tables in another could therefore cause a table to point outside the boundaries of its namespace, including at the location of tables that are created later by other principals. Storage credentials vended for the renamed table then covered that data and remained valid for access after the principal's privileges on the original namespace were revoked, allowing the data to be read, overwritten or deleted. Views are affected by the same rename gap, but Polaris does not vend credentials for views.
+When a table is loaded or committed, Polaris read the table metadata file from the table's own storage and used the location and the write.data.path / write.metadata.path values it contained, without comparing them to the locations recorded for the table in Polaris. A commit then persisted these values as the table's stored locations, and storage credentials vended for the table were scoped to them. A principal with write access to the storage of one table could therefore modify that table's metadata file so that it named the location of another table, and then obtain vended storage credentials covering the other table's data. These credentials allow reading, writing and deleting that data, and are issued even when per-table credential scoping (for example STS) is in use and with default settings.
 
 
 
-Exploitation requires an authenticated principal with permission to create and drop tables in the source namespace, to create tables in the destination namespace, and to read and write data on the renamed table, plus another principal that later creates tables under the location the attacker has claimed. The optimized sibling check (OPTIMIZED_SIBLING_CHECK), when enabled, prevents the overlap part of the issue but not the missing namespace-boundary validation.
+Exploitation requires an authenticated principal that can write to a table's storage (for example with the credentials vended for its own table) and commit to that table. The data that can be reached is bounded by the storage role the catalog is configured with.
 
 
 
@@ -29,24 +29,25 @@ This issue affects Apache Polaris: from 0.9.0 before 1.9.0.
 
 
 
-Users are recommended to upgrade to version 1.9.0, which fixes the issue. In 1.9.0, a table or view rename validates locations as if the entity were created in the destination namespace, and existing tables are validated against their parent namespace's location on commit and credential vending. Note that this is a behavior change: with ALLOW_UNSTRUCTURED_TABLE_LOCATION=false (the default), renaming a table into another namespace is only possible if its location lies within the destination namespace's location, and existing tables whose location lies outside their namespace's location are refused at commit and credential vending with HTTP 403.
+Users are recommended to upgrade to version 1.9.0, which fixes the issue. In 1.9.0, loading a table whose metadata location or write paths differ from those recorded in Polaris is refused. Tables last committed by Polaris before 1.3.0 do not have these values recorded and are not protected until their next commit, which then validates and records all their locations.
 
 Credit:
 
-Lawrence Yu (finder)
-Alexandre Dutra (analyst)
+Alexandre Dutra (finder)
+Alexandre Dutra (remediation developer)
+Lawrence Yu (reporter)
 
 References:
 
-https://github.com/apache/polaris/pull/5856
+https://github.com/apache/polaris/pull/5911
 https://github.com/apache/polaris/releases/tag/apache-polaris-1.9.0
 https://polaris.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-129974
+https://www.cve.org/CVERecord?id=CVE-2026-130019
 
 Timeline:
 
-2026-10-09: reported to security@...che.org
-2026-10-10: forwarded to the Polaris PMC
-2026-10-28: fix merged (PR #5856)
+2026-10-09: related reports received
+2026-10-23: broader issue identified during the investigation
+2026-11-02: fix merged (PR #5911)
 2026-11-11: fixed in 1.9.0
 
