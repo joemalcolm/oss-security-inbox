@@ -1,51 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/04/12
-Message-ID: <95276b60-cb15-48fc-660c-6067954f0531@apache.org>
-Date: Fri, 04 Dec 2026 23:08:58 +0000
-From: Jan Høydahl <janhoy@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/05/1
+Message-ID: <58ce3a42-25a7-4ba2-8461-c1c299ae66da@oracle.com>
+Date: Fri, 4 Dec 2026 18:01:27 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-48963: Apache Solr: Rule-Based Authorization 'READ' permission gives unexpected access 
+Subject: XZ Utils 5.8.5 released with security fixes
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+https://github.com/tukaani-project/xz/releases/tag/v5.8.5 and
+https://tukaani.org/xz/#_security_issues list the following as
+fixed in yesterday's 5.8.5 release:
+> GHSA-vhhh-g38j-pr8q: LZMA2 encoder data corruption
+> https://github.com/tukaani-project/xz/security/advisories/GHSA-vhhh-g38j-pr8q
+> 
+> In XZ Utils 5.8.4 and older, the LZMA2 encoder can corrupt data (data recovery
+> should usually be possible with a slightly modified decoder). With dictionary
+> sizes smaller than 64 KiB, triggering the bug might also result in invalid
+> memory reads.
+> 
+> The bug has been fixed in XZ Utils 5.8.5 and in the Git repository branches
+> v5.8, v5.6, v5.4, and v5.2.
+> 
+> The bug was reported by Vladimir Kukharenko (GenProof).
+> 
+> 
+> GHSA-6237-3fq8-r2hg: x86 filter deadlock and data corruption
+> https://github.com/tukaani-project/xz/security/advisories/GHSA-6237-3fq8-r2hg
+> 
+> In XZ Utils 5.8.4 and older, data corruption or deadlock is possible in the
+> x86 BCJ filter when the buffer passed to the filter function exceeds 4 GiB
+> and contains appropriate input data. Apps, that use smaller buffers to
+> process large files, aren’t affected.
+> 
+> The bug has been fixed in XZ Utils 5.8.5 and in the Git repository branches
+> v5.8, v5.6, v5.4, and v5.2.
+> 
+> The bug was reported by Vladimir Kukharenko (GenProof).
+> 
+> 
+> GHSA-jvh7-x64f-69mg: Threaded encoder reinitialization bugs
+> https://github.com/tukaani-project/xz/security/advisories/GHSA-jvh7-x64f-69mg
+> 
+> XZ Utils 5.8.4 and older have bugs in lzma_stream_encoder_mt:
+> 
+>   - Reinitialization with different lzma_mt.block_size can result in a buffer
+>     overflow.
+> 
+>   - If the encoder is reinitialized in some other situation than after
+>     lzma_code has returned LZMA_STREAM_END, the reinitialized encoder can
+>     corrupt data, deadlock, or show wrong progress indicator information.
+> 
+> The bugs have been fixed in XZ Utils 5.8.5 and in the Git repository branches
+> v5.8, v5.6, v5.4, and v5.2.
+> 
+> The bugs were reported by Mar.
 
-Affected versions:
-
-- Apache Solr 6.0.0 through 9.10.1
-- Apache Solr 10.0.0
-
-Description:
-
-Solr's RuleBasedAuthorizationPlugin associates the wrong permission with several endpoints in versions 6.0.0 through 9.10.1 (as well as 10.0.0). Because of this mis-association, in two specific cases "read"-permissioned users were able to access endpoints that performed write operations and should've been governed by other "higher" permissions.
-
-Deployments may be impacted by this vulnerability if and only if:
-
-
-  *  They use Solr's RuleBasedAuthorizationPlugin.
-  *  The configured permission list relies on the "read" predefined permission.
-  *  Roles exist with the "read" permission but without other higher permissions like "update" or "collection-admin-edit"
-
-Administrators can resolve this issue by upgrading to a Solr version outside of the affected range.  Though it may not be feasible in many setups, mitigation is also possible without requiring an upgrade by reworking the permission-list to guard "read" access more selectively - giving it to a more selective fully-trusted set of users.
-
-This issue is being tracked as SOLR-18225 SOLR-18228 
-
-Credit:
-
-Wuhh (finder)
-udolemi (S2W) (finder)
-Andrew Rukin (Arenadata) (finder)
-Fabian Fleischer (finder)
-MopMonk-AI (finder)
-n0mi1k Security (finder)
-unayaha (finder)
-Oluwaseun Esther Folorunsho (finder)
-Charles Vosburgh (finder)
-George Chen (finder)
-
-References:
-
-https://solr.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-48963
-https://issues.apache.org/jira/browse/SOLR-18225
-https://issues.apache.org/jira/browse/SOLR-18228
 
