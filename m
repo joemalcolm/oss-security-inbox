@@ -1,58 +1,39 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/05/1
-Message-ID: <58ce3a42-25a7-4ba2-8461-c1c299ae66da@oracle.com>
-Date: Fri, 4 Dec 2026 18:01:27 -0800
-From: Alan Coopersmith <alan.coopersmith@...cle.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/06/2
+Message-ID: <axV74hSJgmuEwF39@mertle>
+Date: Sun, 6 Dec 2026 10:14:42 -0500
+From: Michael Orlitzky <michael@...itzky.com>
 To: oss-security@...ts.openwall.com
-Subject: XZ Utils 5.8.5 released with security fixes
+Subject: CVE-2026-145738: composer-patches vulnerable tmpdir handling
 Content-Type: text/plain; charset=utf-8
 
-https://github.com/tukaani-project/xz/releases/tag/v5.8.5 and
-https://tukaani.org/xz/#_security_issues list the following as
-fixed in yesterday's 5.8.5 release:
-> GHSA-vhhh-g38j-pr8q: LZMA2 encoder data corruption
-> https://github.com/tukaani-project/xz/security/advisories/GHSA-vhhh-g38j-pr8q
-> 
-> In XZ Utils 5.8.4 and older, the LZMA2 encoder can corrupt data (data recovery
-> should usually be possible with a slightly modified decoder). With dictionary
-> sizes smaller than 64 KiB, triggering the bug might also result in invalid
-> memory reads.
-> 
-> The bug has been fixed in XZ Utils 5.8.5 and in the Git repository branches
-> v5.8, v5.6, v5.4, and v5.2.
-> 
-> The bug was reported by Vladimir Kukharenko (GenProof).
-> 
-> 
-> GHSA-6237-3fq8-r2hg: x86 filter deadlock and data corruption
-> https://github.com/tukaani-project/xz/security/advisories/GHSA-6237-3fq8-r2hg
-> 
-> In XZ Utils 5.8.4 and older, data corruption or deadlock is possible in the
-> x86 BCJ filter when the buffer passed to the filter function exceeds 4 GiB
-> and contains appropriate input data. Apps, that use smaller buffers to
-> process large files, aren’t affected.
-> 
-> The bug has been fixed in XZ Utils 5.8.5 and in the Git repository branches
-> v5.8, v5.6, v5.4, and v5.2.
-> 
-> The bug was reported by Vladimir Kukharenko (GenProof).
-> 
-> 
-> GHSA-jvh7-x64f-69mg: Threaded encoder reinitialization bugs
-> https://github.com/tukaani-project/xz/security/advisories/GHSA-jvh7-x64f-69mg
-> 
-> XZ Utils 5.8.4 and older have bugs in lzma_stream_encoder_mt:
-> 
->   - Reinitialization with different lzma_mt.block_size can result in a buffer
->     overflow.
-> 
->   - If the encoder is reinitialized in some other situation than after
->     lzma_code has returned LZMA_STREAM_END, the reinitialized encoder can
->     corrupt data, deadlock, or show wrong progress indicator information.
-> 
-> The bugs have been fixed in XZ Utils 5.8.5 and in the Git repository branches
-> v5.8, v5.6, v5.4, and v5.2.
-> 
-> The bugs were reported by Mar.
+Anyone using PHP's composer with the patches plugin[0] should check on
+this one. Predictable subdirectories of the system temporary directory
+(e.g. /tmp) are being used unsafely in two ways:
+
+1. As a temporary download location for remote patches in transit. A
+   bad guy can replace the patch in-flight while its sha256 is being
+   computed. It's a race condition, but hash() is slow.
+
+2. As a fallback patch (file) cache when the composer cache is
+   disabled or unusable. This can happen if --no-cache is used,
+   or in my case if you sudo to a user with no home directory
+   before running composer.
+
+There's a github issue open for the first one[1]: under normal
+circumstances two composer users on the same machine will notice the
+problem when the second user can't download his patches to the first
+user's directory (because they're the same directory).
+
+As a workaround, I'd recommend a wrapper script that uses `mktemp -d`
+and then overrides PHP's temporary directory
+
+  php -d sys_temp_dir=$(mktemp -d) /path/to/composer ...
+
+for the duration of the composer command. This defeats the purpose of
+the local cache, but at least it's safe. And if you download your
+patches (as opposed to listing a URL), it's not a big deal.
 
 
+[0] https://packagist.org/packages/cweagans/composer-patches
+[1] https://github.com/cweagans/composer-patches/issues/654
