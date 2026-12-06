@@ -1,39 +1,127 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/06/2
-Message-ID: <axV74hSJgmuEwF39@mertle>
-Date: Sun, 6 Dec 2026 10:14:42 -0500
-From: Michael Orlitzky <michael@...itzky.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/06/1
+Message-ID: <324b806f-a5cb-48b0-8b22-453ecc4a983c@cpansec.org>
+Date: Sun, 6 Dec 2026 11:10:04 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-145738: composer-patches vulnerable tmpdir handling
+Subject: Text-Minify-XS versions before 0.7.10 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-Anyone using PHP's composer with the patches plugin[0] should check on
-this one. Predictable subdirectories of the system temporary directory
-(e.g. /tmp) are being used unsafely in two ways:
+CVE-2026-136756
+   Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a
+   heap buffer overflow in minify on malformed UTF-8 when utf8 warnings
+   are disabled
 
-1. As a temporary download location for remote patches in transit. A
-   bad guy can replace the patch in-flight while its sha256 is being
-   computed. It's a race condition, but hash() is slow.
+CVE-2026-145760
+   Text::Minify::XS versions before 0.7.10 for Perl terminate the
+   process when minify is called with a number or a reference
 
-2. As a fallback patch (file) cache when the composer cache is
-   disabled or unusable. This can happen if --no-cache is used,
-   or in my case if you sudo to a user with no home directory
-   before running composer.
+========================================================================
+CVE-2026-136756                                      CPAN Security Group
+========================================================================
 
-There's a github issue open for the first one[1]: under normal
-circumstances two composer users on the same machine will notice the
-problem when the second user can't download his patches to the first
-user's directory (because they're the same directory).
+         CVE ID:  CVE-2026-136756
 
-As a workaround, I'd recommend a wrapper script that uses `mktemp -d`
-and then overrides PHP's temporary directory
-
-  php -d sys_temp_dir=$(mktemp -d) /path/to/composer ...
-
-for the duration of the composer command. This defeats the purpose of
-the local cache, but at least it's safe. And if you download your
-patches (as opposed to listing a URL), it's not a big deal.
+   Distribution:  Text-Minify-XS
+       Versions:  from 0.3.0 before 0.7.10
+       MetaCPAN:  https://metacpan.org/dist/Text-Minify-XS
+       VCS Repo:  https://github.com/robrwo/Text-Minify-XS
 
 
-[0] https://packagist.org/packages/cweagans/composer-patches
-[1] https://github.com/cweagans/composer-patches/issues/654
+Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a heap
+buffer overflow in minify on malformed UTF-8 when utf8 warnings are
+disabled
+
+Description
+-----------
+Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a heap
+buffer overflow in minify on malformed UTF-8 when utf8 warnings are
+disabled.
+
+Text::Minify::XS removes indentation and trailing whitespace from
+multi-line text.
+
+With utf8 warnings disabled in the calling scope, a malformed byte
+decodes to a replacement character that takes more bytes to encode than
+were read, overflowing the output buffer, which is sized to the input.
+minify_utf8 is an alias for minify.
+
+The fix for CVE-2026-7040 in version 0.7.8 rejects malformed UTF-8 only
+when perl reports a decoding error, which it does only when utf8
+warnings are enabled.
+
+An application that minifies untrusted text with utf8 warnings
+disabled, for example under "no warnings", allows heap corruption and a
+crash.
+
+Problem types
+-------------
+- CWE-122 Heap-based Buffer Overflow
+
+Workarounds
+-----------
+For deployments that cannot upgrade, check that input is well-formed
+UTF-8 before passing it to minify or minify_utf8.
+
+Solutions
+---------
+Upgrade to Text-Minify-XS v0.7.10 or later.
+
+References
+----------
+https://github.com/robrwo/Text-Minify-XS/commit/49b8ace258f2089547e0e3c4ef343477b6a1910a.patch
+https://metacpan.org/release/RRWO/Text-Minify-XS-v0.7.10/changes
+https://www.cve.org/CVERecord?id=CVE-2026-7040
+
+========================================================================
+CVE-2026-145760                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-145760
+
+   Distribution:  Text-Minify-XS
+       Versions:  before 0.7.10
+       MetaCPAN:  https://metacpan.org/dist/Text-Minify-XS
+       VCS Repo:  https://github.com/robrwo/Text-Minify-XS
+
+
+Text::Minify::XS versions before 0.7.10 for Perl terminate the process
+when minify is called with a number or a reference
+
+Description
+-----------
+Text::Minify::XS versions before 0.7.10 for Perl terminate the process
+when minify is called with a number or a reference.
+
+Text::Minify::XS removes indentation and trailing whitespace from
+multi-line text.
+
+minify and minify_ascii read the argument's string buffer directly,
+without converting a number or reference first. For such an argument
+the pointer and length are meaningless, and the call exits with an "Out
+of memory" error, or crashes, which eval cannot catch. minify_utf8 is
+an alias for minify.
+
+An attacker who can send a number or a JSON boolean where an
+application expects a string, for example in a JSON request body passed
+to minify, can terminate the process.
+
+Problem types
+-------------
+- CWE-843 Access of Resource Using Incompatible Type
+
+Workarounds
+-----------
+For deployments that cannot upgrade, convert the argument to a string
+before calling minify, minify_utf8 or minify_ascii, for example
+minify("$text").
+
+Solutions
+---------
+Upgrade to Text-Minify-XS v0.7.10 or later.
+
+References
+----------
+https://github.com/robrwo/Text-Minify-XS/commit/3459af7081e697cd0149845038be22b3194f674f.patch
+https://metacpan.org/release/RRWO/Text-Minify-XS-v0.7.10/changes
+
