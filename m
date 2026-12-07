@@ -1,127 +1,71 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/06/1
-Message-ID: <324b806f-a5cb-48b0-8b22-453ecc4a983c@cpansec.org>
-Date: Sun, 6 Dec 2026 11:10:04 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/07/2
+Message-ID: <CALtw-amAhbj21GNz+UOxGJP1sKT0DGpt429F4be0g8nnQGhV8Q@mail.gmail.com>
+Date: Mon, 7 Dec 2026 20:39:00 +0400
+From: Huzaifa Sidhpurwala <huzaifas@...hat.com>
 To: oss-security@...ts.openwall.com
-Subject: Text-Minify-XS versions before 0.7.10 for Perl (2 CVEs)
+Subject: zip4j: Seven Security Issues
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-136756
-   Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a
-   heap buffer overflow in minify on malformed UTF-8 when utf8 warnings
-   are disabled
+Hi All,
 
-CVE-2026-145760
-   Text::Minify::XS versions before 0.7.10 for Perl terminate the
-   process when minify is called with a number or a reference
+During a security assessment of zip4j we identified seven vulnerabilities
+in the archive-parsing and extraction paths. Details follow; patches are
+also attached to this email.
 
-========================================================================
-CVE-2026-136756                                      CPAN Security Group
-========================================================================
+1.  Arbitrary file write outside extraction root (dangling-symlink
+getCanonicalPath() bypass) - CWE-59 / CWE-22
+2.  Unbounded allocation from zip64 EOCD size field (98 B input → 2 GiB
+allocation) - CWE-770
+3.  Unbounded allocation from symlink entry uncompressedSize (117 B → 2
+GiB) - CWE-770
+4.  Decompression bomb via overlapping offsetLocalHeader (bypasses disk
+quotas) - CWE-405 / CWE-409
+5.  Retained-heap amplification via extra-data records (~12:1) - CWE-770
+6.  Retained-heap amplification via central-directory strings (~2.3:1) -
+CWE-770
+7.  CPU stall via deep entry paths (getCanonicalPath()/mkdirs()
+super-linear cost) - CWE-40
 
-         CVE ID:  CVE-2026-136756
+Finding 1 allows an attacker to create a file at an attacker-controlled
+path (with attacker-chosen content, POSIX mode, and mtime) using the
+default, documented extraction API — we recommend prioritising it.
+Findings 2–4 are pre-authentication denial-of-service issues reachable with
+sub-100-KB inputs.
+Findings 5–7 are lower-severity resource-consumption issues reported for
+completeness.
 
-   Distribution:  Text-Minify-XS
-       Versions:  from 0.3.0 before 0.7.10
-       MetaCPAN:  https://metacpan.org/dist/Text-Minify-XS
-       VCS Repo:  https://github.com/robrwo/Text-Minify-XS
+We have been trying to contact the upstream maintainer for several months,
+but have received no response. In the meantime, some of the issues have
+been made public by other parties via its GitHub repository; for example
+https://github.com/srikanth-lingala/zip4j/pull/591 and
+https://github.com/srikanth-lingala/zip4j/pull/600
+In the meantime, more details about the issues are available on request (I
+don't want to put too many details in the email)
 
+Acknowledgements: Red Hat Lightwell Project.
 
-Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a heap
-buffer overflow in minify on malformed UTF-8 when utf8 warnings are
-disabled
+Can CVE IDs please be assigned to these security issues?
 
-Description
------------
-Text::Minify::XS versions from 0.3.0 before 0.7.10 for Perl have a heap
-buffer overflow in minify on malformed UTF-8 when utf8 warnings are
-disabled.
+-- 
+Regards,
 
-Text::Minify::XS removes indentation and trailing whitespace from
-multi-line text.
+Huzaifa Sidhpurwala
+Senior Principal Product Security Engineer
+AI security, safety and trustworthiness
 
-With utf8 warnings disabled in the calling scope, a malformed byte
-decodes to a replacement character that takes more bytes to encode than
-were read, overflowing the output buffer, which is sized to the input.
-minify_utf8 is an alias for minify.
+Content of type "text/html" skipped
 
-The fix for CVE-2026-7040 in version 0.7.8 rejects malformed UTF-8 only
-when perl reports a decoding error, which it does only when utf8
-warnings are enabled.
+Download attachment "finding-2-zip64-eocd-allocation.patch" of type "application/octet-stream" (6232 bytes)
 
-An application that minifies untrusted text with utf8 warnings
-disabled, for example under "no warnings", allows heap corruption and a
-crash.
+Download attachment "finding-1-symlink-arbitrary-file-write.patch" of type "application/octet-stream" (9222 bytes)
 
-Problem types
--------------
-- CWE-122 Heap-based Buffer Overflow
+Download attachment "finding-4-overlapping-offset-bomb.patch" of type "application/octet-stream" (13474 bytes)
 
-Workarounds
------------
-For deployments that cannot upgrade, check that input is well-formed
-UTF-8 before passing it to minify or minify_utf8.
+Download attachment "finding-3-symlink-target-allocation.patch" of type "application/octet-stream" (7386 bytes)
 
-Solutions
----------
-Upgrade to Text-Minify-XS v0.7.10 or later.
+Download attachment "finding-5-extra-data-records.patch" of type "application/octet-stream" (27479 bytes)
 
-References
-----------
-https://github.com/robrwo/Text-Minify-XS/commit/49b8ace258f2089547e0e3c4ef343477b6a1910a.patch
-https://metacpan.org/release/RRWO/Text-Minify-XS-v0.7.10/changes
-https://www.cve.org/CVERecord?id=CVE-2026-7040
+Download attachment "finding-6-cd-string-allocation.patch" of type "application/octet-stream" (15600 bytes)
 
-========================================================================
-CVE-2026-145760                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-145760
-
-   Distribution:  Text-Minify-XS
-       Versions:  before 0.7.10
-       MetaCPAN:  https://metacpan.org/dist/Text-Minify-XS
-       VCS Repo:  https://github.com/robrwo/Text-Minify-XS
-
-
-Text::Minify::XS versions before 0.7.10 for Perl terminate the process
-when minify is called with a number or a reference
-
-Description
------------
-Text::Minify::XS versions before 0.7.10 for Perl terminate the process
-when minify is called with a number or a reference.
-
-Text::Minify::XS removes indentation and trailing whitespace from
-multi-line text.
-
-minify and minify_ascii read the argument's string buffer directly,
-without converting a number or reference first. For such an argument
-the pointer and length are meaningless, and the call exits with an "Out
-of memory" error, or crashes, which eval cannot catch. minify_utf8 is
-an alias for minify.
-
-An attacker who can send a number or a JSON boolean where an
-application expects a string, for example in a JSON request body passed
-to minify, can terminate the process.
-
-Problem types
--------------
-- CWE-843 Access of Resource Using Incompatible Type
-
-Workarounds
------------
-For deployments that cannot upgrade, convert the argument to a string
-before calling minify, minify_utf8 or minify_ascii, for example
-minify("$text").
-
-Solutions
----------
-Upgrade to Text-Minify-XS v0.7.10 or later.
-
-References
-----------
-https://github.com/robrwo/Text-Minify-XS/commit/3459af7081e697cd0149845038be22b3194f674f.patch
-https://metacpan.org/release/RRWO/Text-Minify-XS-v0.7.10/changes
-
+Download attachment "finding-7-path-depth.patch" of type "application/octet-stream" (8922 bytes)
