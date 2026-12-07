@@ -1,71 +1,189 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/07/2
-Message-ID: <CALtw-amAhbj21GNz+UOxGJP1sKT0DGpt429F4be0g8nnQGhV8Q@mail.gmail.com>
-Date: Mon, 7 Dec 2026 20:39:00 +0400
-From: Huzaifa Sidhpurwala <huzaifas@...hat.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/07/1
+Message-ID: <CANWMPp-+RzuABqWyaDm4S2XC2YE2q_uLjhqOM6-fJPEUHvP8xg@mail.gmail.com>
+Date: Mon, 7 Dec 2026 21:35:35 +0530
+From: Sujit Jaunjal <jaunjalsujit@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: zip4j: Seven Security Issues
+Subject: p7zip 16.02, p7zip-project 17.x and old 7-Zip: six memory-safety bugs fixed silently upstream (CVE-2026-138296, CVE-2026-139947 to CVE-2026-139951)
 Content-Type: text/plain; charset=utf-8
 
-Hi All,
+Hello,
 
-During a security assessment of zip4j we identified seven vulnerabilities
-in the archive-parsing and extraction paths. Details follow; patches are
-also attached to this email.
+7-Zip has fixed a number of memory-safety bugs over the years without
+an advisory or a CVE. p7zip 16.02, the Unix port that several
+distributions still ship, and the p7zip-project fork's 17.x releases
+never received those fixes. I compared every 7-Zip release with
+published source (16.03 to 26.06) against the p7zip 16.02 code and
+found six such bugs. VulnCheck has assigned a CVE to each. Current
+7-Zip is not affected by any of them.
 
-1.  Arbitrary file write outside extraction root (dangling-symlink
-getCanonicalPath() bypass) - CWE-59 / CWE-22
-2.  Unbounded allocation from zip64 EOCD size field (98 B input → 2 GiB
-allocation) - CWE-770
-3.  Unbounded allocation from symlink entry uncompressedSize (117 B → 2
-GiB) - CWE-770
-4.  Decompression bomb via overlapping offsetLocalHeader (bypasses disk
-quotas) - CWE-405 / CWE-409
-5.  Retained-heap amplification via extra-data records (~12:1) - CWE-770
-6.  Retained-heap amplification via central-directory strings (~2.3:1) -
-CWE-770
-7.  CPU stall via deep entry paths (getCanonicalPath()/mkdirs()
-super-linear cost) - CWE-40
+CVE-2026-138296  SquashFS: heap buffer overflow (write)
+  Fixed in:  21.02
+  Affected:  7-Zip < 21.02, p7zip 16.02, p7zip-project <= 17.06
 
-Finding 1 allows an attacker to create a file at an attacker-controlled
-path (with attacker-chosen content, POSIX mode, and mtime) using the
-default, documented extraction API — we recommend prioritising it.
-Findings 2–4 are pre-authentication denial-of-service issues reachable with
-sub-100-KB inputs.
-Findings 5–7 are lower-severity resource-consumption issues reported for
-completeness.
+CVE-2026-139947  Qcow: heap buffer overflow (write)
+  Fixed in:  21.02
+  Affected:  7-Zip < 21.02, p7zip 16.02, p7zip-project <= 17.06
 
-We have been trying to contact the upstream maintainer for several months,
-but have received no response. In the meantime, some of the issues have
-been made public by other parties via its GitHub repository; for example
-https://github.com/srikanth-lingala/zip4j/pull/591 and
-https://github.com/srikanth-lingala/zip4j/pull/600
-In the meantime, more details about the issues are available on request (I
-don't want to put too many details in the email)
+CVE-2026-139948  DMG: heap read before the buffer, crash on listing
+  Fixed in:  24.05
+  Affected:  7-Zip < 24.05, p7zip 16.02, p7zip-project <= 17.06
 
-Acknowledgements: Red Hat Lightwell Project.
+CVE-2026-139949  VHD: NULL pointer dereference (needs two files)
+  Fixed in:  23.01
+  Affected:  7-Zip < 23.01, p7zip 16.02, p7zip-project <= 17.06
 
-Can CVE IDs please be assigned to these security issues?
+CVE-2026-139950  HFS+: heap buffer over-read into file metadata
+  Fixed in:  16.03
+  Affected:  7-Zip < 16.03, p7zip 16.02, p7zip-project 17.01
 
--- 
-Regards,
+CVE-2026-139951  PE: small heap buffer over-read into version.txt
+  Fixed in:  17.00
+  Affected:  7-Zip < 17.00, p7zip 16.02, p7zip-project 17.01
 
-Huzaifa Sidhpurwala
-Senior Principal Product Security Engineer
-AI security, safety and trustworthiness
+"Fixed in" is the first 7-Zip release with published source that has
+the fix. The 19.02 to 21.01 alphas, 23.00, 24.01 and 24.03 have no
+published source that I could find, so the SquashFS, Qcow, VHD and DMG
+fixes may be slightly older. All six formats are detected by
+signature, so any file handed to "7z l", "7z t" or "7z x" can reach
+the code.
 
-Content of type "text/html" skipped
+Details
 
-Download attachment "finding-2-zip64-eocd-allocation.patch" of type "application/octet-stream" (6232 bytes)
+CVE-2026-138296 (SquashFS). CHandler::ReadBlock() in
+CPP/7zip/Archive/SquashfsHandler.cpp reads an uncompressed fragment
+into _cachedBlock, a heap buffer of one block, with a size taken from
+the archive and no bound. The only size check (GetPackSize) is skipped
+when a file's data starts at a non-zero offset inside the fragment. A
+crafted image overflows the buffer with a length and bytes chosen by
+the file. Under Valgrind on Ubuntu 22.04's p7zip-full, the overflow is
+followed by an 8-byte write to an address taken from the archive.
 
-Download attachment "finding-1-symlink-arbitrary-file-write.patch" of type "application/octet-stream" (9222 bytes)
+CVE-2026-139947 (Qcow). CHandler::Read() in
+CPP/7zip/Archive/QcowHandler.cpp caches the compressed data of the
+last compressed cluster. When the next compressed cluster starts
+inside that cached data and is shorter than it, dataSize - _comprSize
+wraps around and the rest of the file is read into the cache past its
+end. The file controls the length and the bytes. On Ubuntu 22.04,
+p7zip-full segfaults on a 10 KB image on arm64 and corrupts the heap
+on amd64.
 
-Download attachment "finding-4-overlapping-offset-bomb.patch" of type "application/octet-stream" (13474 bytes)
+CVE-2026-139948 (DMG). CFile::Parse() in
+CPP/7zip/Archive/DmgHandler.cpp never requires the block table of a
+partition to start at offset 0. CInStream::Read() then copies from
+before the start of a heap buffer, at a distance taken from the file.
+7-Zip opens the main partition as a nested archive, so listing the
+file is enough; a large distance crashes 7z. Confirmed under Valgrind
+on Ubuntu's 7zip 21.07 and 23.01 and on p7zip 16.02.
 
-Download attachment "finding-3-symlink-target-allocation.patch" of type "application/octet-stream" (7386 bytes)
+CVE-2026-139949 (VHD). A differencing disk reads unallocated blocks
+from its parent through the parent's CHandler::Read() in
+CPP/7zip/Archive/VhdHandler.cpp, which always indexes the block
+allocation table. A fixed-size parent has no such table, so opening a
+differencing VHD whose parent is a fixed VHD dereferences NULL and
+crashes. Denial of service only, and the child and parent must be side
+by side.
 
-Download attachment "finding-5-extra-data-records.patch" of type "application/octet-stream" (27479 bytes)
+CVE-2026-139950 (HFS+). CDatabase::LoadCatalog() in
+CPP/7zip/Archive/HfsHandler.cpp tests the start offset of a catalog
+record twice and never its end offset. A record in the last catalog
+node is parsed from past the end of the heap buffer, and those bytes
+appear as file sizes and other metadata in the listing.
 
-Download attachment "finding-6-cd-string-allocation.patch" of type "application/octet-stream" (15600 bytes)
+CVE-2026-139951 (PE). CVersionBlock::Parse() in
+CPP/7zip/Archive/PeHandler.cpp accepts a version resource block
+shorter than its 6-byte header. The key name is then measured with a
+wrapped limit and read past the end of the .rsrc buffer, and the bytes
+read are copied into the version.txt item. On glibc only a few bytes
+leak. Low severity.
 
-Download attachment "finding-7-path-depth.patch" of type "application/octet-stream" (8922 bytes)
+Affected, verified with stock packages:
+- p7zip-full in Ubuntu 22.04 (16.02+dfsg-8, arm64 and amd64), 20.04
+(16.02+dfsg-7build1) and 18.04 (16.02+dfsg-6): all six.
+- 7zip in Ubuntu 22.04 (21.07+dfsg-4): CVE-2026-139948 and CVE-2026-139949.
+- 7zip in Ubuntu 24.04 (23.01+dfsg-11): CVE-2026-139948. Ubuntu
+24.04's p7zip is a transitional package for this 7zip.
+- p7zip-project v17.06 built from the release tarball:
+CVE-2026-138296, CVE-2026-139947, CVE-2026-139948 and CVE-2026-139949.
+- Debian 11 without its 7-Zip-based security update (p7zip
+16.02+dfsg-8): checked for CVE-2026-138296 and CVE-2026-139950.
+
+Affected by version (per repology.org; not individually tested):
+- p7zip 16.02: Fedora 39 to 43, EPEL 7/8/9, openSUSE Leap 15.5/15.6,
+openEuler 20.03 to 25.03, MacPorts, pkgsrc.
+- p7zip-project 17.05/17.06: Homebrew, Nix, MSYS2, OpenMandriva, KaOS,
+openmamba, PCLinuxOS, OpenIndiana.
+
+Not affected:
+- 7-Zip 24.05 and later, including the 7zip packages in Ubuntu 25.10 and later.
+- Debian 11 and 12 with current security updates (p7zip there is built
+from 7-Zip 25/26).
+
+Fixes. Each is a backport of the upstream change, and all are attached:
+- DEP-3 patches for p7zip 16.02, one per CVE plus the HFS fix below,
+with a series file. Applied together and built on the Debian
+16.02+dfsg source, every crafted file is rejected or read correctly,
+the control files still work, and Valgrind reports no errors.
+- git format-patch for the p7zip-project p7zip17 branch (SquashFS,
+Qcow, DMG, VHD), tested on v17.06. The fork's master already has the
+SquashFS and Qcow fixes but still needs DMG and VHD.
+
+Related issues, no CVE requested:
+- An HFS+ NULL pointer dereference on an empty catalog fork, reported
+publicly by Yu Han in 2019
+(https://sourceforge.net/p/sevenzip/bugs/2217/), still crashes p7zip
+16.02. The patch set includes the 7-Zip 17.00 fix, credited to Yu Han.
+- Three lower-severity DMG issues fixed in 17.00 and 24.05: a mish
+block length that is not checked (about 150 bytes over-read), a short
+resource-map footer read past its end, and a 32-bit size wrap that
+leads to a 4.3 GB reservation.
+- p7zip 16.02 also contains the vulnerable code of CVE-2026-48104 and,
+on 32-bit builds, CVE-2026-48092. Their records name only 7-Zip, so
+distributions may not track them against p7zip.
+
+Workaround: don't run p7zip 16.02 or 17.x on untrusted files. Use a
+current 7zip package, or force the expected format with -t<type>.
+
+Timeline:
+2016-09-28  7-Zip 16.03 fixes the HFS+ bug (no advisory)
+2017-04-29  7-Zip 17.00 fixes the PE bug (no advisory)
+2021-05-06  7-Zip 21.02 alpha fixes the SquashFS and Qcow bugs (no advisory)
+2023-06-20  7-Zip 23.01 fixes the VHD bug (no advisory)
+2024-05-14  7-Zip 24.05 fixes the DMG bug (no advisory)
+2026-11-28  SquashFS bug reported to Ubuntu Security; CVE requested from
+            VulnCheck; p7zip-project maintainers asked for a private
+            channel (https://github.com/p7zip-project/p7zip/issues/266)
+2026-11-28  CVE-2026-138296 reserved by VulnCheck
+2026-11-29  7-Zip's author notified privately (current 7-Zip is not
+            affected); p7zip-project maintainers emailed the report and
+            patch
+2026-11-29  the other five reported to 7-Zip's author, Ubuntu Security and
+            the p7zip-project maintainers, with patches; CVEs requested
+2026-11-30  CVE-2026-139947 to CVE-2026-139951 reserved by VulnCheck
+2026-12-07  public (this post)
+
+Credit: Sujit Jaunjal
+
+Download attachment "squashfs-uncompressed-fragment-bound.patch" of type "application/x-patch" (1219 bytes)
+
+Download attachment "dmg-block-table-start.patch" of type "application/x-patch" (1423 bytes)
+
+Download attachment "qcow-compressed-cache-read.patch" of type "application/x-patch" (2516 bytes)
+
+Download attachment "hfs-catalog-record-end-offset.patch" of type "application/x-patch" (1092 bytes)
+
+Download attachment "vhd-fixed-parent-read.patch" of type "application/x-patch" (2278 bytes)
+
+Download attachment "p7zip17-0002-Qcow-do-not-read-compressed-data-that-is-already-cac.patch" of type "application/x-patch" (2899 bytes)
+
+Download attachment "hfs-empty-catalog-null-deref.patch" of type "application/x-patch" (1022 bytes)
+
+Download attachment "pe-version-block-min-length.patch" of type "application/x-patch" (1133 bytes)
+
+Download attachment "series" of type "application/octet-stream" (237 bytes)
+
+Download attachment "p7zip17-0001-SquashFS-bound-uncompressed-block-size-in-CHandler-R.patch" of type "application/x-patch" (1405 bytes)
+
+Download attachment "p7zip17-0003-DMG-require-the-block-table-to-start-at-offset-0.patch" of type "application/x-patch" (1705 bytes)
+
+Download attachment "p7zip17-0004-VHD-read-fixed-parent-disks-without-the-block-table.patch" of type "application/x-patch" (2518 bytes)
