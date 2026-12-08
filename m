@@ -1,49 +1,38 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/07/4
-Message-ID: <a4f66655-f393-4242-a94b-de4358702316@beuc.net>
-Date: Mon, 7 Dec 2026 22:17:48 +0100
-From: Sylvain Beucler <beuc@...c.net>
-To: oss-security@...ts.openwall.com
-Subject: Re: p7zip 16.02, p7zip-project 17.x and old 7-Zip: six memory-safety bugs fixed silently upstream (CVE-2026-138296, CVE-2026-139947 to CVE-2026-139951)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/2
+Message-ID: <cL8bvZjM6KS7Mh4AU8902ns1FS03UEIkcqdJ4Ptin5VdMIhHT6dFlYqC8EsQ2kez7lHp448RaE1qTJumxYfy5mbc0irJghyczvQ3ZPFgrMo=@secints.com>
+Date: Tue, 08 Dec 2026 00:31:16 +0000
+From: SECINTS <office@...ints.com>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: @shelf/aws-lambda-libreoffice (npm) <= 8.0.5: OS command injection
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+Subject:
 
-On 07/12/2026 17:05, Sujit Jaunjal wrote:
-> 7-Zip has fixed a number of memory-safety bugs over the years without
-> an advisory or a CVE. p7zip 16.02, the Unix port that several
-> distributions still ship
+Hello,
 
-> Affected, verified with stock packages:
-> - Debian 11 without its 7-Zip-based security update (p7zip
-> 16.02+dfsg-8): checked for CVE-2026-138296 and CVE-2026-139950.
+SECINTS has published an advisory for an OS command injection vulnerability (CWE-78) in the npm
+package @shelf/aws-lambda-libreoffice, all versions up to and including 8.0.5. The exported
+convertTo(filename, format) passes both arguments into a shell command string executed via
+child_process.exec without escaping, so an application that lets untrusted input reach either
+argument allows arbitrary command execution. No fixed version exists.
 
-> Not affected:
-> - Debian 11 and 12 with current security updates (p7zip there is built
-> from 7-Zip 25/26).
-I can comment a bit on this, as I prepared the transition for multiple 
-Debian versions after their release.
+The vendor was notified on 2026-11-08 with a disclosure date of 2026-12-08 and did not respond.
+A CVE ID has been requested from MITRE.
 
-2 blockers to fix p7zip vulnerabilities:
-- dead upstream
-- 7-Zip pushes one (1) commit per release
-   https://github.com/ip7z/7zip/commits/main/
-   so isolating patches is near-impossible.
+Advisory:
+https://github.com/SECINTS/security-research/blob/main/advisories/SECINTS-2026-001-shelf-aws-lambda-libreoffice.md
 
-Debian 13, during its development phase, had fully replaced p7zip with 
-standard 7-Zip (which had gained Unix support since), but this required 
-some fixes in reverse dependencies such as the file-roller GUI:
-https://bugs.debian.org/cgi-bin/pkgreport.cgi?archive=both;include=subject%3A7zip;submitter=cacin%40allfreemail.net
+Regards,SECINTS
 
-For older dists, we eventually opted to replace p7zip with a recent 
-7-Zip + compatibility patches to help unmodified old reverse dependencies:
-https://salsa.debian.org/debian/p7zip/-/tree/debian/bookworm/debian/patches
-https://salsa.debian.org/debian/p7zip/-/blob/debian/bookworm/debian/NEWS
+SECINTS e.U.
 
-I backported this down to Debian 9 with minimal effort:
-https://deb.freexian.com/extended-lts/tracker/source-package/p7zip
+Salzgries 19/6
 
-0 complaints since May, so apparently we didn't break things :)
+1010 Vienna, Austria
 
-Cheers!
-Sylvain
+office@...ints.com
+
++43 690 10 44 0002
+
+Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
