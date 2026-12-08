@@ -1,234 +1,163 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/13
-Message-ID: <axhE2hcDLcoobdL0@definition.pseudorandom.co.uk>
-Date: Tue, 8 Dec 2026 17:56:42 +0000
-From: Simon McVittie <smcv@...ian.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/14
+Message-ID: <d0eb1196-2259-4e0b-9172-926bb63bc43c@cpansec.org>
+Date: Tue, 8 Dec 2026 18:06:44 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Cc: dbus-security@...ts.freedesktop.org
-Subject: dbus 1.16.6 fixes security issues including privilege escalation
+Subject: CPAN-InGit versions before 0.011 for Perl (3 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-dbus is the reference implementation of D-Bus, a message bus for
-communication between applications and system services.
+CVE-2026-144506
+   CPAN::InGit::Server versions from 0.007 before 0.011 for Perl allow
+   unauthenticated clients to exhaust memory by browsing a highly
+   compressed distribution archive
 
-Today's dbus 1.16.6 release fixed two security issues 
-described at https://gitlab.freedesktop.org/dbus/dbus/-/work_items/595 
-(root privilege escalation on at least some systems) and 
-https://gitlab.freedesktop.org/dbus/dbus/-/work_items/596 (denial of 
-service).
+CVE-2026-144507
+   CPAN::InGit versions before 0.011 for Perl allow an upstream mirror
+   to overwrite files outside the working tree via a .. path in its
+   package index
 
-CVE-2026-143951, dbus#595: privilege escalation via forged replies
-==================================================================
+CVE-2026-144508
+   CPAN::InGit::Server versions from 0.006 before 0.011 for Perl allow
+   unauthenticated clients to exhaust memory via letter-case variants of
+   a commit id in the tree cache
 
-If a system service uses libdbus as client library for the D-Bus system
-bus and makes a method call, a local attacker can predict the serial
-number of its method call and send a forged reply as a unicast signal
-message with a `REPLY_SERIAL` header.
 
-This vulnerability is specific to libdbus clients, but it does not depend
-on whether the system bus is implemented by `dbus-daemon --system`,
-dbus-broker or some other implementation.
+========================================================================
+CVE-2026-144506                                      CPAN Security Group
+========================================================================
 
-System services that use client libraries that are implemented by using
-libdbus, such as QtDBus, dbus-python and dbus-glib, should be assumed
-to be equally vulnerable.
+         CVE ID:  CVE-2026-144506
 
-* Affected versions: < 1.16.6 (all older versions should be assumed vulnerable)
-* Fixed versions: >= 1.16.6
-* Estimated CVSS score: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H
+   Distribution:  CPAN-InGit
+       Versions:  from 0.007 before 0.011
+       MetaCPAN:  https://metacpan.org/dist/CPAN-InGit
+       VCS Repo:  https://github.com/nrdvana/perl-CPAN-InGit
 
-Impact
-------
 
-The impact is service-dependent. In services that use polkit to control
-access to security-sensitive functionality, a local attacker can use this
-vulnerability to grant access to any method that is protected by polkit,
-causing a service-dependent impact that will often be privilege escalation
-or a loss of integrity and confidentiality.
+CPAN::InGit::Server versions from 0.007 before 0.011 for Perl allow
+unauthenticated clients to exhaust memory by browsing a highly
+compressed distribution archive
 
-Ubuntu's `com.ubuntu.SoftwareProperties` service (`software-properties-common`)
-was the example used by the reporter, and in this system service, the
-vulnerability can be exploited for a privilege escalation to root by
-bypassing polkit authorization. There are probably other services for
-which this has a similarly serious impact.
-
-Solution
---------
-
-Fixed in dbus 1.16.6 by commits:
-
-* 331584ed `message: Add a method to get the REPLY_SERIAL only if really a reply`
-* af82fe27 `connection: Only method returns and errors can match a pending call`
-
-Related hardening also present in 1.16.6:
-
-* 6cd3ad15 `bus-connection: Only treat method returns and errors as requested replies`
-     (resolves a related denial-of-service, dbus#596)
-* e0dcffee `message: Expand docs for dbus_message_get_reply_serial()`
-* fb051095 `bus-connection: Use the actual message type in a debug message`
-* af6ca47e `bus-dispatch: In test code, check message type as well as reply serial`
-* 5ea33b20 `bus: Make it more obvious that signals are never requested replies`
-* dcc7b1fa `bus-connection: Document bus_connections_check_reply() calling convention`
-
-Automated test coverage (tests will not pass unless both dbus#595 and
-dbus#596 are fixed):
-
-* 3ab72903 `test: Add some test coverage for calling a method`
-* fe056196 `test: Add test coverage for forging replies using signals`
-
-Mitigations
+Description
 -----------
+CPAN::InGit::Server versions from 0.007 before 0.011 for Perl allow
+unauthenticated clients to exhaust memory by browsing a highly
+compressed distribution archive.
 
-System services that make D-Bus method calls via client libraries that
-are not based on libdbus, such as GLib's GDBus or libsystemd's sd-bus,
-are not believed to be vulnerable to this.
+CPAN::InGit::Server is a Mojolicious controller that serves CPAN trees
+from a git repository.
 
-If a sandboxed client process can only access the system bus via an
-instance of xdg-dbus-proxy where [CVE-2026-94422][] has been fixed, then it
-cannot be used as the attacker.
-Older xdg-dbus-proxy releases (before 0.1.9) are not a mitigation unless
-CVE-2026-94422 has been patched.
+Browsing a distribution on a mirror branch downloads its archive from
+the upstream and unpacks every member into memory, with no limit on
+expanded size, member size or member count. An archive that fails to
+unpack is not remembered, so each repeated request unpacks it again.
 
-Workarounds
------------
+Problem types
+-------------
+- CWE-409 Improper Handling of Highly Compressed Data (Data
+   Amplification)
 
-Place untrusted services and users in a sandbox that does not have
-access to the D-Bus system bus, typically `/run/dbus/system_bus_socket`
-or `/var/run/dbus/system_bus_socket`.
-
-Or prevent vulnerable system services from being run, for example
-by masking their systemd units or making their main executable file
-temporarily non-executable.
-
-Timeline
---------
-
-* 2026-12-01: Initial private report
-* 2026-12-03: Patches made available to OS vendors
-* 2026-12-08: Coordinated disclosure
+Solutions
+---------
+Upgrade to CPAN-InGit 0.011 or later.
 
 References
 ----------
+https://metacpan.org/release/NERDVANA/CPAN-InGit-0.011/changes
 
-The canonical location for the upstream advisory is
-<https://gitlab.freedesktop.org/dbus/dbus/-/work_items/595>.
 
-This vulnerability is related to [CVE-2026-94422][],
-which was a sandbox escape for sandboxed client processes whose access to
-a D-Bus message bus is mediated by xdg-dbus-proxy,
-and [CVE-2026-143952][] (dbus#596),
-a denial of service in `dbus-daemon --system`.
-All three vulnerabilities involve crafted `METHOD_CALL` or `SIGNAL`
-messages with the `REPLY_SERIAL` header that is usually only found in
-`METHOD_RETURN` and `ERROR` messages.
+========================================================================
+CVE-2026-144507                                      CPAN Security Group
+========================================================================
 
-[CVE-2026-94422]: https://github.com/flatpak/xdg-dbus-proxy/security/advisories/GHSA-2cgv-pwcq-wvpq
-[CVE-2026-143952]: https://gitlab.freedesktop.org/dbus/dbus/-/work_items/596
+         CVE ID:  CVE-2026-144507
 
-Acknowledgements
-----------------
+   Distribution:  CPAN-InGit
+       Versions:  before 0.011
+       MetaCPAN:  https://metacpan.org/dist/CPAN-InGit
+       VCS Repo:  https://github.com/nrdvana/perl-CPAN-InGit
 
-Reported by Ryosuke Iwahashi, Ikotas Labs.
-Fixes developed by Simon McVittie and Philip Withnall.
-CVE ID allocated by Red Hat Product Security Support.
 
-CVE-2026-143952, dbus#596: dbus-daemon denial of service via forged replies
-===========================================================================
+CPAN::InGit versions before 0.011 for Perl allow an upstream mirror to
+overwrite files outside the working tree via a .. path in its package
+index
 
-If a system service makes a method call on a D-Bus system bus implemented
-by `dbus-daemon --system`, a local attacker can predict the serial number
-of its method call and send a forged reply as a unicast signal message with
-a `REPLY_SERIAL` header. Even if the system service correctly ignores that
-forged reply, the dbus-daemon will behave as though the expected reply
-was already received, and therefore will not deliver the legitimate reply.
-
-This vulnerability is specific to `dbus-daemon --system` and is not
-believed to affect other implementations such as dbus-broker, but affects
-all clients regardless of whether they were implemented using libdbus,
-GDBus, sd-bus or some other library.
-
-* Affected versions: < 1.16.6 (all older versions should be assumed vulnerable)
-* Fixed versions: >= 1.16.6
-* Estimated CVSS score: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
-
-Impact
-------
-
-A local attacker can prevent the success or error reply to D-Bus method
-calls from being received, leading to a service-dependent denial of
-service (loss of availability). Typically the service would wait for
-a reply for an arbitrary time, often 25 seconds, and then report a
-timeout error.
-
-Solution
---------
-
-Fixed in dbus 1.16.6 by commits:
-
-* 331584ed `message: Add a method to get the REPLY_SERIAL only if really a reply`
-* 6cd3ad15 `bus-connection: Only treat method returns and errors as requested replies`
-
-Note that these overlap with the fixes for the more serious vulnerability
-CVE-2026-143951 (dbus#595).
-
-Automated test coverage (tests will not pass unless both dbus#595 and
-dbus#596 are fixed):
-
-* 3ab72903 `test: Add some test coverage for calling a method`
-* fe056196 `test: Add test coverage for forging replies using signals`
-
-Mitigations
+Description
 -----------
+CPAN::InGit versions before 0.011 for Perl allow an upstream mirror to
+overwrite files outside the working tree via a .. path in its package
+index.
 
-This vulnerability is specific to `dbus-daemon --system`. Systems that use
-a different implementation for the D-Bus system bus, such as dbus-broker,
-are believed to be unaffected (unlike the related vulnerability dbus#595).
+CPAN::InGit manages custom CPAN trees in git to pin versions for
+projects.
 
-If a sandboxed client process can only access the system bus via an
-instance of xdg-dbus-proxy where [CVE-2026-94422][] has been fixed, then it
-cannot be used as the attacker.
-Older xdg-dbus-proxy releases (before 0.1.9) are not a mitigation unless
-CVE-2026-94422 has been patched.
+When cpangit-add imports a distribution, the path column of the
+upstream's 02packages.details.txt becomes the file name unchecked. With
+the target branch checked out, set_path creates each directory and
+writes the file in the working tree before libgit2 rejects the path, so
+a path such as ../../.git/config replaces that file with bytes the
+upstream serves.
 
-Workarounds
------------
+A malicious upstream, or an attacker on the network path to an http://
+upstream, can overwrite any file the operator can write, including
+.git/config, where a planted setting runs commands on the next git
+command.
 
-Place untrusted services and users in a sandbox that does not have
-access to the D-Bus system bus, typically `/run/dbus/system_bus_socket`
-or `/var/run/dbus/system_bus_socket`.
+Problem types
+-------------
+- CWE-22 Improper Limitation of a Pathname to a Restricted Directory
+   ('Path Traversal')
 
-Timeline
---------
-
-* 2026-12-01: Discovered by dbus maintainers while investigating dbus#595
-* 2026-12-03: Patches made available to OS vendors
-* 2026-12-08: Coordinated disclosure
+Solutions
+---------
+Upgrade to CPAN-InGit 0.011 or later.
 
 References
 ----------
+https://metacpan.org/release/NERDVANA/CPAN-InGit-0.011/changes
 
-The canonical location for the upstream advisory is
-<https://gitlab.freedesktop.org/dbus/dbus/-/work_items/596>.
 
-This vulnerability is related to [CVE-2026-94422][],
-which was a sandbox escape for sandboxed client processes whose access to
-a D-Bus message bus is mediated by xdg-dbus-proxy,
-and [CVE-2026-143951][] (dbus#595),
-a privilege escalation vulnerability in `libdbus`.
-All three vulnerabilities involve crafted `METHOD_CALL` or `SIGNAL`
-messages with the `REPLY_SERIAL` header that is usually only found in
-`METHOD_RETURN` and `ERROR` messages.
+========================================================================
+CVE-2026-144508                                      CPAN Security Group
+========================================================================
 
-[CVE-2026-94422]: https://github.com/flatpak/xdg-dbus-proxy/security/advisories/GHSA-2cgv-pwcq-wvpq
-[CVE-2026-143951]: https://gitlab.freedesktop.org/dbus/dbus/-/work_items/595
+         CVE ID:  CVE-2026-144508
 
-Acknowledgements
-----------------
+   Distribution:  CPAN-InGit
+       Versions:  from 0.006 before 0.011
+       MetaCPAN:  https://metacpan.org/dist/CPAN-InGit
+       VCS Repo:  https://github.com/nrdvana/perl-CPAN-InGit
 
-Discovered by dbus maintainers while investigating a separate
-vulnerability reported by Ryosuke Iwahashi, Ikotas Labs.
-Fixes developed by Simon McVittie.
-CVE ID allocated by Red Hat Product Security Support.
 
--- 
-Simon McVittie, Collabora Ltd. / Debian
+CPAN::InGit::Server versions from 0.006 before 0.011 for Perl allow
+unauthenticated clients to exhaust memory via letter-case variants of a
+commit id in the tree cache
+
+Description
+-----------
+CPAN::InGit::Server versions from 0.006 before 0.011 for Perl allow
+unauthenticated clients to exhaust memory via letter-case variants of a
+commit id in the tree cache.
+
+CPAN::InGit::Server is a Mojolicious controller that serves CPAN trees
+from a git repository.
+
+The server caches one tree with its parsed package index per URL. A
+~commit URL matches the commit id in any letter case, and the cache is
+keyed by the URL text, so each casing of one id adds an entry. The
+cache was meant to be a 20-entry LRU, but the check for Tree::RB::XS
+always fails, so no entry is ever evicted.
+
+Problem types
+-------------
+- CWE-770 Allocation of Resources Without Limits or Throttling
+
+Solutions
+---------
+Upgrade to CPAN-InGit 0.011 or later.
+
+References
+----------
+https://metacpan.org/release/NERDVANA/CPAN-InGit-0.011/changes
+
