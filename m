@@ -1,121 +1,212 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/7
-Message-ID: <94dc1dd9-ab7e-4c55-90b4-670449018fce@oracle.com>
-Date: Tue, 8 Dec 2026 09:33:41 -0800
-From: Alan Coopersmith <alan.coopersmith@...cle.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/18
+Message-ID: <CALSCM05V62z01uqyUSKyRdCHj-Ud_Dku6KTK1Qraa8WUyXebpQ@mail.gmail.com>
+Date: Tue, 8 Dec 2026 11:18:42 -0800
+From: Micah Hausler <micah.hausler@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: Go 1.27.5 and Go 1.26.12 are released with 6 security fixes
+Subject: [kubernetes] CVE-2026-126533: crafted owner references can disclose the garbage collector's service account token
 Content-Type: text/plain; charset=utf-8
 
+Hello Kubernetes Community,
 
+A security issue was discovered in Kubernetes where an authenticated user
+who can create resources and control Services, Pods, or Nodes may be able
+to obtain the kube-controller-manager garbage collector's service account
+token. The garbage collector can get, list, watch, update, patch, and
+delete any resource in the cluster, including Secrets in every namespace.
 
+This issue has been rated High
+(CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, 8.8), and assigned
+CVE-2026-126533.
 
--------- Forwarded Message --------
-Subject: 	[security] Go 1.27.5 and Go 1.26.12 are released
-Date: 	Tue, 8 Dec 2026 17:24:13 +0000
-From: 	announce@...ang.org
-To: 	golang-nuts@...glegroups.com
+The issue is triggered by a crafted owner reference on an object the user
+creates. Setting owner references requires no permission beyond creating
+the object. The garbage collector looks up the owner named in that
+reference, and a crafted name can redirect the lookup to the pods,
+services, or nodes proxy subresource.
 
+Am I vulnerable?
 
-Hello gophers,
+Common configurations are affected, including clusters created with
+kubeadm, which runs kube-controller-manager with
+--use-service-account-credentials=true so each controller uses its own
+service account token. A cluster is affected if it runs an affected version
+of kube-controller-manager.
 
-We have just released Go versions 1.27.5 and 1.26.12, minor point releases.
+A cluster is not affected in any of the following cases:
 
-These releases include 6 security fixes following the security policy <https://go.dev/doc/security/policy>:
+- the garbage collector is disabled
+- kube-controller-manager runs with --use-service-account-credentials=false
+and authenticates to the API server with a client certificate
+- kube-controller-manager cannot open network connections to anything other
+than the API server, such as pods, nodes, or internet-addressable
+destinations an attacker controls.
 
-   * net/http: HTTPS proxy HTTP/2 connection pooled under target authority
+Components other than kube-controller-manager that pass user-controlled
+names or namespaces to the k8s.io/client-go metadata client should also
+update client-go.
 
-     Under certain circumstances, an HTTPS proxy could observe the content of
-     HTTPS requests
-     sent by a net/http client. If the client is configured to use an https:// proxy,
-     and the client sends an unencrypted HTTP request to some target host via the
-     proxy,
-     the encrypted connection to the proxy was improperly placed in the client
-     connection pool
-     under the address of the target host. A subsequent encrypted HTTPS request
-     to that target
-     would then be sent directly to the proxy.
+Affected Versions
 
-     Thanks to Dickson Wu (SEAL & CertiK) for reporting this issue.
+- kube-controller-manager v1.37.0 - v1.37.3
+- kube-controller-manager v1.36.0 - v1.36.7
+- kube-controller-manager <= v1.35.11
+- k8s.io/client-go v0.37.0 - v0.37.3, v0.36.0 - v0.36.7, <= v0.35.11
 
-     This is CVE-2026-97053 and Go issue <https://go.dev/issue/83349>.
+The affected code has been present since at least v1.12.0 (in
+k8s.io/client-go since v0.16.0), so unsupported versions are also affected.
 
-   * net/http: excessive CPU consumption in IDNA processing
+How do I mitigate this vulnerability?
 
-     Conversion of Unicode hostnames to ASCII did not limit the maximum size of
-     DNS labels, resulting in potential excessive CPU consumption while processing
-     a long, invalid hostname. IDNA processing now checks the length of labels for
-     validity before conversion.
+Upgrade kube-controller-manager to a fixed version.
 
-     Thanks to KC1zs4 (<https://github.com/KC1zs4>) for reporting this issue.
+Prior to upgrading, this vulnerability can be mitigated by rejecting owner
+references whose name is not a valid object name, using the
+ValidatingAdmissionPolicy below. A real owner reference always holds an
+object's metadata.name, which can never contain / or % or be . or .., so
+the policy should not block legitimate writes. The policy matches every
+resource and fails closed, so deploy the binding with validationActions:
+["Audit", "Warn"] first and switch to ["Deny"] once no legitimate writes
+trip it.
 
-     This is CVE-2026-97044 and Go issue <https://go.dev/issue/82374>.
+    apiVersion: admissionregistration.k8s.io/v1
+    kind: ValidatingAdmissionPolicy
+    metadata:
+      name: restrict-ownerreference-names
+    spec:
+      failurePolicy: Fail
+      matchConstraints:
+        resourceRules:
+        - apiGroups:   ["*"]
+          apiVersions: ["*"]
+          operations:  ["CREATE", "UPDATE"]
+          resources:   ["*"]
+      validations:
+      - expression: >-
+          !has(object.metadata) || !has(object.metadata.ownerReferences) ||
+          object.metadata.ownerReferences.all(o,
+            !o.name.contains('/') && !o.name.contains('%') &&
+            o.name != '.' && o.name != '..')
+        message: "ownerReferences[].name must be a valid object name (no
+'/', '%', '.', '..')"
+    ---
+    apiVersion: admissionregistration.k8s.io/v1
+    kind: ValidatingAdmissionPolicyBinding
+    metadata:
+      name: restrict-ownerreference-names
+    spec:
+      policyName: restrict-ownerreference-names
+      # Initially Audit/Warn, then switch to Deny
+      validationActions: ["Audit", "Warn"]
+      # validationActions: ["Deny"]
 
-   * encoding/json: excessive memory consumption from unused JSON errors in decoding
+Prior to upgrading, proxy requests by the garbage collector can also be
+denied directly with the ValidatingAdmissionPolicy below. The garbage
+collector does not use proxy subresources in normal operation, so the
+policy can be deployed in Deny mode. It matches the garbage collector's and
+kube-controller-manager's identities to prevent token forwarding regardless
+of whether kube-controller-manager runs with
+--use-service-account-credentials=true or not.
 
-     When using the ReportErrorsWithLegacySemantics(true) option
-     (always set by encoding/json, off by default in encoding/json/v2),
-     a malicious input could cause decoding to construct a large number
-     of error values, leading to CPU and/or memory consumption disproportionate
-     to the input size.
+    apiVersion: admissionregistration.k8s.io/v1
+    kind: ValidatingAdmissionPolicy
+    metadata:
+      name: deny-garbage-collector-proxy
+    spec:
+      failurePolicy: Fail
+      matchConstraints:
+        resourceRules:
+        - apiGroups:   [""]
+          apiVersions: ["v1"]
+          operations:  ["CONNECT"]
+          resources:   ["pods/proxy", "services/proxy", "nodes/proxy"]
+      matchConditions:
+      - name: garbage-collector
+        expression: >-
+          request.userInfo.username ==
+'system:serviceaccount:kube-system:generic-garbage-collector' ||
+          request.userInfo.username == 'system:kube-controller-manager'
+      validations:
+      - expression: "false"
+        message: "the garbage collector does not use proxy subresources"
+    ---
+    apiVersion: admissionregistration.k8s.io/v1
+    kind: ValidatingAdmissionPolicyBinding
+    metadata:
+      name: deny-garbage-collector-proxy
+    spec:
+      policyName: deny-garbage-collector-proxy
+      validationActions: ["Deny"]
 
-     Thanks to Anthropic and Ada Logics for reporting this issue.
+Fixed Versions
 
-     This is CVE-2026-97050 and Go issue <https://go.dev/issue/83251>.
+- kube-controller-manager v1.37.4
+- kube-controller-manager v1.36.8
+- kube-controller-manager v1.35.12
+- k8s.io/client-go v0.37.4, v0.36.8, v0.35.12
 
-   * mime/multipart: small field names can pin large Content-Disposition headers
-     in memory
+Fix impact: none. The client-go metadata client now rejects names and
+namespaces that are not valid path segments, matching the dynamic client;
+valid object names are unaffected.
 
-     A Content-Disposition header containing a small field and/or file name in a
-     long header value (filled with spaces or other parameters) pinned the entire
-     header
-     in memory while only counting the field and file name against parsing limits.
+To upgrade, refer to the documentation:
+https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/
 
-     Thanks to SecBuddy (with Hy4 @HY-CyberTeam) of Tencent @KeenSecurityLab for
-     reporting this issue.
+Detection
 
-     This is CVE-2026-97049 and Go issue <https://go.dev/issue/83244>.
+In the API server audit log, look for:
 
-   * net/http, net/http/httputil, mime/multipart: excessive allocations in media
-     type parsing
+- pods/proxy requests (objectRef.subresource of proxy) made by
+system:serviceaccount:kube-system:generic-garbage-collector, which the
+garbage collector does not make in normal operation.
+- nodes/proxy requests (objectRef.subresource of proxy) made by
+system:serviceaccount:kube-system:generic-garbage-collector, which the
+garbage collector does not make in normal operation.
+- services/proxy requests (objectRef.subresource of proxy) made by
+system:serviceaccount:kube-system:generic-garbage-collector, which the
+garbage collector does not make in normal operation.
+- Requests authenticated as
+system:serviceaccount:kube-system:generic-garbage-collector whose sourceIPs
+are not the kube-controller-manager hosts.
 
-     A maliciously-crafted Content-Type or Content-Disposition header could cause
-     excessive allocations in parsing, by including large numbers of unused RFC 2231
-     continuation parameters. This affects net/http.Request form parsing,
-     net/http/httputil.ReverseProxy, and mime/multipart.Reader.
+These requests are typically recorded at the Metadata audit level. For a
+JSON-lines audit log, this command lists the proxy requests:
 
-     Thanks to Anthropic and Ada Logics for reporting this issue.
+    jq -c
+'select(.user.username=="system:serviceaccount:kube-system:generic-garbage-collector"
+and .objectRef.subresource=="proxy") | {ts: .requestReceivedTimestamp,
+resource: .objectRef.resource, ns: .objectRef.namespace, name:
+.objectRef.name}' audit.log
 
-     This is CVE-2026-97048 and Go issue <https://go.dev/issue/83243>.
+Owner reference names containing / or % never refer to a real object, so
+their presence is a strong signal of an exploitation attempt. Any object
+can carry an owner reference, so a complete search for them means listing
+every resource type in the cluster. Audit logs show owner references only
+for writes logged with request bodies (Request level or higher); common
+audit policies log custom resources at the Metadata level, so these writes
+are not fully auditable.
 
-   * net/http/httputil: excessive CPU usage in ReverseProxy when forwarding many
-     trailers
+A disclosed token expires within one hour by default. If exploitation is
+suspected, review activity by that identity in the hour after each proxy
+request above, especially update, patch, and delete requests, and get or
+list requests on sensitive objects such as Secrets.
 
-     A malicious backend returning a very large number of trailers could cause
-     excessive
-     consumption in ReverseProxy, due to inefficient trailer deduplication in the
-     net/http
-     server. The server now handles deduplication of large numbers of trailers
-     more efficiently.
+If you find evidence that this vulnerability has been exploited, please
+contact security@...ernetes.io
 
-     Thanks to Thinnawarth Mathuros (benzdeus) for reporting this issue.
+Additional Details
 
-     This is CVE-2026-97047 and Go issue <https://go.dev/issue/82948>.
+See the GitHub issue for more details:
+https://github.com/kubernetes/kubernetes/issues/144790
 
-View the release notes for more information:
-https://go.dev/doc/devel/release#go1.27.5
+Acknowledgements
 
-You can download binary and source distributions from the Go website:
-https://go.dev/dl/
+This vulnerability was identified by OpenAI. Thanks to Chris Ayoub for
+reporting.
 
-To compile from source using a Git clone, update to the release with
-|git checkout go1.27.5| and build as usual.
+The issue was released and coordinated by Jeremy Rickard and Marko Mudrinić.
 
-Thanks to everyone who contributed to the releases.
+Thank You,
 
-Cheers,
-Michael and David for the Go team
+Micah Hausler on behalf of the Kubernetes Security Response Committee
 
--- 
-You received this message because you are subscribed to the Google Groups "golang-announce" group.
-To view this discussion visit https://groups.google.com/d/msgid/golang-announce/3ca71369.EAAACgU1EjoAAAAAAAAAA-p9MGAAAYKKSQYAAAAAADE8OwBrGD09%40mailjet.com
