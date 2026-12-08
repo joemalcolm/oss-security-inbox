@@ -1,38 +1,57 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/2
-Message-ID: <cL8bvZjM6KS7Mh4AU8902ns1FS03UEIkcqdJ4Ptin5VdMIhHT6dFlYqC8EsQ2kez7lHp448RaE1qTJumxYfy5mbc0irJghyczvQ3ZPFgrMo=@secints.com>
-Date: Tue, 08 Dec 2026 00:31:16 +0000
-From: SECINTS <office@...ints.com>
-To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
-Subject: @shelf/aws-lambda-libreoffice (npm) <= 8.0.5: OS command injection
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/9
+Message-ID: <e72868f9-3cae-46b2-bb5c-02f318473f07@cpansec.org>
+Date: Tue, 8 Dec 2026 17:28:49 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-123771: EV::ClickHouse versions before 0.09 for Perl allow a ClickHouse server to block the event loop via the timezone of a DateTime column type
 Content-Type: text/plain; charset=utf-8
 
-Subject:
+========================================================================
+CVE-2026-123771                                      CPAN Security Group
+========================================================================
 
-Hello,
+         CVE ID:  CVE-2026-123771
 
-SECINTS has published an advisory for an OS command injection vulnerability (CWE-78) in the npm
-package @shelf/aws-lambda-libreoffice, all versions up to and including 8.0.5. The exported
-convertTo(filename, format) passes both arguments into a shell command string executed via
-child_process.exec without escaping, so an application that lets untrusted input reach either
-argument allows arbitrary command execution. No fixed version exists.
+   Distribution:  EV-ClickHouse
+       Versions:  before 0.09
+       MetaCPAN:  https://metacpan.org/dist/EV-ClickHouse
+       VCS Repo:  https://github.com/vividsnow/perl5-ev-clickhouse
 
-The vendor was notified on 2026-11-08 with a disclosure date of 2026-12-08 and did not respond.
-A CVE ID has been requested from MITRE.
 
-Advisory:
-https://github.com/SECINTS/security-research/blob/main/advisories/SECINTS-2026-001-shelf-aws-lambda-libreoffice.md
+EV::ClickHouse versions before 0.09 for Perl allow a ClickHouse server
+to block the event loop via the timezone of a DateTime column type
 
-Regards,SECINTS
+Description
+-----------
+EV::ClickHouse versions before 0.09 for Perl allow a ClickHouse server
+to block the event loop via the timezone of a DateTime column type.
 
-SECINTS e.U.
+EV::ClickHouse is an asynchronous ClickHouse client for the EV event
+loop.
 
-Salzgries 19/6
+Over the native protocol, the client copies the timezone named in a
+server-sent DateTime or DateTime64 column type into the TZ environment
+variable without validation and calls tzset. glibc treats a TZ value
+starting with / or : as a file path and opens it, so a value naming a
+FIFO or a device that never returns data hangs the process inside
+tzset. SELECT results reach this when decode_datetime is enabled. From
+0.07, a native INSERT also reaches it, as the encoders take column
+types from the server.
 
-1010 Vienna, Austria
+A malicious server, or an attacker on the path of a connection without
+TLS, can stop every connection and timer in the process.
 
-office@...ints.com
+Problem types
+-------------
+- CWE-73 External Control of File Name or Path
 
-+43 690 10 44 0002
+Solutions
+---------
+Upgrade to EV-ClickHouse 0.09 or later.
 
-Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
+References
+----------
+https://github.com/vividsnow/perl5-ev-clickhouse/commit/7cee9e690ec6ef15ec5857941fa642ead7079440.patch
+https://man7.org/linux/man-pages/man3/tzset.3.html
+
