@@ -1,142 +1,268 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/19
-Message-ID: <CALSCM07aoC_2WkcuUxTAk37-foQJ3pX77-Pz8uajpczYtpOxvQ@mail.gmail.com>
-Date: Tue, 8 Dec 2026 11:18:43 -0800
-From: Micah Hausler <hausler.m@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/08/11
+Message-ID: <84490fd5-78b7-46f0-b6f4-43d44127ff6e@cpansec.org>
+Date: Tue, 8 Dec 2026 17:48:59 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: [kubernetes] CVE-2026-124275: kube-apiserver remote code execution via data race
+Subject: AWS-S3 for Perl (5 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-Hello Kubernetes Community,
+CVE-2026-144514
+   AWS::S3 versions before 3.01 for Perl loop forever listing a bucket
+   that holds a key of "0", as FileIterator drops a marker that is false
+   in Perl
 
-A security issue was discovered in Kubernetes where an authenticated user
-who can create or update a CustomResourceDefinition, and read its custom
-resources, may be able to execute arbitrary code as the kube-apiserver
-process.
+CVE-2026-144515
+   AWS::S3 versions from 0.040 before 0.17, from 0.18 before 3.01 for
+   Perl upload a key with a leading slash to a different object than the
+   one they read and delete
 
-This issue has been rated High
-(CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:C/C:H/I:H/A:H, 8.0), and assigned
-CVE-2026-124275.
+CVE-2026-144516
+   AWS::S3 versions before 3.00 for Perl allow an object key to turn an
+   upload into a bucket policy or ACL change, as the key goes into the
+   request URL unescaped
 
-Remote code execution as the kube-apiserver process has been confirmed.
-Exploitation to code execution depends on the exact kube-apiserver binary
-and CPU architecture. The same issue may also crash kube-apiserver, causing
-a denial of service, on any build.
+CVE-2026-144517
+   AWS::S3 versions before 3.00 for Perl send requests and presigned
+   URLs over plain HTTP by default
 
-Am I vulnerable?
+CVE-2026-144518
+   AWS::S3 versions before 3.00 for Perl allow an object key to add
+   other objects to a delete_multi request, as keys go into the request
+   XML unescaped
 
-A cluster is affected if it runs an affected version of kube-apiserver and
-any user who should not have kube-apiserver-level access can create or
-update CustomResourceDefinitions.
 
-The vulnerable code path is reached only through a CustomResourceDefinition
-whose additionalPrinterColumns[].jsonPath uses the JSONPath range keyword.
-A field that happens to be named range, such as .spec.range, is not
-affected. This command lists existing CustomResourceDefinitions with such
-columns, but will produce false positives if a legitimate field is named
-"range".
+========================================================================
+CVE-2026-144514                                      CPAN Security Group
+========================================================================
 
-    kubectl get crd -o json | jq -r '.items[] |
-select(any(.spec.versions[].additionalPrinterColumns[]?; .jsonPath |
-test("range"))) | .metadata.name'
+         CVE ID:  CVE-2026-144514
 
-Components that use k8s.io/client-go/util/jsonpath and share a parsed
-JSONPath across goroutines may also be affected and should update client-go.
+   Distribution:  AWS-S3
+       Versions:  before 3.01
+       MetaCPAN:  https://metacpan.org/dist/AWS-S3
+       VCS Repo:  https://github.com/leejo/AWS-S3
 
-Affected Versions
 
-- kube-apiserver v1.37.0 - v1.37.3
-- kube-apiserver v1.36.0 - v1.36.7
-- kube-apiserver <= v1.35.11
-- k8s.io/client-go v0.37.0 - v0.37.3, v0.36.0 - v0.36.7, <= v0.35.11
+AWS::S3 versions before 3.01 for Perl loop forever listing a bucket
+that holds a key of "0", as FileIterator drops a marker that is false
+in Perl
 
-The affected code has been present since v1.11, so unsupported versions are
-also affected.
+Description
+-----------
+AWS::S3 versions before 3.01 for Perl loop forever listing a bucket
+that holds a key of "0", as FileIterator drops a marker that is false
+in Perl.
 
-How do I mitigate this vulnerability?
+AWS::S3 is a lightweight interface to Amazon S3.
 
-Upgrade kube-apiserver to a fixed version.
+FileIterator continues a listing from the last key of the previous
+page, but sends that key as the marker only when it is true in Perl.
+When a page ends with the key "0", the next request carries no marker
+and S3 returns the first page again, so the iteration restarts without
+end and never reaches the keys after "0".
 
-Prior to upgrading, this vulnerability can be mitigated by rejecting
-CustomResourceDefinitions whose additionalPrinterColumns[].jsonPath uses
-the range keyword, using the ValidatingAdmissionPolicy below. The policy
-rejects creation or update of any CustomResourceDefinition with such a
-column, so run the "Am I vulnerable?" command first to find and fix or
-remove existing CustomResourceDefinitions that it would block from being
-updated. Like the detection above, the policy rejects harmless columns that
-include a field named "range" like .spec.range.
+An attacker who can choose object names in a bucket can make every full
+listing of it run forever, issuing one ListObjects request per page.
 
-    apiVersion: admissionregistration.k8s.io/v1
-    kind: ValidatingAdmissionPolicy
-    metadata:
-      name: disallow-crd-printer-column-range
-    spec:
-      failurePolicy: Fail
-      matchConstraints:
-        resourceRules:
-        - apiGroups:   ["apiextensions.k8s.io"]
-          apiVersions: ["v1"]
-          operations:  ["CREATE", "UPDATE"]
-          resources:   ["customresourcedefinitions"]
-      validations:
-      - expression: >-
-          object.spec.versions.all(v,
-            !has(v.additionalPrinterColumns) ||
-            v.additionalPrinterColumns.all(c,
-              !c.jsonPath.contains('range')
-            )
-          )
-        message: "additionalPrinterColumns[].jsonPath must not contain
-'range'"
-    ---
-    apiVersion: admissionregistration.k8s.io/v1
-    kind: ValidatingAdmissionPolicyBinding
-    metadata:
-      name: disallow-crd-printer-column-range
-    spec:
-      policyName: disallow-crd-printer-column-range
-      validationActions: ["Deny"]
+Problem types
+-------------
+- CWE-835 Loop with Unreachable Exit Condition
 
-Fixed Versions
+Solutions
+---------
+Upgrade to AWS-S3 3.01 or later.
 
-- kube-apiserver v1.37.4
-- kube-apiserver v1.36.8
-- kube-apiserver v1.35.12
-- k8s.io/client-go v0.37.4, v0.36.8, v0.35.12
+References
+----------
+https://metacpan.org/release/LEEJO/AWS-S3-3.01/changes
 
-Fix impact: none. The fix has no behavior change.
 
-To upgrade, refer to the documentation:
-https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/
+========================================================================
+CVE-2026-144515                                      CPAN Security Group
+========================================================================
 
-Detection
+         CVE ID:  CVE-2026-144515
 
-There is no known reliable signature for exploitation. The triggering
-traffic is concurrent Table-format reads of custom resources, which may be
-indistinguishable from normal client and controller traffic. Recovered
-panics in kube-apiserver logs, or kube-apiserver restarts, may accompany
-failed attempts, but a successful attempt may produce neither. To check
-whether the preconditions exist, use the command in "Am I vulnerable?"
-above, and review audit logs for creation or update of
-CustomResourceDefinitions whose additionalPrinterColumns[].jsonPath
-contains the range string.
+   Distribution:  AWS-S3
+       Versions:  from 0.040 before 0.17
+                  from 0.18 before 3.01
+       MetaCPAN:  https://metacpan.org/dist/AWS-S3
+       VCS Repo:  https://github.com/leejo/AWS-S3
 
-If you find evidence that this vulnerability has been exploited, please
-contact security@...ernetes.io
 
-Additional Details
+AWS::S3 versions from 0.040 before 0.17, from 0.18 before 3.01 for Perl
+upload a key with a leading slash to a different object than the one
+they read and delete
 
-See the GitHub issue for more details:
-https://github.com/kubernetes/kubernetes/issues/144789
+Description
+-----------
+AWS::S3 versions from 0.040 before 0.17, from 0.18 before 3.01 for Perl
+upload a key with a leading slash to a different object than the one
+they read and delete.
 
-Acknowledgements
+AWS::S3 is a lightweight interface to Amazon S3.
 
-This vulnerability was identified by OpenAI. Thanks to Chris Ayoub for
-reporting.
+Requests that read or delete an object drop a leading slash from its
+key, so "/report.pdf" addresses the object "report.pdf". The upload
+request builds its URL separately and keeps the slash, so it writes the
+object "/report.pdf". Since 0.18 the honor_leading_slashes option keeps
+the slash on every request, but it is off by default.
 
-The issue was released and coordinated by Jeremy Rickard and Marko Mudrinić.
+In an application that stores uploads under user-chosen names and
+checks ownership by name, a user who uploads "/report.pdf" can then
+read or delete another user's "report.pdf".
 
-Thank You,
+Problem types
+-------------
+- CWE-706 Use of Incorrectly-Resolved Name or Reference
 
-Micah Hausler on behalf of the Kubernetes Security Response Committee
+Solutions
+---------
+Upgrade to AWS-S3 3.01 or later.
+
+References
+----------
+https://metacpan.org/release/LEEJO/AWS-S3-3.01/changes
+
+
+========================================================================
+CVE-2026-144516                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-144516
+
+   Distribution:  AWS-S3
+       Versions:  before 3.00
+       MetaCPAN:  https://metacpan.org/dist/AWS-S3
+       VCS Repo:  https://github.com/leejo/AWS-S3
+
+
+AWS::S3 versions before 3.00 for Perl allow an object key to turn an
+upload into a bucket policy or ACL change, as the key goes into the
+request URL unescaped
+
+Description
+-----------
+AWS::S3 versions before 3.00 for Perl allow an object key to turn an
+upload into a bucket policy or ACL change, as the key goes into the
+request URL unescaped.
+
+AWS::S3 is a lightweight interface to Amazon S3.
+
+The upload request appends the key to its URL as is and signs the
+request as parsed, so a "?" in the key starts a query string that
+selects another S3 operation. A key of "?policy" sends a signed
+PutBucketPolicy carrying the file contents, and "name?acl" writes the
+contents as the ACL of the object "name".
+
+An attacker who chooses the name of an uploaded file can replace the
+bucket policy, for example to make every object public, or set the ACL
+of another object.
+
+Problem types
+-------------
+- CWE-116 Improper Encoding or Escaping of Output
+
+Solutions
+---------
+Upgrade to AWS-S3 3.00 or later.
+
+References
+----------
+https://metacpan.org/release/LEEJO/AWS-S3-3.00/changes
+
+
+========================================================================
+CVE-2026-144517                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-144517
+
+   Distribution:  AWS-S3
+       Versions:  before 3.00
+       MetaCPAN:  https://metacpan.org/dist/AWS-S3
+       VCS Repo:  https://github.com/leejo/AWS-S3
+
+
+AWS::S3 versions before 3.00 for Perl send requests and presigned URLs
+over plain HTTP by default
+
+Description
+-----------
+AWS::S3 versions before 3.00 for Perl send requests and presigned URLs
+over plain HTTP by default.
+
+AWS::S3 is a lightweight interface to Amazon S3.
+
+The secure attribute defaults to false, and every request URL and
+presigned URL takes its scheme from it. A client constructed as the
+documentation shows, without secure, uses http for everything.
+
+An attacker on the network path can read and modify object contents and
+listings, and capture the session token, signed requests and presigned
+URLs.
+
+Problem types
+-------------
+- CWE-319 Cleartext Transmission of Sensitive Information
+
+Workarounds
+-----------
+For deployments that cannot upgrade to 3.00, pass secure => 1 to
+AWS::S3->new.
+
+Solutions
+---------
+Upgrade to AWS-S3 3.00 or later.
+
+References
+----------
+https://metacpan.org/release/LEEJO/AWS-S3-3.00/changes
+
+
+========================================================================
+CVE-2026-144518                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-144518
+
+   Distribution:  AWS-S3
+       Versions:  before 3.00
+       MetaCPAN:  https://metacpan.org/dist/AWS-S3
+       VCS Repo:  https://github.com/leejo/AWS-S3
+
+
+AWS::S3 versions before 3.00 for Perl allow an object key to add other
+objects to a delete_multi request, as keys go into the request XML
+unescaped
+
+Description
+-----------
+AWS::S3 versions before 3.00 for Perl allow an object key to add other
+objects to a delete_multi request, as keys go into the request XML
+unescaped.
+
+AWS::S3 is a lightweight interface to Amazon S3.
+
+delete_multi places each key between Key tags in the Multi-Object
+Delete body without XML escaping. A key containing
+"</Key></Object><Object><Key>" closes its own entry and opens another
+naming an object of its choosing.
+
+An attacker who controls part of a key passed to delete_multi can
+delete any object the application's credentials allow, including
+objects outside a per-user prefix.
+
+Problem types
+-------------
+- CWE-91 XML Injection
+
+Solutions
+---------
+Upgrade to AWS-S3 3.00 or later.
+
+References
+----------
+https://metacpan.org/release/LEEJO/AWS-S3-3.00/changes
 
