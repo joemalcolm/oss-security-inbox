@@ -1,20 +1,20 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/2
-Message-ID: <CADk+mPAVwi9xzmqQZjT=_m5NiJuWOsnY5_pMbqJn=Eb3-C-EpQ@mail.gmail.com>
-Date: Tue, 8 Dec 2026 05:18:17 -0800
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/1
+Message-ID: <CADk+mPBy2py1+Wv68iwQ0wgjzPVQWG=sCefA2KX_pPvvE4dWww@mail.gmail.com>
+Date: Tue, 8 Dec 2026 05:18:11 -0800
 From: rgerhards@...scon.com
 To: oss-security@...ts.openwall.com
-Subject: Re: rsyslog: 2 security advisories published 2026-12-01 (imklog)
+Subject: Re: rsyslog: 2 security advisories published 2026-12-01 (imjournal)
 Content-Type: text/plain; charset=utf-8
 
 Hello,
 
 follow-up: the fix is merged and fixed packages are available.
-Merged: https://github.com/rsyslog/rsyslog/pull/8146
-GHSA-pw82-9r22-hjqg: fixed in 2026-12-01 daily stable
-(https://github.com/rsyslog/rsyslog/security/advisories/GHSA-pw82-9r22-hjqg)
-GHSA-vj8g-x55g-mp3x: fixed in 2026-12-01 daily stable
-(https://github.com/rsyslog/rsyslog/security/advisories/GHSA-vj8g-x55g-mp3x)
+Merged: https://github.com/rsyslog/rsyslog/pull/8145
+GHSA-3w8v-2pjp-5r8p: fixed in 2026-12-01 daily stable
+(https://github.com/rsyslog/rsyslog/security/advisories/GHSA-3w8v-2pjp-5r8p)
+GHSA-pff6-5vr4-hf2h: fixed in 2026-12-01 daily stable
+(https://github.com/rsyslog/rsyslog/security/advisories/GHSA-pff6-5vr4-hf2h)
 
 Regards,
 the rsyslog security team
