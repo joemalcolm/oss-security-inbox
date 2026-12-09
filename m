@@ -1,30 +1,63 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/27
-Message-ID: <4331773b-48ad-024d-37d9-381888452147@apache.org>
-Date: Wed, 09 Dec 2026 19:44:28 +0000
-From: Shahar Epstein <shahar@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-141357: Apache Airflow FAB provider: FAB auth manager: the /pluginsv2 app uses signed-cookie sessions that password reset cannot revoke 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/15
+Message-ID: <91c7dd2d-620e-47bf-b584-3b2fa73bf31a@cpansec.org>
+Date: Wed, 9 Dec 2026 17:51:47 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-148636: CPAN::Meta::YAML versions before 0.021 for Perl take quadratic time to load a value containing a long run of whitespace
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+========================================================================
+CVE-2026-148636                                      CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-148636
 
-- Apache Airflow FAB provider before 3.12.0
+   Distribution:  CPAN-Meta-YAML
+       Versions:  before 0.021
+       MetaCPAN:  https://metacpan.org/dist/CPAN-Meta-YAML
+       VCS Repo: https://github.com/Perl-Toolchain-Gang/CPAN-Meta-YAML
 
-Description:
+   Distribution:  perl
+       Versions:  from 5.13.9 through 5.45.5
+       MetaCPAN:  https://metacpan.org/dist/perl
+       VCS Repo:  https://github.com/Perl/perl5
 
-With the Apache Airflow FAB auth manager and an Airflow 2 style plugin mounted at /pluginsv2, sessions opened at /pluginsv2 were signed-cookie sessions not stored in the session table. A password reset, logout or the session's maximum lifetime did not end them, so someone already holding such a cookie kept obtaining API tokens for the user. Users are advised to upgrade apache-airflow-providers-fab to 3.12.0 or later.
 
-Credit:
+CPAN::Meta::YAML versions before 0.021 for Perl take quadratic time to
+load a value containing a long run of whitespace
 
-Claude Security Scans (tool)
-Kevin Yang (remediation developer)
+Description
+-----------
+CPAN::Meta::YAML versions before 0.021 for Perl take quadratic time to
+load a value containing a long run of whitespace.
 
-References:
+CPAN::Meta::YAML reads and writes a subset of YAML for CPAN Meta files.
 
-https://github.com/apache/airflow/pull/77620
-https://airflow.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-141357
+Trailing whitespace is stripped from each scalar value with s/\s*\z//.
+Because \s* can match the empty string, the match is attempted at every
+offset, and inside a run of whitespace followed by another character
+each attempt scans the rest of the run before failing. The time grows
+with the square of the run's length.
+
+An attacker who can supply a YAML document can exhaust CPU with a
+single long line.
+
+Problem types
+-------------
+- CWE-1333 Inefficient Regular Expression Complexity
+
+Workarounds
+-----------
+Install CPAN-Meta-YAML 0.021 or later into your @INC include path, so
+it takes precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to CPAN-Meta-YAML 0.021 or later.
+
+References
+----------
+https://metacpan.org/release/ETHER/CPAN-Meta-YAML-0.021/diff/ETHER/CPAN-Meta-YAML-0.020#lib/CPAN/Meta/YAML.pm
+https://metacpan.org/release/ETHER/CPAN-Meta-YAML-0.021/changes
 
