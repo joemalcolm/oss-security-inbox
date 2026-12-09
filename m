@@ -1,67 +1,48 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/10
-Message-ID: <8799696b-1ed9-4aa1-be24-76162c0a4036@jvf.cc>
-Date: Wed, 9 Dec 2026 08:11:17 -0800
-From: Jay Faulkner <jay@....cc>
-To: oss-security@...ts.openwall.com
-Subject: [OSSA-2026-056] Ironic: GET /v1/lookup returns an already-issued agent token (CVE-2026-122991)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/1
+Message-ID: <FREAwsYS6vkoTWNH4ZyAP3ByqogTcJtDPpLg483R0EJepvyHsGjT-xXKgY2uYFjdPkxMD0fioCno0fiXLzkqTVh1cnlSDPqUkaldOThww1g=@secints.com>
+Date: Wed, 09 Dec 2026 22:35:58 +0000
+From: SECINTS <office@...ints.com>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: Re: @shelf/aws-lambda-libreoffice (npm) <= 8.0.5: OS command injection
 Content-Type: text/plain; charset=utf-8
 
-===========================================================================
-OSSA-2026-056: Ironic: GET /v1/lookup returns an already-issued agent token
-===========================================================================
+Correction: MITRE has declined a CVE for this. The function is not documented as accepting
+untrusted input, and the use of a shell was already discussed with the author in
+https://github.com/shelfio/aws-lambda-libreoffice/issues/114 (sanitising is the caller'sresponsibility). We have reclassified the advisory as a usage note. Apologies for the noise.
 
-:Date: December 09, 2026
-:CVE: CVE-2026-122991
+SECINTS
 
+Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
 
-Affects
-~~~~~~~
-- Ironic: >=14.0.0 <32.2.1, >=33.0.0 <35.2.1, >=36.0.0 <39.0.1
+SECINTS <office@...ints.com> schrieb am Dienstag, 8. Dezember 2026 um 1:31 vorm.:
 
-
-Description
-~~~~~~~~~~~
-Tuomo Tanskanen of Ericsson Software Technology discovered a
-vulnerability in Ironic API. An unauthenticated client can send
-a request to GET /v1/lookup which returns the agent token
-unredacted. Unlike OSSA-0106, this requires no race and also can
-be used to extract tokens even when a node is using a virtual
-media-based boot interface.
-			
-
-
-Patches
-~~~~~~~
--https://review.opendev.org/1019846 (2023.1/antelope (unmaintained))
--https://review.opendev.org/1019842 (2024.1/caracal (unmaintained))
--https://review.opendev.org/1019841 (2025.1/epoxy (unmaintained))
--https://review.opendev.org/1019847 (2025.2/flamingo)
--https://review.opendev.org/1019839 (2026.1/gazpacho)
--https://review.opendev.org/1019838 (2026.2/hibiscus)
--https://review.opendev.org/1019837 (2027.1/indri (development))
--https://review.opendev.org/1019845 (Bugfix/37.0)
--https://review.opendev.org/1019844 (Bugfix/38.0)
-
-
-Credits
-~~~~~~~
-- Tuomo Tanskanen from Ericsson Software Technology
-
-
-References
-~~~~~~~~~~
--https://launchpad.net/bugs/2172389
--http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-122991
-
-
-Notes
-~~~~~
-- Patches are provided as a courtesy for unmaintained and bugfix
-   branches. No new releases will be pushed for these branches.
-
-
-
-Content of type "text/html" skipped
-
-Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (496 bytes)
+> Subject:
+>
+> Hello,
+>
+> SECINTS has published an advisory for an OS command injection vulnerability (CWE-78) in the npm
+> package @shelf/aws-lambda-libreoffice, all versions up to and including 8.0.5. The exported
+> convertTo(filename, format) passes both arguments into a shell command string executed via
+> child_process.exec without escaping, so an application that lets untrusted input reach either
+> argument allows arbitrary command execution. No fixed version exists.
+>
+> The vendor was notified on 2026-11-08 with a disclosure date of 2026-12-08 and did not respond.
+> A CVE ID has been requested from MITRE.
+>
+> Advisory:
+> https://github.com/SECINTS/security-research/blob/main/advisories/SECINTS-2026-001-shelf-aws-lambda-libreoffice.md
+>
+> Regards,SECINTS
+>
+> SECINTS e.U.
+>
+> Salzgries 19/6
+>
+> 1010 Vienna, Austria
+>
+> office@...ints.com
+>
+> +43 690 10 44 0002
+>
+> Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
