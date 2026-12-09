@@ -1,50 +1,60 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/12
-Message-ID: <axmJKWievMkWCPks@v4bel>
-Date: Thu, 10 Dec 2026 02:00:25 +0900
-From: Hyunwoo Kim <imv4bel@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/4
+Message-ID: <179681007199.2121765.11736286307888599132@notcve.org>
+Date: Wed, 09 Dec 2026 10:54:31 +0100
+From: advisories@...cve.org
 To: oss-security@...ts.openwall.com
-Cc: imv4bel@...il.com
-Subject: Use-After-Rebirth: A Past-Life LPE Bug Class in TCP/IP
+Subject: [NotCVE-2026-0020] mwguerra FileManager FileStreamController Storage Mode Missing Authorization Allows Bypass of view and download Permissions
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+----------------------------------------------------------------------------
+NotCVE Advisory — NotCVE-2026-0020
+----------------------------------------------------------------------------
 
-The embargo agreed with the linux-distros@...openwall.org
-maintainers has expired, so I am posting this report.
+[-] Summary:
+Missing per-file authorization in mwguerra/filemanager, an open-source
+file manager package for Laravel and Filament, allows an authenticated
+user who holds only the general view_any ability to read any file under
+the storage-mode root through the package's signed stream and download
+routes. CVSS:3.1 6.5 (AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N).
 
-Use-After-Rebirth is a class of vulnerabilities in the Linux
-kernel's TCP/IP stack that arise when a socket is reused after a
-change in role or address family. This report covers
-CVE-2026-143204 and CVE-2026-143466.
+[-] Affected:
+mwguerra/filemanager 0.1.4 through 2.1.1 (latest release) and the main
+branch, when used in storage mode with per-file view or download rules.
+No fixed version is verified.
 
-These vulnerabilities can be triggered without a user namespace
-and can be exploited for local privilege escalation on Linux
-servers and container escape. CVE-2026-143204 also enabled root
-access from the untrusted_app domain on a Samsung Galaxy S26 Ultra
-running One UI 9.5 beta.
+[-] Technical Description:
+FileStreamController::serveFile() checks the URL signature and that a
+session exists, then calls checkAuthorization(). That method evaluates
+the per-item ability (canView) only for database-mode requests that carry
+an identifier; every other request, including all storage-mode requests,
+is decided by canViewAny() alone. The policy abilities that take an item,
+view and download, are never consulted for the requested path.
 
-CVE-2026-143204 concerns TCP socket reuse between listener and
-connected roles. The listen() + shutdown() + connect() and
-connect() + connect(AF_UNSPEC) + listen() transitions can lead to
-multiple memory safety bugs. The public Ubuntu PoC exploits one
-such bug, a use-after-free in the out of order queue. Upstream
-commit 8cc3aef0cb19 records the socket state when it is unhashed
-and blocks these transitions.
+An application that restricts individual files through the package's
+permissions or a custom policy therefore has those rules bypassed on the
+streaming path: a user allowed to browse can open or download any listed
+file. Only read access is affected. With the shipped defaults, where
+every authenticated user may view every file, nothing further is granted.
 
-CVE-2026-143466 involves IPV6_ADDRFORM converting an IPv6 socket
-to IPv4. If the socket is later reused as a listener, a child
-inherits a pointer to the parent's old IPv6 state. The child
-accesses that state after the parent is freed, causing a
-use-after-free. Upstream commit 31c5ea8a3296 removes the
-IPV6_ADDRFORM conversion.
+Weaknesses:
+CWE-639: Authorization Bypass Through User-Controlled Key
+CWE-862: Missing Authorization
+CAPEC-1: Accessing Functionality Not Properly Constrained by ACLs
 
-Both fixes change UAPI behavior. Applications that rely on these
-transitions or on IPV6_ADDRFORM conversion must be rewritten.
+[-] Credit:
+Discovered by jose matheus catoia vieira (https://github.com/voidheart33).
 
-For detailed technical information and subsequent updates, please see:
-https://github.com/V4bel/UAR
+[-] Full Details and Updates:
+https://notcve.org/notcve/NotCVE-2026-0020
 
+[-] Main References:
+https://github.com/mwguerra/filemanager
+https://github.com/mwguerra/filemanager/blob/v2.1.1/src/Http/Controllers/FileStreamController.php
+https://github.com/mwguerra/filemanager/issues/5
 
-Best regards,
-Hyunwoo Kim
+[-] About NotCVE:
+NotCVE (https://notcve.org) assigns public, timestamped NotCVE IDs to
+vulnerabilities not acknowledged by vendors. Vendor will not assign a CVE?
+Request a NotCVE: https://notcve.org/form/ · Contributors:
+https://notcve.org/hall/
