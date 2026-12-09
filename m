@@ -1,113 +1,90 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/17
-Message-ID: <82e97444-d047-455d-83fd-fbdc8aad7a0c@cpansec.org>
-Date: Wed, 9 Dec 2026 18:00:37 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: oss-security@...ts.openwall.com
-Subject: Mojo-OAuth2 versions before 0.002 for Perl (2 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/22
+Message-Id: <E1xbNOi-00000005TUA-1Msi@xenbits.xenproject.org>
+Date: Wed, 09 Dec 2026 19:32:16 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 547 v1 - Linux: guest can trigger DoS via xen-netback
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-145688
-   Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
-   access token to HTTP proxies in the CONNECT request of the user agent
-   from ua
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-CVE-2026-145689
-   Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
-   the JSON Web Key Set after one failed fetch, so signing keys the
-   provider removed stay trusted
+                    Xen Security Advisory XSA-547
 
+             Linux: guest can trigger DoS via xen-netback
 
-========================================================================
-CVE-2026-145688                                      CPAN Security Group
-========================================================================
+ISSUE DESCRIPTION
+=================
 
-         CVE ID:  CVE-2026-145688
+For efficiency the PV-network protocols allows the frontend to setup
+a hash cache for selecting the queue a package should be put on. For
+setting up the hash cache the guest needs to provide a control ring.
+When the frontend disconnects, the hash cache is destroyed, but the
+configuration parameters of it are not cleared.
 
-   Distribution:  Mojo-OAuth2
-       Versions:  before 0.002
-       MetaCPAN:  https://metacpan.org/dist/Mojo-OAuth2
-       VCS Repo:  https://github.com/Leont/mojo-oauth2
+If the guest reconnects without control-ring, but with multiple queues,
+the xen-netback driver will try to use the hash cache again, as its
+configuration hasn't been cleared. This triggers a BUG(), as the
+cache is not present.
 
+The CNA covering Linux has declined to assign a CVE at this juncture.
 
-Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
-access token to HTTP proxies in the CONNECT request of the user agent
-from ua
+IMPACT
+======
 
-Description
------------
-Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
-access token to HTTP proxies in the CONNECT request of the user agent
-from ua.
+A malicious guest can cause a xen-netback driver creash, resulting in
+a host Denial-of-Service (DoS).
 
-Mojo::OAuth2::Tokens represents an OAuth2 token response.
+VULNERABLE SYSTEMS
+==================
 
-The user agent returned by ua adds the Authorization header to every
-request whose origin matches a configured origin. Mojo::UserAgent
-builds the CONNECT request for an https:// request through an HTTP
-proxy from the target URL, so that request matches too, and the token
-reaches the proxy before TLS is set up.
+Systems running Linux 4.7 or newer using the Linux kernel's xen-netback
+driver as the network backend for guests are vulnerable.
 
-A proxy operator, or anyone who can read the connection to the proxy,
-gets the access token and can call the API as the user until it
-expires.
+Systems running Linux 4.6 or older are not vulnerable. Systems not
+using the Linux kernel's xen-netback driver are not vulnerable.
 
-Problem types
--------------
-- CWE-201 Insertion of Sensitive Information Into Sent Data
+MITIGATION
+==========
 
-Solutions
----------
-Upgrade to Mojo-OAuth2 0.002 or later.
+Using another network backend (e.g. the qemu based qnic backend) or a
+per-guest network driver domain will prohibit the vulnerability.
 
-References
-----------
-https://metacpan.org/release/LEONT/Mojo-OAuth2-0.002/changes
+Configuring the network interfaces of the guests to use only a single
+queue will prohibit the vulnerability.
 
+CREDITS
+=======
 
-========================================================================
-CVE-2026-145689                                      CPAN Security Group
-========================================================================
+This issue was discovered by Jiwoo Kim.
 
-         CVE ID:  CVE-2026-145689
+RESOLUTION
+==========
 
-   Distribution:  Mojo-OAuth2
-       Versions:  before 0.002
-       MetaCPAN:  https://metacpan.org/dist/Mojo-OAuth2
-       VCS Repo:  https://github.com/Leont/mojo-oauth2
+Applying the attached patch resolves this issue.
 
+xsa547-linux.patch     Linux
 
-Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
-the JSON Web Key Set after one failed fetch, so signing keys the
-provider removed stay trusted
+$ sha256sum xsa547*
+8c0cdd17cadbf95f4d81f87accc10fd91e0cd5274b6489974a4178e3488861da  xsa547-linux.patch
+$
 
-Description
------------
-Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
-the JSON Web Key Set after one failed fetch, so signing keys the
-provider removed stay trusted.
+NOTE REGARDING LACK OF EMBARGO
+==============================
 
-Mojo::OAuth2::Metadata holds the metadata of an OAuth2 service,
-including the keys that validate its tokens.
+This issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
 
-The refresh timer re-arms itself in a catch handler declared with an
-empty signature. Mojo::Promise passes the rejection reason to that
-handler, so it dies before re-arming, and a single connection error,
-timeout or TLS failure ends refresh for the life of the process.
-validate_token keeps using the last key set fetched.
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsZrFQMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZ1d8IAIWppo3tUAa9FSdJ60h8zoMn6Sc/4CPOZYo361s2
+b1JtE95tw8SRSn4VEIqZF/dveMAwMBJN4yKhEKFmra/wIxgznqBWIiouvXU5ebjW
+Dsz8sJ8cJPJZoVQ1FiYK6kJ+6XSqseOk4EfGeVoFOnHsBGdSGHRUYwRLcKTyXBaj
+NSG/aWLrCH0zBG7kHhf4OiOKziQ3b7YFfbfC8XOiI5SvjAqShgCYzCVwO49tFjsm
+7HvShcRQJOnxPSFevzJ8mhKYploniZiZmZA7eMlR/d2fG6dC66KP+DdC0rWBnCZ4
+cIeRnay5klfk0dOwL5YpxNp9xkvV8xpKI9qhvWxQaSDBl6I=
+=s2/W
+-----END PGP SIGNATURE-----
 
-An attacker holding a signing key the provider removed, for example
-after a compromise, can keep forging tokens that validate.
-
-Problem types
--------------
-- CWE-324 Use of a Key Past its Expiration Date
-
-Solutions
----------
-Upgrade to Mojo-OAuth2 0.002 or later.
-
-References
-----------
-https://metacpan.org/release/LEONT/Mojo-OAuth2-0.002/changes
-
+Download attachment "xsa547-linux.patch" of type "application/octet-stream" (3630 bytes)
