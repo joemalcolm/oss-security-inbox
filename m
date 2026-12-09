@@ -1,33 +1,73 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/11
-Message-ID: <aea34694-9b62-47ae-9591-611be4cbe494@isc.org>
-Date: Wed, 9 Dec 2026 17:14:11 +0100
-From: Piotrek Zadroga <piotrek@....org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/6
+Message-ID: <f8cea14a-0a7d-463a-a5fc-c02dfe708bfb@nlnetlabs.nl>
+Date: Wed, 9 Dec 2026 12:11:23 +0100
+From: Yorgos Thessalonikefs <yorgos@...etlabs.nl>
 To: oss-security@...ts.openwall.com
-Cc: security-officer@....org
-Subject: ISC has disclosed one vulnerability in Stork (CVE-2026-112196)
+Subject: Unbound: 1.26.3 addresses multiple CVE items
 Content-Type: text/plain; charset=utf-8
 
-On 9 December 2026, Internet Systems Consortium disclosed one 
-vulnerability affecting our Stork software:
+Hi there,
 
-- CVE-2026-112196:      Stork unauthenticated SSE event stream 
-disclosure https://kb.isc.org/docs/cve-2026-112196
+(The official announcement can be found at:
+https://community.nlnetlabs.nl/t/unbound-1-26-3-released/3531)
 
-New versions of Stork are available:
+Several vulnerabilities were found in Unbound.
 
-- https://downloads.isc.org/isc/stork/2.6.1/
-- https://downloads.isc.org/isc/stork/2.4.3/
+We are releasing 1.26.3 as a security release today (December 9) 
+including the relevant fixes.
 
-For more information and other release formats, consult the ISC software 
-download page: https://www.isc.org/download/
-
-With the public announcement of these vulnerabilities, the embargo 
-period is ended and any updated software packages that have been 
-prepared may be released.
+The overview of the vulnerabilities with a brief description is:
 
 
+CVE-2026-133557 - severity: CRITICAL
+Possible arbitrary code execution via the DNS-over-QUIC acknowledgment 
+callback
 
-Download attachment "OpenPGP_0x723F5C841AB5D547.asc" of type "application/pgp-keys" (3225 bytes)
+CVE-2026-133569 - severity: CRITICAL
+Possible arbitrary code execution when jostling a DNS-over-QUIC stream
 
-Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (871 bytes)
+CVE-2026-129515 - severity: HIGH
+Crash on empty CNAME RRset on ANY and RRSIG queries
+
+CVE-2026-131913 - severity: HIGH
+CONNECTION_CLOSE with empty reason crashes the DNS-over-QUIC logging 
+path at verbosity 3 and above
+
+CVE-2026-129554 - severity: MEDIUM
+Possible heap use-after-free when a client query over a stream transport 
+is jostled out
+
+CVE-2026-133572 - severity: MEDIUM
+Leak of uninitialized heap memory on the cleartext error path of 
+DNSCrypt processing
+
+CVE-2026-134904 - severity: MEDIUM
+Possible crash when combining fast_reload, respip and tags
+
+CVE-2026-134909 - severity: MEDIUM
+Race condition on TCP outbound traffic could lead to denial of service
+
+CVE-2026-134918 - severity: MEDIUM
+Possible crash when combining fast_reload and logically malformed 
+configuration
+
+CVE-2026-137154 - severity: MEDIUM
+Possible denial of service with tcp-connection-limit
+
+CVE-2026-134912 - severity: LOW
+Case-sensitive comparison for DNS64 PTR query can partially deny synthesis
+
+
+More information about the vulnerabilities can be found at:
+https://nlnetlabs.nl/projects/unbound/security-advisories/
+
+
+Best regards,
+-- Yorgos, on behalf of the Unbound team.
+
+
+** This email is signed. Keys of the NLnet Labs people are published on
+https://www.nlnetlabs.nl/people/ **
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (834 bytes)
