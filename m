@@ -1,131 +1,113 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/7
-Message-ID: <lhuy09ya7j5.fsf@oldenburg.str.redhat.com>
-Date: Wed, 09 Dec 2026 14:49:18 +0100
-From: Florian Weimer <fweimer@...hat.com>
-To: "Casper H.S. Dik - Senior Principal Software Engineer" <casper.dik@...cle.com>
-Cc: oss-security@...ts.openwall.com
-Subject: Re: Sun RPC cross-request information disclosure due to stale buffer read
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/17
+Message-ID: <82e97444-d047-455d-83fd-fbdc8aad7a0c@cpansec.org>
+Date: Wed, 9 Dec 2026 18:00:37 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: oss-security@...ts.openwall.com
+Subject: Mojo-OAuth2 versions before 0.002 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-* Casper H. S. Dik:
+CVE-2026-145688
+   Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
+   access token to HTTP proxies in the CONNECT request of the user agent
+   from ua
 
-> Hi Florian,
->
-> Thanks for the report.
->
-> Looking through the old source code archive, so like that most have
-> existed in SunOS 3.0, around 1984.
->
-> There are several copied in Solaris itself today and I have located
-> three different version; the original version work on sockets and
-> later STREAM based networking.
->
->
-> Unfortunately, the proposed fix is not correct.
+CVE-2026-145689
+   Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
+   the JSON Web Key Set after one failed fetch, so signing keys the
+   provider removed stay trusted
 
-Yes, that was my impression as well.  Thank you for looking into this
-and providing explanations.
 
-> diff --git a/sunrpc/svc_udp.c b/sunrpc/svc_udp.c
-> --- a/sunrpc/svc_udp.c
-> +++ b/sunrpc/svc_udp.c
-> @@ -297,9 +297,15 @@ svcudp_recv (SVCXPRT *xprt, struct rpc_msg *msg)
->    if (rlen < 16)                /* < 4 32-bit ints? */
->      return FALSE;
->    xdrs->x_op = XDR_DECODE;
-> -  XDR_SETPOS (xdrs, 0);
-> +  if (!XDR_SETPOS (xdrs, 0))
-> +    return FALSE;
-> +  /* Bound decode to bytes received in this datagram.  */
-> +  xdrs->x_private = xdrs->x_base;
-> +  xdrs->x_handy = (u_int) rlen;
->    if (!xdr_callmsg (xdrs, msg))
->      return FALSE;
->
-> The xdrs structure has three important fields when it comes to
-> consuming data and one implicit field:
->
->  * x_base: the address of the buffer
->  * x_private: the address of where we are currently are in the buffer
->  * x_handy: how much we have consumed.
->  * the size of the buffer; it only be derived: x_bufsize = x_handy +
->    (x_private - x_base)
+========================================================================
+CVE-2026-145688                                      CPAN Security Group
+========================================================================
 
-The service structure already keeps track of the appropriate buffer
-length for the recvmsg call.  It's not necessary to stick this into the
-XDR structure (which cannot be changed).
+         CVE ID:  CVE-2026-145688
 
-I expect a real fix to look like this:
+   Distribution:  Mojo-OAuth2
+       Versions:  before 0.002
+       MetaCPAN:  https://metacpan.org/dist/Mojo-OAuth2
+       VCS Repo:  https://github.com/Leont/mojo-oauth2
 
-diff --git a/sunrpc/svc_udp.c b/sunrpc/svc_udp.c
-index 44fbada691..681f98e150 100644
---- a/sunrpc/svc_udp.c
-+++ b/sunrpc/svc_udp.c
-@@ -166,7 +166,8 @@ svcudp_bufcreate (int sock, u_int sendsz, u_int recvsz)
-     }
-   su->su_iosz = ((MAX (sendsz, recvsz) + 3) / 4) * 4;
-   rpc_buffer (xprt) = buf;
--  xdrmem_create (&(su->su_xdrs), rpc_buffer (xprt), su->su_iosz, XDR_DECODE);
-+  /* This will be reinitialized on receive.  */
-+  xdrmem_create (&(su->su_xdrs), rpc_buffer (xprt), 0, XDR_DECODE);
-   su->su_cache = NULL;
-   xprt->xp_p2 = (caddr_t) su;
-   xprt->xp_verf.oa_base = su->su_verfbody;
-@@ -297,8 +298,7 @@ again:
-     }
-   if (rlen < 16)		/* < 4 32-bit ints? */
-     return FALSE;
--  xdrs->x_op = XDR_DECODE;
--  XDR_SETPOS (xdrs, 0);
-+  xdrmem_create (xdrs, rpc_buffer (xprt), rlen, XDR_DECODE);
-   if (!xdr_callmsg (xdrs, msg))
-     return FALSE;
-   su->su_xid = msg->rm_xid;
-@@ -335,8 +335,7 @@ svcudp_reply (SVCXPRT *xprt, struct rpc_msg *msg)
-   struct msghdr *mesgp;
- #endif
- 
--  xdrs->x_op = XDR_ENCODE;
--  XDR_SETPOS (xdrs, 0);
-+  xdrmem_create (xdrs, rpc_buffer (xprt), su->su_iosz, XDR_ENCODE);
-   msg->rm_xid = su->su_xid;
-   if (xdr_replymsg (xdrs, msg))
-     {
-@@ -377,10 +376,8 @@ svcudp_getargs (SVCXPRT *xprt, xdrproc_t xdr_args, caddr_t args_ptr)
- static bool_t
- svcudp_freeargs (SVCXPRT *xprt, xdrproc_t xdr_args, caddr_t args_ptr)
- {
--  XDR *xdrs = &(su_data (xprt)->su_xdrs);
--
--  xdrs->x_op = XDR_FREE;
--  return (*xdr_args) (xdrs, args_ptr);
-+  xdr_free (xdr_args, args_ptr);
-+  return true;
- }
- 
- static void
 
-Basically, use the proper APIs instead of poking at XDR struct
-internals.
+Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
+access token to HTTP proxies in the CONNECT request of the user agent
+from ua
 
-To illustrate that the change is safe for svcudp_freeargs, I replaced
-the quasi-inline expansion with a call to the public xdr_free function.
-Its implementation looks like this:
+Description
+-----------
+Mojo::OAuth2::Tokens versions before 0.002 for Perl send the bearer
+access token to HTTP proxies in the CONNECT request of the user agent
+from ua.
 
-void
-xdr_free (xdrproc_t proc, char *objp)
-{
-  XDR x;
+Mojo::OAuth2::Tokens represents an OAuth2 token response.
 
-  x.x_op = XDR_FREE;
-  (*proc) (&x, objp);
-}
+The user agent returned by ua adds the Authorization header to every
+request whose origin matches a configured origin. Mojo::UserAgent
+builds the CONNECT request for an https:// request through an HTTP
+proxy from the target URL, so that request matches too, and the token
+reaches the proxy before TLS is set up.
 
-In other worse, it's undefined if proc reads any XDR field except x_op.
-This means that the change that xdrmem_create makes in svcudp_reply
-should not influence callback behavior.
+A proxy operator, or anyone who can read the connection to the proxy,
+gets the access token and can call the API as the user until it
+expires.
 
-Thanks,
-Florian
+Problem types
+-------------
+- CWE-201 Insertion of Sensitive Information Into Sent Data
+
+Solutions
+---------
+Upgrade to Mojo-OAuth2 0.002 or later.
+
+References
+----------
+https://metacpan.org/release/LEONT/Mojo-OAuth2-0.002/changes
+
+
+========================================================================
+CVE-2026-145689                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-145689
+
+   Distribution:  Mojo-OAuth2
+       Versions:  before 0.002
+       MetaCPAN:  https://metacpan.org/dist/Mojo-OAuth2
+       VCS Repo:  https://github.com/Leont/mojo-oauth2
+
+
+Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
+the JSON Web Key Set after one failed fetch, so signing keys the
+provider removed stay trusted
+
+Description
+-----------
+Mojo::OAuth2::Metadata versions before 0.002 for Perl stop refreshing
+the JSON Web Key Set after one failed fetch, so signing keys the
+provider removed stay trusted.
+
+Mojo::OAuth2::Metadata holds the metadata of an OAuth2 service,
+including the keys that validate its tokens.
+
+The refresh timer re-arms itself in a catch handler declared with an
+empty signature. Mojo::Promise passes the rejection reason to that
+handler, so it dies before re-arming, and a single connection error,
+timeout or TLS failure ends refresh for the life of the process.
+validate_token keeps using the last key set fetched.
+
+An attacker holding a signing key the provider removed, for example
+after a compromise, can keep forging tokens that validate.
+
+Problem types
+-------------
+- CWE-324 Use of a Key Past its Expiration Date
+
+Solutions
+---------
+Upgrade to Mojo-OAuth2 0.002 or later.
+
+References
+----------
+https://metacpan.org/release/LEONT/Mojo-OAuth2-0.002/changes
 
