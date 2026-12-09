@@ -1,100 +1,50 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/26
-Message-Id: <E1xbNYv-00000005ktm-0aD7@xenbits.xenproject.org>
-Date: Wed, 09 Dec 2026 19:42:49 +0000
-From: Xen.org security team <security@....org>
-To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
-CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 548 v1 (CVE-2026-142565) - x86: shared info page reference underflow on soft reset
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/12
+Message-ID: <axmJKWievMkWCPks@v4bel>
+Date: Thu, 10 Dec 2026 02:00:25 +0900
+From: Hyunwoo Kim <imv4bel@...il.com>
+To: oss-security@...ts.openwall.com
+Cc: imv4bel@...il.com
+Subject: Use-After-Rebirth: A Past-Life LPE Bug Class in TCP/IP
 Content-Type: text/plain; charset=utf-8
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
+Hi,
 
-           Xen Security Advisory CVE-2026-142565 / XSA-548
+The embargo agreed with the linux-distros@...openwall.org
+maintainers has expired, so I am posting this report.
 
-      x86: shared info page reference underflow on soft reset
+Use-After-Rebirth is a class of vulnerabilities in the Linux
+kernel's TCP/IP stack that arise when a socket is reused after a
+change in role or address family. This report covers
+CVE-2026-143204 and CVE-2026-143466.
 
-ISSUE DESCRIPTION
-=================
+These vulnerabilities can be triggered without a user namespace
+and can be exploited for local privilege escalation on Linux
+servers and container escape. CVE-2026-143204 also enabled root
+access from the untrusted_app domain on a Samsung Galaxy S26 Ultra
+running One UI 9.5 beta.
 
-The shared info page of a domain belongs to Xen, and is only freed on
-domain destruction.  An HVM or PVH guest can map the page into its physical
-address space and then release it again using XENMEM_decrease_reservation.
-This drops the only reference held on the page, while Xen keeps using it.
+CVE-2026-143204 concerns TCP socket reuse between listener and
+connected roles. The listen() + shutdown() + connect() and
+connect() + connect(AF_UNSPEC) + listen() transitions can lead to
+multiple memory safety bugs. The public Ubuntu PoC exploits one
+such bug, a use-after-free in the out of order queue. Upstream
+commit 8cc3aef0cb19 records the socket state when it is unhashed
+and blocks these transitions.
 
-When a soft reset is then performed on the domain, Xen attempts to take
-a temporary reference on the shared info page.  It fails to notice that
-no reference could be obtained, and drops one regardless.  The reference
-count underflows, corrupting the state recorded for the page, and Xen
-hits a BUG() check when the page is freed as part of destroying the
-domain.
+CVE-2026-143466 involves IPV6_ADDRFORM converting an IPv6 socket
+to IPv4. If the socket is later reused as a listener, a child
+inherits a pointer to the parent's old IPv6 state. The child
+accesses that state after the parent is freed, causing a
+use-after-free. Upstream commit 31c5ea8a3296 removes the
+IPV6_ADDRFORM conversion.
 
-IMPACT
-======
+Both fixes change UAPI behavior. Applications that rely on these
+transitions or on IPV6_ADDRFORM conversion must be rewritten.
 
-A malicious or buggy HVM or PVH guest kernel can crash the host, leading
-to a Denial of Service (DoS) affecting the entire system.
+For detailed technical information and subsequent updates, please see:
+https://github.com/V4bel/UAR
 
-VULNERABLE SYSTEMS
-==================
 
-Xen versions 4.7 and onwards are vulnerable.  Xen versions 4.6 and
-older are not vulnerable.
-
-Only x86 systems are vulnerable.  Arm systems are not vulnerable.
-
-Only HVM and PVH guests can leverage the vulnerability, and only when
-the toolstack performs a soft reset at the request of the guest.  The
-xl toolstack does so by default, for HVM guests only.
-
-MITIGATION
-==========
-
-Not performing soft resets avoids the issue.
-
-With xl, soft resets can be avoided by changing the
-on_soft_reset= action to anything other than "soft-reset" in the
-guest configuration file, for example on_soft_reset="restart".
-Guests which rely on soft reset, for example to kexec, will then be
-restarted instead.
-
-CREDITS
-=======
-
-This issue was discovered by an automated scan run by AMD.  It was
-subsequently reported by Anthropic's OSS-Scanner service.
-
-RESOLUTION
-==========
-
-Applying the attached patch resolves this issue.
-
-Note that patches for released versions are generally prepared to
-apply to the stable branches, and may not apply cleanly to the most
-recent release tarball.  Downstreams are encouraged to update to the
-tip of the stable branch before applying these patches.
-
-xsa548.patch           xen-unstable - Xen 4.17.x
-
-$ sha256sum xsa548*
-fbbd9810fd197b0f292e48cd692348e8c7fd3403e2e36b72bdd1e9d5a1eb7ff5  xsa548.patch
-$
-
-NOTE REGARDING LACK OF EMBARGO
-==============================
-
-The issue was (also) reported in public.
------BEGIN PGP SIGNATURE-----
-
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsZrygMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZjvcH/34m/IQlztn7g/yHBowH3NHveeyuoishUfq8yLHI
-qDK+LDqDoKO9V6mpmt83ku1udr5Y4H/+y6peADNP/+v2wlofV4OCsTfGX+snB/3m
-QQpgT4PhXTqK8IySKybRcXWG9VFO5RhdFY5nXM6es5nNM+IdXxqMOGdzNRXvk51/
-HNWJbtSnEJVedv90c/CLSzYLzvZ1W2w1ufcB8Ps10IcQUi499WEUoUfV8SGzVz1r
-mr6d3pdWofrTvJ8klvcKjtNEasFucTu1vj7YkZ680XRKtNImKkgQyBHD6WmfdDyt
-jI/2sWEKtcaAN4XT+QJTo1So4P7iz2OBfrskgXUv+lmWSQw=
-=OIeY
------END PGP SIGNATURE-----
-
-Download attachment "xsa548.patch" of type "application/octet-stream" (2356 bytes)
+Best regards,
+Hyunwoo Kim
