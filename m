@@ -1,18 +1,30 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/5
-Message-Id: <B4404B0D-DB90-4A42-986F-F1825526F108@gmail.com>
-Date: Wed, 9 Dec 2026 11:06:16 +0100
-From: Antoine du Hamel <duhamelantoine1995@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/28
+Message-ID: <e2a2c44b-8a7b-7f64-e8c6-8a1f225f01c4@apache.org>
+Date: Wed, 09 Dec 2026 19:45:28 +0000
+From: Shahar Epstein <shahar@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: Re: Node.js security updates for all active release lines, December 2026
+Subject: CVE-2026-141403: Apache Airflow FAB provider: FAB auth manager: get_authorized_assets returns all assets to users without Assets read 
 Content-Type: text/plain; charset=utf-8
 
-December 2026 security releases are out! Check the blog post at https://nodejs.org/en/blog/vulnerability/december-2026-security-releases
+Severity: low 
 
+Affected versions:
 
-> On 2 Dec 2026, at 11:42, Antoine du Hamel <duhamelantoine1995@...il.com> wrote:
-> 
-> The Node.js project will release new versions of all supported release lines on or shortly after December 9th, 2026
-> 
-> For more information, see: https://nodejs.org/en/blog/vulnerability/december-2026-security-releases
+- Apache Airflow FAB provider 3.9.0 before 3.12.0
+
+Description:
+
+In the Apache Airflow FAB provider (apache-airflow-providers-fab), the FAB auth manager returned every asset as readable to any authenticated user, including users whose role does not grant read access to Assets. A user whose role allows reading Dags but not Assets could therefore see the names and URIs of the assets those Dags are scheduled on, through the Dag details API and the Dag dependencies view, even though the assets endpoints correctly refused them. Only deployments that use the FAB auth manager with custom roles granting Dag read without Assets read are affected. Users are recommended to upgrade to apache-airflow-providers-fab 3.12.0 or later.
+
+Credit:
+
+Benny Hsiao (ChickenBenny) (finder)
+Kevin Yang (remediation developer)
+
+References:
+
+https://github.com/apache/airflow/pull/77922
+https://airflow.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-141403
 
