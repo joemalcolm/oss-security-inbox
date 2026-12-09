@@ -1,114 +1,62 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/18
-Message-ID: <53f5eb54-74ba-43a3-a74d-510e2dfb4446@cpansec.org>
-Date: Wed, 9 Dec 2026 18:05:51 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/13
+Message-ID: <51e3b8d4-fac4-41e3-bee9-e5bb9fb43a47@cpansec.org>
+Date: Wed, 9 Dec 2026 17:46:39 +0000
 From: Robert Rothenberg <rrwo@...nsec.org>
-To: oss-security@...ts.openwall.com
-Subject: HTTP-Message-Signature for Perl (2 CVEs)
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-123098: Time::Zone versions from 2.34_02 before 2.36 for Perl pass any zone name containing a slash to the C library as TZ, so a zone naming a FIFO or device blocks the process in tz_offset
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-147787
-   HTTP::Message::Signature versions from 0.1.1 before 0.2.0 for Perl
-   decompress a downloaded signatures directory without a size limit
-   when verify_public_keys is enabled
-
-CVE-2026-147788
-   HTTP::Message::Signature versions before 0.2.1 for Perl include
-   unescaped key ids from the Signature-Input header in error messages
-
-
 ========================================================================
-CVE-2026-147787                                      CPAN Security Group
+CVE-2026-123098                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-147787
+         CVE ID:  CVE-2026-123098
 
-   Distribution:  HTTP-Message-Signature
-       Versions:  from 0.1.1 before 0.2.0
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
-       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
+   Distribution:  TimeDate
+       Versions:  from 2.34_02 before 2.36
+       MetaCPAN:  https://metacpan.org/dist/TimeDate
+       VCS Repo:  https://github.com/cpan-authors/TimeDate
 
 
-HTTP::Message::Signature versions from 0.1.1 before 0.2.0 for Perl
-decompress a downloaded signatures directory without a size limit when
-verify_public_keys is enabled
+Time::Zone versions from 2.34_02 before 2.36 for Perl pass any zone
+name containing a slash to the C library as TZ, so a zone naming a FIFO
+or device blocks the process in tz_offset
 
 Description
 -----------
-HTTP::Message::Signature versions from 0.1.1 before 0.2.0 for Perl
-decompress a downloaded signatures directory without a size limit when
-verify_public_keys is enabled.
+Time::Zone versions from 2.34_02 before 2.36 for Perl pass any zone
+name containing a slash to the C library as TZ, so a zone naming a FIFO
+or device blocks the process in tz_offset.
 
-HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
+Time::Zone provides miscellaneous time zone manipulation routines.
 
-The directory is fetched from the host named in the request's
-Signature-Agent header. With the non-default verify_public_keys option,
-the response body is decoded according to its Content-Encoding and
-passed to the directory's signature check before the
-max_public_keys_json_size limit is applied.
-
-This is an incomplete fix for CVE-2026-138259, which added the limit in
-version 0.1.1.
-
-A remote client can name a server that returns a small compressed
-response which expands to exhaust the verifier's memory.
+tz_offset and tz2zone take such a name as an IANA time zone name, set
+the TZ environment variable to it and call tzset. The C library opens a
+TZ value that starts with "/" as a zone file, so a FIFO or blocking
+device hangs the process inside tzset. The zone argument of Date::Parse
+str2time and strptime reaches tz_offset too.
 
 Problem types
 -------------
-- CWE-409 Improper Handling of Highly Compressed Data (Data
-   Amplification)
+- CWE-73 External Control of File Name or Path
 
-Solutions
----------
-Upgrade to HTTP-Message-Signature v0.2.0 or later.
-
-References
-----------
-https://github.com/robrwo/perl-HTTP-Message-Signature/commit/1b7c6f7ec7b30b1dcc680c89fb7dfa85a3d04e83.patch
-https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.0/changes
-https://www.cve.org/CVERecord?id=CVE-2026-138259
-
-
-========================================================================
-CVE-2026-147788                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-147788
-
-   Distribution:  HTTP-Message-Signature
-       Versions:  before 0.2.1
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
-       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
-
-
-HTTP::Message::Signature versions before 0.2.1 for Perl include
-unescaped key ids from the Signature-Input header in error messages
-
-Description
+Workarounds
 -----------
-HTTP::Message::Signature versions before 0.2.1 for Perl include
-unescaped key ids from the Signature-Input header in error messages.
-
-HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
-
-When a signature's keyid is not found in the public keys, or does not
-match the signature algorithm, the error message includes the keyid as
-sent by the client. The error for a query-param component with multiple
-values includes the parameter name in the same way.
-
-A remote client can insert misleading text into logs that record these
-errors.
-
-Problem types
--------------
-- CWE-117 Improper Output Neutralization for Logs
+For deployments that cannot upgrade to 2.36, reject zone names that
+contain "/" unless they match
+^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z][A-Za-z0-9_+-]*)+$ before passing
+them to tz_offset, tz2zone, str2time or strptime.
 
 Solutions
 ---------
-Upgrade to HTTP-Message-Signature v0.2.1 or later.
+Upgrade to TimeDate 2.36 or later.
 
 References
 ----------
-https://github.com/robrwo/perl-HTTP-Message-Signature/commit/c89b5251ae2675afbb895549e3176529ff8e3e02.patch
-https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.1/changes
+https://metacpan.org/release/ATOOMIC/TimeDate-2.35/source/lib/Time/Zone.pm
+https://github.com/cpan-authors/TimeDate/commit/82a93a7f36e63afb34417b9a2ca24bd18f734795.patch
+https://github.com/cpan-authors/TimeDate/commit/9da4290167f334d391ac6b01ed7d0a58505e793f.patch
+https://metacpan.org/release/ATOOMIC/TimeDate-2.36/changes
+https://github.com/cpan-authors/TimeDate/security/advisories/GHSA-978p-9q5g-2633
 
