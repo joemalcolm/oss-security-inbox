@@ -1,48 +1,100 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/1
-Message-ID: <FREAwsYS6vkoTWNH4ZyAP3ByqogTcJtDPpLg483R0EJepvyHsGjT-xXKgY2uYFjdPkxMD0fioCno0fiXLzkqTVh1cnlSDPqUkaldOThww1g=@secints.com>
-Date: Wed, 09 Dec 2026 22:35:58 +0000
-From: SECINTS <office@...ints.com>
-To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
-Subject: Re: @shelf/aws-lambda-libreoffice (npm) <= 8.0.5: OS command injection
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/26
+Message-Id: <E1xbNYv-00000005ktm-0aD7@xenbits.xenproject.org>
+Date: Wed, 09 Dec 2026 19:42:49 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 548 v1 (CVE-2026-142565) - x86: shared info page reference underflow on soft reset
 Content-Type: text/plain; charset=utf-8
 
-Correction: MITRE has declined a CVE for this. The function is not documented as accepting
-untrusted input, and the use of a shell was already discussed with the author in
-https://github.com/shelfio/aws-lambda-libreoffice/issues/114 (sanitising is the caller'sresponsibility). We have reclassified the advisory as a usage note. Apologies for the noise.
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-SECINTS
+           Xen Security Advisory CVE-2026-142565 / XSA-548
 
-Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
+      x86: shared info page reference underflow on soft reset
 
-SECINTS <office@...ints.com> schrieb am Dienstag, 8. Dezember 2026 um 1:31 vorm.:
+ISSUE DESCRIPTION
+=================
 
-> Subject:
->
-> Hello,
->
-> SECINTS has published an advisory for an OS command injection vulnerability (CWE-78) in the npm
-> package @shelf/aws-lambda-libreoffice, all versions up to and including 8.0.5. The exported
-> convertTo(filename, format) passes both arguments into a shell command string executed via
-> child_process.exec without escaping, so an application that lets untrusted input reach either
-> argument allows arbitrary command execution. No fixed version exists.
->
-> The vendor was notified on 2026-11-08 with a disclosure date of 2026-12-08 and did not respond.
-> A CVE ID has been requested from MITRE.
->
-> Advisory:
-> https://github.com/SECINTS/security-research/blob/main/advisories/SECINTS-2026-001-shelf-aws-lambda-libreoffice.md
->
-> Regards,SECINTS
->
-> SECINTS e.U.
->
-> Salzgries 19/6
->
-> 1010 Vienna, Austria
->
-> office@...ints.com
->
-> +43 690 10 44 0002
->
-> Gesendet mit [Proton Mail](https://proton.me/mail/home): Ein sicherer E-Mail-Dienst.
+The shared info page of a domain belongs to Xen, and is only freed on
+domain destruction.  An HVM or PVH guest can map the page into its physical
+address space and then release it again using XENMEM_decrease_reservation.
+This drops the only reference held on the page, while Xen keeps using it.
+
+When a soft reset is then performed on the domain, Xen attempts to take
+a temporary reference on the shared info page.  It fails to notice that
+no reference could be obtained, and drops one regardless.  The reference
+count underflows, corrupting the state recorded for the page, and Xen
+hits a BUG() check when the page is freed as part of destroying the
+domain.
+
+IMPACT
+======
+
+A malicious or buggy HVM or PVH guest kernel can crash the host, leading
+to a Denial of Service (DoS) affecting the entire system.
+
+VULNERABLE SYSTEMS
+==================
+
+Xen versions 4.7 and onwards are vulnerable.  Xen versions 4.6 and
+older are not vulnerable.
+
+Only x86 systems are vulnerable.  Arm systems are not vulnerable.
+
+Only HVM and PVH guests can leverage the vulnerability, and only when
+the toolstack performs a soft reset at the request of the guest.  The
+xl toolstack does so by default, for HVM guests only.
+
+MITIGATION
+==========
+
+Not performing soft resets avoids the issue.
+
+With xl, soft resets can be avoided by changing the
+on_soft_reset= action to anything other than "soft-reset" in the
+guest configuration file, for example on_soft_reset="restart".
+Guests which rely on soft reset, for example to kexec, will then be
+restarted instead.
+
+CREDITS
+=======
+
+This issue was discovered by an automated scan run by AMD.  It was
+subsequently reported by Anthropic's OSS-Scanner service.
+
+RESOLUTION
+==========
+
+Applying the attached patch resolves this issue.
+
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
+
+xsa548.patch           xen-unstable - Xen 4.17.x
+
+$ sha256sum xsa548*
+fbbd9810fd197b0f292e48cd692348e8c7fd3403e2e36b72bdd1e9d5a1eb7ff5  xsa548.patch
+$
+
+NOTE REGARDING LACK OF EMBARGO
+==============================
+
+The issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsZrygMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZjvcH/34m/IQlztn7g/yHBowH3NHveeyuoishUfq8yLHI
+qDK+LDqDoKO9V6mpmt83ku1udr5Y4H/+y6peADNP/+v2wlofV4OCsTfGX+snB/3m
+QQpgT4PhXTqK8IySKybRcXWG9VFO5RhdFY5nXM6es5nNM+IdXxqMOGdzNRXvk51/
+HNWJbtSnEJVedv90c/CLSzYLzvZ1W2w1ufcB8Ps10IcQUi499WEUoUfV8SGzVz1r
+mr6d3pdWofrTvJ8klvcKjtNEasFucTu1vj7YkZ680XRKtNImKkgQyBHD6WmfdDyt
+jI/2sWEKtcaAN4XT+QJTo1So4P7iz2OBfrskgXUv+lmWSQw=
+=OIeY
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa548.patch" of type "application/octet-stream" (2356 bytes)
