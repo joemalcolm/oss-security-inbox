@@ -1,60 +1,33 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/9
-Message-ID: <179682962198.2502003.3030485816012173546@notcve.org>
-Date: Wed, 09 Dec 2026 16:20:21 +0100
-From: advisories@...cve.org
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/11
+Message-ID: <aea34694-9b62-47ae-9591-611be4cbe494@isc.org>
+Date: Wed, 9 Dec 2026 17:14:11 +0100
+From: Piotrek Zadroga <piotrek@....org>
 To: oss-security@...ts.openwall.com
-Subject: [NotCVE-2026-0021] Freshermeat Release Tracking Worker SSRF Allows Authenticated Users to Reach Internal Hosts and Capture GitHub Credentials
+Cc: security-officer@....org
+Subject: ISC has disclosed one vulnerability in Stork (CVE-2026-112196)
 Content-Type: text/plain; charset=utf-8
 
-----------------------------------------------------------------------------
-NotCVE Advisory — NotCVE-2026-0021
-----------------------------------------------------------------------------
+On 9 December 2026, Internet Systems Consortium disclosed one 
+vulnerability affecting our Stork software:
 
-[-] Summary:
-Server-side request forgery in the release-tracking worker of Freshermeat,
-an open-source software directory and release tracker by Cédric Bonhomme,
-allows an authenticated user to make the server send HTTP GET requests to
-destinations they choose. When GitHub credentials are configured, they are
-sent to that destination. CVSS:3.1 5.0 (AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N).
+- CVE-2026-112196:      Stork unauthenticated SSE event stream 
+disclosure https://kb.isc.org/docs/cve-2026-112196
 
-[-] Affected:
-Freshermeat 0.6 through 0.8.1 (latest release) and the master branch.
-Release tracking must be running (flask fetch_releases). No fixed version
-is verified.
+New versions of Stork are available:
 
-[-] Technical Description:
-Each project has a free-text automatic_release_tracking value. The
-fetch_releases command takes everything after the first colon of that
-value and passes it to requests.get() in fetch_release.py. Scheme, host
-and address are never checked. Any active account can store the value,
-through the project edit form or through POST /api/v2/projects/, which
-builds the project from the raw JSON body.
+- https://downloads.isc.org/isc/stork/2.6.1/
+- https://downloads.isc.org/isc/stork/2.4.3/
 
-The worker therefore requests any address from the server's network
-position, including loopback and internal services. On the github: path
-it also attaches the instance's GitHub client credentials or token, which
-reach the host named in the stored value. Response bodies are not returned
-to the attacker; only release-shaped JSON is parsed and stored.
+For more information and other release formats, consult the ISC software 
+download page: https://www.isc.org/download/
 
-Weaknesses:
-CWE-918: Server-Side Request Forgery (SSRF)
-CWE-915: Improperly Controlled Modification of Dynamically-Determined
-Object Attributes
+With the public announcement of these vulnerabilities, the embargo 
+period is ended and any updated software packages that have been 
+prepared may be released.
 
-[-] Credit:
-Discovered by jose matheus catoia vieira (https://github.com/voidheart33).
 
-[-] Full Details and Updates:
-https://notcve.org/notcve/NotCVE-2026-0021
 
-[-] Main References:
-https://github.com/cedricbonhomme/freshermeat
-https://github.com/cedricbonhomme/freshermeat/blob/v0.8.1/freshermeat/workers/fetch_release.py
-https://github.com/cedricbonhomme/freshermeat/blob/v0.8.1/freshermeat/web/views/api/v2/project.py
+Download attachment "OpenPGP_0x723F5C841AB5D547.asc" of type "application/pgp-keys" (3225 bytes)
 
-[-] About NotCVE:
-NotCVE (https://notcve.org) assigns public, timestamped NotCVE IDs to
-vulnerabilities not acknowledged by vendors. Vendor will not assign a CVE?
-Request a NotCVE: https://notcve.org/form/ · Contributors:
-https://notcve.org/hall/
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (871 bytes)
