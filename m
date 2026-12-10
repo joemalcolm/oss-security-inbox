@@ -1,117 +1,100 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/5
-Message-ID: <CADk+mPAokbys9AzTVcZeryiyfwWoRapLSBbY=GwpX-M4N5g8fg@mail.gmail.com>
-Date: Thu, 10 Dec 2026 07:04:04 -0800
-From: rgerhards@...scon.com
-To: oss-security@...ts.openwall.com
-Subject: rsyslog: imfile: local users can crash rsyslogd through followed symlinks in watched directories (GHSA-cc95-63cx-9c9v)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/9
+Message-Id: <E1xbhB4-0000000HPQp-2ndk@xenbits.xenproject.org>
+Date: Thu, 10 Dec 2026 16:39:30 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 545 v2 (CVE-2026-145924) - Linux: pciback allows reads of unassigned PCI config space
 Content-Type: text/plain; charset=utf-8
 
-Hello,
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-rsyslog has published the following security advisory(ies).
+           Xen Security Advisory CVE-2026-145924 / XSA-545
+                              version 2
 
-Fix: https://github.com/rsyslog/rsyslog/commit/eedcb56275cdf22b3c859834218f1177200fd520
+      Linux: pciback allows reads of unassigned PCI config space
 
-GHSA-cc95-63cx-9c9v: imfile: local users can crash rsyslogd through
-followed symlinks in watched directories
-Advisory: https://github.com/rsyslog/rsyslog/security/advisories/GHSA-cc95-63cx-9c9v
+UPDATES IN VERSION 2
+====================
 
-### Summary
+CVE assigned.
 
-When an imfile wildcard input follows symbolic links, rsyslogd can
-crash (segmentation fault) on a rename in a directory that imfile
-watches because of such a link. A local user who may create entries in
-a watched log directory, or rename files in the directory a followed
-link points into, can trigger the crash at will and repeat it after
-every restart. All inputs and outputs of the daemon stop.
+ISSUE DESCRIPTION
+=================
 
-### Impact
+The Linux xen-pciback driver is used to do PCI passthrough to PV guests.
+All accesses to a PCI-device's config space of the guest are routed
+through xen-pciback, which should prohibit any accesses outside the
+config space of the assigned PCI-devices.
 
-Local denial of service of the whole rsyslogd process. The attacker
-needs a local account with write access to one of the directories
-described under "Who is affected"; no network position helps. While
-rsyslogd is down, nothing is logged, so the crash can be used to
-suppress logging. Severity: Low.
+The access parameters (size and offset into the config space) are
+only partially validated and they are given as signed integers.
+Especially the offset is tested only to have a valid alignment and the
+PCI subsystem only allows offsets below the size of the config space.
 
-### Worst case
+For PCI domain 0 the offset is clamped via a bitwise AND to be in the
+range 0..4095, but for other PCI domains a negative offset can result
+in accesses to the config space of other PCI devices. As write accesses
+are matched against known config offsets, only read accesses can result
+in data leakage or device side effects.
 
-- **Maximum impact:** rsyslogd terminates; with automatic restart
-(e.g. systemd `Restart=on-failure`) the attacker can crash it again
-after each restart, so logging stays interrupted as long as they keep
-doing it.
-- **Checked and ruled out:** The fault is a read through a NULL
-pointer at a small fixed offset; no memory is written
-(AddressSanitizer build, both triggers). We see no path to code
-execution or to disclosure of memory.
-- **Not checked:** Platforms other than Linux (imfile's inotify mode
-is Linux-only; polling mode was only partly checked, see below).
+IMPACT
+======
 
-### Who is affected
+An unprivileged guest which has an assigned PCI-device outside of PCI
+domain 0 is able to read data from other device's PCI space, no matter
+whether those are assigned to any guest or to dom0 only.
 
-- **Default configuration:** not affected. imfile is not loaded in the
-default configuration of rsyslog or of the major distributions.
-- **Required for exposure:** imfile in inotify mode (the default
-`mode` on Linux) with a wildcard `File=` pattern whose directory
-contains symlinks, and one of:
-  1. a less trusted user can create entries (for example a symlink) in
-the watched directory, or
-  2. a followed symlink points into a directory where a less trusted
-user can rename files, and another imfile input names a file in the
-parent directory of the wildcard's directory, declared after the
-wildcard input.
-  Without a less trusted user, case 2 still crashes rsyslogd on
-ordinary log rotation (bug report rsyslog#8174, e.g. Kubernetes
-`/var/log/containers/*.log`).
-- **Settings that do NOT protect:** SELinux or AppArmor confinement of
-rsyslogd does not help: the crash is caused by file system events that
-rsyslogd is allowed to receive. Running rsyslogd as an unprivileged
-user does not help either.
-- **Not affected:** imfile inputs without wildcards; wildcard
-directories that only root (or the log-writing service itself) can
-write to; systems without imfile.
+Leakage of sensitive data or side effects on other devices can't be
+ruled out.
 
-### Workarounds / mitigations
+VULNERABLE SYSTEMS
+==================
 
-- **Make watched directories and link targets root-writable only.**
-  *Why it works:* both triggers need a less trusted user to create
-entries or rename files there.
-  *Limit:* does not stop the crash on ordinary rotation in case 2 (a
-reliability bug, not an attack).
-  *Checked:* tested by us.
-- **Use `module(load="imfile" mode="polling")`.**
-  *Why it works:* the crash happens in the inotify event handler.
-  *Limit:* polling has higher latency and CPU cost; checked only for case 2.
-  *Checked:* case 2 by the issue reporter; case 1 not tested.
-- **Declare plain file inputs before wildcard inputs in the same
-directory tree.**
-  *Why it works:* avoids case 2 only.
-  *Limit:* case 1 stays open.
-  *Checked:* reported by the issue reporter.
+All systems running PV guests with passed through PCI-devices outside
+of PCI domain 0 are affected.
 
-### Patches
+Systems not using PCI passthrough to PV guests are not affected.
+Systems passing through only PCI devices of PCI domain 0 are not
+affected.
 
-Fixed in rsyslog#8221 (first in daily stable 8.2612.10, built
-2026-12-10). Affected: all releases before 8.2612.10 that have imfile
-symlink support.
+MITIGATION
+==========
 
-### References
+There is no known mitigation.
 
-- https://github.com/rsyslog/rsyslog/issues/8174
-- https://github.com/rsyslog/rsyslog/pull/8221
+CREDITS
+=======
 
-### Credits
+This issue was discovered by Yehyeong Lee of Hyundai Mobis.
 
-- Rainer Gerhards of Adiscon with a Claude agent (imfile audit), 2026-11-16
-- Anthropic (Claude OSS Scan, ANT-2026-R7273BS7), 2026-11-23
-- xiandu568 (public report rsyslog#8174), 2026-12-03 (AI use: not yet stated)
-- Robson Pereira (fix for case 2, rsyslog#8197), 2026-12-07 (AI use:
-not yet stated)
+RESOLUTION
+==========
 
-Affected: rsyslog < 8.2612.10
-Fixed in: daily stable 8.2612.10
-Severity: Medium, CVSS 3.1 4.7 (CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H)
+Applying the attached patch resolves this issue.
 
-Regards,
-the rsyslog security team
-(sent automatically by the rsyslog release system)
+xsa545-linux.patch           Linux
+
+$ sha256sum xsa545*
+9ddcb3c5c3a74fca3a09d71c9261a890f5442884d871ad71f2d7e7f75ef5eac7  xsa545-linux.patch
+$
+
+NOTE REGARDING LACK OF EMBARGO
+==============================
+
+This issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1agMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZ3qwH/1eEczoMrOrz0zqnk3SnEdpI2S+prR+OOPBNTQlh
+mKAF3X5gx5EkjSNm7xdL9ReSe4mE0Srq4yB3BVRbLvGZVoMCYGjrmmdtCQ7gfpRh
+ViizZ45RP2zR1MHP5aBmhSZng9ZXXS4WAeqLXEnOf5bJH+XYEjhx9M53wAYgFwCZ
+35Nw0fd1ELggJmTfuldqzJlnpsYRFmTcojTW+t6TmPbFBiMUxNtXnqC6hLK5vDDT
+2sqo9RN4fA3zxxmaBs3UnZeEAJXlGb+lBxc56UU+aBwZJWifAqhzsxOJ1XBmtY5B
+NEBawKfFy0YCDxDLAzb/SgmWJ4NyLZjaDo41P1FO65N6xh0=
+=N+gd
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa545-linux.patch" of type "application/octet-stream" (2224 bytes)
