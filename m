@@ -1,92 +1,99 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/10
-Message-Id: <E1xbhB8-0000000HPYf-1JCU@xenbits.xenproject.org>
-Date: Thu, 10 Dec 2026 16:39:34 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/8
+Message-Id: <E1xbhAy-0000000HPFK-13KX@xenbits.xenproject.org>
+Date: Thu, 10 Dec 2026 16:39:24 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 546 v2 (CVE-2026-145925) - Linux: possible memory corruption via multicast filter addresses
+Subject: Xen Security Advisory 544 v2 (CVE-2026-145923,CVE-2026-145927) - Linux: frontends and backends can trigger UAF in each other
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-145925 / XSA-546
+   Xen Security Advisory CVE-2026-145923,CVE-2026-145927 / XSA-544
                               version 2
 
-   Linux: possible memory corruption via multicast filter addresses
+      Linux: frontends and backends can trigger UAF in each other
 
 UPDATES IN VERSION 2
 ====================
 
-CVE assigned.
+CVEs assigned.
 
 ISSUE DESCRIPTION
 =================
 
-The Linux kernel xen-netback driver allows the frontend to add or
-remove multicast addresses to a filter list.
+The fix of XSA-332 introduced delayed handling of events in order to
+avoid continuous event handling in the kernel in case of event storms.
 
-Adding or removing entries to or from the list is not protected by a
-lock, so in a configuration with multiple queues for one interface
-concurrent add/remove multicast address entries can result in a
-corrupted list.
+In case a frontend or a backend sets its connection state to "0", the
+other side will normally react with removing the connected device.
+
+In case an event has been delayed, handling it might access memory
+which has been freed when the device was removed. Accesses include
+writing to such memory, which might be in other use already
+(CVE-2026-145923).
+
+Additionally the xen-blkback driver has a delayed handling of tearing
+down some data, which might access the same memory area as the delayed
+event handling, potentially causing the same problems (CVE-2026-145927).
 
 IMPACT
 ======
 
-A guest can cause crashes of the xen-netback driver, causing a
-Denial-of-Service (DoS) of the host. Data leaks and privilege
-escalations cannot be ruled out.
+The frontends and backends of the Linux kernel PV device drivers can
+trigger a use after free (UAF) in each other, resulting in potential
+crashes of the driver. This can cause Denial-of-Service either on the
+guest side or on the host side.
+
+Data leaks and privilege escalations cannot be ruled out.
 
 VULNERABLE SYSTEMS
 ==================
 
-Systems running Linux 4.3 or newer using the Linux kernel's xen-netback
-driver as the network backend for guests are vulnerable.
+All Linux systems (guest and host) with a kernel 5.10 or newer or with
+the fix of XSA-332 are affected. Linux systems with a kernel 3.16 ...
+5.9 and without the fix of XSA-332 are affected by the issue in the
+xen-blkback driver only.
 
-Systems running Linux 4.2 or older are not vulnerable. Systems not
-using the Linux kernel's xen-netback driver are not vulnerable.
+Linux systems with a kernel 3.15 or older are not affected. Linux
+guests with a kernel 5.9 or older and without the fix of XSA-332 are
+not affected.
 
 MITIGATION
 ==========
 
-Using another network backend (e.g. the qemu based qnic backend) or a
-per-guest network driver domain will prohibit the vulnerability.
-
-Configuring the network interfaces of the guests to use only a single
-queue will prohibit the vulnerability.
-
-CREDITS
-=======
-
-This issue was discovered by Jiwoo Kim.
+There is no known mitigation.
 
 RESOLUTION
 ==========
 
-Applying the attached patch resolves this issue.
+Applying the set of attached patches resolves this issue.
 
-xsa546-linux.patch     Linux
+xsa544-linux-?.patch   Linux
 
-$ sha256sum xsa546*
-003e6480f3c82992ee29b8cb075db6b7de899b4b922a9dec2727381459cdd8ea  xsa546-linux.patch
+$ sha256sum xsa544*
+f9033bd6d93695b5e6c9413950898a06a18c8ab754502e740303f64d2ac7338c  xsa544-linux-1.patch
+7b0ce616eab546775ac098ffe943766386582c61e34c4037efd180f74c719c5e  xsa544-linux-2.patch
 $
 
 NOTE REGARDING LACK OF EMBARGO
 ==============================
 
-This issue was (also) reported in public.
+This issue was disclosed in public.
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1aoMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZAx4H/iQMeN19aRkHb8R1DkApQw8/hYppKWiZl0RKLH65
-0OvK2RjJ7I5qUfF+5WqpUd8qfXX11njZtAT7VTYhJ5E2MyXMt3kvarE21+DEYlfj
-joYHjLNIe+wf8/VIngpyU30hig1G0G5MWNvA8TaFtoNAhdfplCE3yOkWQ9Ll7n1s
-xUBLTFxR2czU5tFp3oGjfHRRruGPO261MsCmXclaQEZtHtByl8dgFL36JO0OpDG9
-lucQfeQvq+bFusPFcX3Ydq9Ig/Jzwkf9RK1kUQoA6abjti16NIoKVhPN4QYfmPyS
-2xqKO/EI2xE6DUMcmQyO7qZFM0HXz83P/xocppegFX8Zd/Y=
-=QoQ9
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1aYMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZcRIH/1i1weutAfThh2LQps5MA8BgcngJZV+s/v7t3kPQ
+T8/9VKtWr8b/1EzFVUttb4HtApiRBh4fnO23la8L0jsnFFDc1RS1zk/AeyVvBwHS
+/RlTIQQNJ3Mi560pRmgVZ5/rZcdou31n8tgOFlaQeCTIlmeiklrfv/WreAYFS9Mi
+gSkoGWlTtpTbd4Jr1vSMxLs01iSWX/rON3Y+uthODMFIHOqnzW6Phz5SLiYHSO7C
+9LTV4Mqxugt0yvYg6SKonF1fi0a4oG7rjw+QbiT0fjQ+G+9PH9iuUSeEZj3daUqY
+eZB68qgYPG0I7Z5ckJULetpSg5kSFV2gbR8wdR5v01uJXhg=
+=Zd2D
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa546-linux.patch" of type "application/octet-stream" (4140 bytes)
+Download attachment "xsa544-linux-1.patch" of type "application/octet-stream" (1621 bytes)
+
+Download attachment "xsa544-linux-2.patch" of type "application/octet-stream" (1759 bytes)
