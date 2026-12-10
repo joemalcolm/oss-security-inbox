@@ -1,20 +1,20 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/9
-Message-Id: <E1xbhB4-0000000HPQp-2ndk@xenbits.xenproject.org>
-Date: Thu, 10 Dec 2026 16:39:30 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/10
+Message-Id: <E1xbhB8-0000000HPYf-1JCU@xenbits.xenproject.org>
+Date: Thu, 10 Dec 2026 16:39:34 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 545 v2 (CVE-2026-145924) - Linux: pciback allows reads of unassigned PCI config space
+Subject: Xen Security Advisory 546 v2 (CVE-2026-145925) - Linux: possible memory corruption via multicast filter addresses
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-145924 / XSA-545
+           Xen Security Advisory CVE-2026-145925 / XSA-546
                               version 2
 
-      Linux: pciback allows reads of unassigned PCI config space
+   Linux: possible memory corruption via multicast filter addresses
 
 UPDATES IN VERSION 2
 ====================
@@ -24,61 +24,53 @@ CVE assigned.
 ISSUE DESCRIPTION
 =================
 
-The Linux xen-pciback driver is used to do PCI passthrough to PV guests.
-All accesses to a PCI-device's config space of the guest are routed
-through xen-pciback, which should prohibit any accesses outside the
-config space of the assigned PCI-devices.
+The Linux kernel xen-netback driver allows the frontend to add or
+remove multicast addresses to a filter list.
 
-The access parameters (size and offset into the config space) are
-only partially validated and they are given as signed integers.
-Especially the offset is tested only to have a valid alignment and the
-PCI subsystem only allows offsets below the size of the config space.
-
-For PCI domain 0 the offset is clamped via a bitwise AND to be in the
-range 0..4095, but for other PCI domains a negative offset can result
-in accesses to the config space of other PCI devices. As write accesses
-are matched against known config offsets, only read accesses can result
-in data leakage or device side effects.
+Adding or removing entries to or from the list is not protected by a
+lock, so in a configuration with multiple queues for one interface
+concurrent add/remove multicast address entries can result in a
+corrupted list.
 
 IMPACT
 ======
 
-An unprivileged guest which has an assigned PCI-device outside of PCI
-domain 0 is able to read data from other device's PCI space, no matter
-whether those are assigned to any guest or to dom0 only.
-
-Leakage of sensitive data or side effects on other devices can't be
-ruled out.
+A guest can cause crashes of the xen-netback driver, causing a
+Denial-of-Service (DoS) of the host. Data leaks and privilege
+escalations cannot be ruled out.
 
 VULNERABLE SYSTEMS
 ==================
 
-All systems running PV guests with passed through PCI-devices outside
-of PCI domain 0 are affected.
+Systems running Linux 4.3 or newer using the Linux kernel's xen-netback
+driver as the network backend for guests are vulnerable.
 
-Systems not using PCI passthrough to PV guests are not affected.
-Systems passing through only PCI devices of PCI domain 0 are not
-affected.
+Systems running Linux 4.2 or older are not vulnerable. Systems not
+using the Linux kernel's xen-netback driver are not vulnerable.
 
 MITIGATION
 ==========
 
-There is no known mitigation.
+Using another network backend (e.g. the qemu based qnic backend) or a
+per-guest network driver domain will prohibit the vulnerability.
+
+Configuring the network interfaces of the guests to use only a single
+queue will prohibit the vulnerability.
 
 CREDITS
 =======
 
-This issue was discovered by Yehyeong Lee of Hyundai Mobis.
+This issue was discovered by Jiwoo Kim.
 
 RESOLUTION
 ==========
 
 Applying the attached patch resolves this issue.
 
-xsa545-linux.patch           Linux
+xsa546-linux.patch     Linux
 
-$ sha256sum xsa545*
-9ddcb3c5c3a74fca3a09d71c9261a890f5442884d871ad71f2d7e7f75ef5eac7  xsa545-linux.patch
+$ sha256sum xsa546*
+003e6480f3c82992ee29b8cb075db6b7de899b4b922a9dec2727381459cdd8ea  xsa546-linux.patch
 $
 
 NOTE REGARDING LACK OF EMBARGO
@@ -87,14 +79,14 @@ NOTE REGARDING LACK OF EMBARGO
 This issue was (also) reported in public.
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1agMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZ3qwH/1eEczoMrOrz0zqnk3SnEdpI2S+prR+OOPBNTQlh
-mKAF3X5gx5EkjSNm7xdL9ReSe4mE0Srq4yB3BVRbLvGZVoMCYGjrmmdtCQ7gfpRh
-ViizZ45RP2zR1MHP5aBmhSZng9ZXXS4WAeqLXEnOf5bJH+XYEjhx9M53wAYgFwCZ
-35Nw0fd1ELggJmTfuldqzJlnpsYRFmTcojTW+t6TmPbFBiMUxNtXnqC6hLK5vDDT
-2sqo9RN4fA3zxxmaBs3UnZeEAJXlGb+lBxc56UU+aBwZJWifAqhzsxOJ1XBmtY5B
-NEBawKfFy0YCDxDLAzb/SgmWJ4NyLZjaDo41P1FO65N6xh0=
-=N+gd
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1aoMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZAx4H/iQMeN19aRkHb8R1DkApQw8/hYppKWiZl0RKLH65
+0OvK2RjJ7I5qUfF+5WqpUd8qfXX11njZtAT7VTYhJ5E2MyXMt3kvarE21+DEYlfj
+joYHjLNIe+wf8/VIngpyU30hig1G0G5MWNvA8TaFtoNAhdfplCE3yOkWQ9Ll7n1s
+xUBLTFxR2czU5tFp3oGjfHRRruGPO261MsCmXclaQEZtHtByl8dgFL36JO0OpDG9
+lucQfeQvq+bFusPFcX3Ydq9Ig/Jzwkf9RK1kUQoA6abjti16NIoKVhPN4QYfmPyS
+2xqKO/EI2xE6DUMcmQyO7qZFM0HXz83P/xocppegFX8Zd/Y=
+=QoQ9
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa545-linux.patch" of type "application/octet-stream" (2224 bytes)
+Download attachment "xsa546-linux.patch" of type "application/octet-stream" (4140 bytes)
