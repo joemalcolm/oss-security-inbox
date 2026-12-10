@@ -1,94 +1,50 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/11
-Message-Id: <E1xbhBC-0000000HPiv-1DXf@xenbits.xenproject.org>
-Date: Thu, 10 Dec 2026 16:39:38 +0000
-From: Xen.org security team <security@....org>
-To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
-CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 547 v2 (CVE-2026-145926) - Linux: guest can trigger DoS via xen-netback
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/4
+Message-ID: <69906e4c-269f-0732-b055-650046e0d1b7@apache.org>
+Date: Thu, 10 Dec 2026 14:09:25 +0000
+From: Andrea Cosentino <acosentino@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-132172: Apache Camel Kamelets: spring-rabbitmq-source and spring-rabbitmq-sink disable TLS certificate and host name verification for amqps 
 Content-Type: text/plain; charset=utf-8
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
+Severity: 
+    CVSS 3.1: 7.4 (high) CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N
 
-           Xen Security Advisory CVE-2026-145926 / XSA-547
-                              version 2
+Affected versions:
 
-             Linux: guest can trigger DoS via xen-netback
+- Apache Camel Kamelets (org.apache.camel.kamelets:camel-kamelets) 4.4.0 before 4.24.0
 
-UPDATES IN VERSION 2
-====================
+Description:
 
-CVE assigned.
+In Apache Camel Kamelets, the spring-rabbitmq-source and spring-rabbitmq-sink Kamelets support TLS through the protocol option (amqp or amqps). Both build a Spring CachingConnectionFactory from the URI {{protocol}}://{{host}}:{{port}}, and for an amqps:// URI the RabbitMQ client enables TLS with a configuration that does not validate the broker certificate against any trust store and does not verify the broker host name. The Kamelets also expose no option to supply a trust store. A user who selects amqps therefore obtains an encrypted connection with no server authentication, which an attacker on the network path between the integration and the broker can man-in-the-middle to read and modify messages and to capture the broker credentials sent at connection time.
 
-ISSUE DESCRIPTION
-=================
 
-For efficiency the PV-network protocols allows the frontend to setup
-a hash cache for selecting the queue a package should be put on. For
-setting up the hash cache the guest needs to provide a control ring.
-When the frontend disconnects, the hash cache is destroyed, but the
-configuration parameters of it are not cleared.
 
-If the guest reconnects without control-ring, but with multiple queues,
-the xen-netback driver will try to use the hash cache again, as its
-configuration hasn't been cleared. This triggers a BUG(), as the
-cache is not present.
 
-IMPACT
-======
+The vulnerable template has been present since the spring-rabbitmq Kamelets were introduced in 4.4.0 and affects all releases before 4.24.0, as well as the 4.22.x and 4.18.x maintenance lines.
 
-A malicious guest can cause a xen-netback driver creash, resulting in
-a host Denial-of-Service (DoS).
 
-VULNERABLE SYSTEMS
-==================
 
-Systems running Linux 4.7 or newer using the Linux kernel's xen-netback
-driver as the network backend for guests are vulnerable.
 
-Systems running Linux 4.6 or older are not vulnerable. Systems not
-using the Linux kernel's xen-netback driver are not vulnerable.
+The issue is fixed in Apache Camel Kamelets 4.24.0 only. The 4.22.x and 4.18.x maintenance lines are not fixed; on those lines, use the camel-spring-rabbitmq component directly with an explicit trust store (SSLContextParameters) instead of the spring-rabbitmq Kamelets with amqps.
 
-MITIGATION
-==========
+Solution:
 
-Using another network backend (e.g. the qemu based qnic backend) or a
-per-guest network driver domain will prohibit the vulnerability.
+Upgrade to Apache Camel Kamelets 4.24.0, which fixes the issue: the spring-rabbitmq Kamelets now build the connection with Spring AMQP's RabbitConnectionFactoryBean and useSSL derived from the protocol, so that amqps validates the broker certificate with the Java trust store (or a configured one) and verifies the broker host name, and new trustStore, trustStorePassword and trustStoreType options are available. This fix ships only in 4.24.0. The 4.22.x and 4.18.x maintenance lines are not fixed; on those lines do not use the spring-rabbitmq Kamelets with protocol amqps, and instead use the camel-spring-rabbitmq component directly with an explicit SSLContextParameters / trust store configuration. After the fix, a broker that uses a self-signed or private-CA certificate needs that CA in the trust store.
 
-Configuring the network interfaces of the guests to use only a single
-queue will prohibit the vulnerability.
+Work Arounds:
 
-CREDITS
-=======
+Do not select protocol amqps on the spring-rabbitmq-source or spring-rabbitmq-sink Kamelets on an unfixed version. Where a verified TLS connection to the broker is required, use the camel-spring-rabbitmq component directly and configure its connection factory with an explicit trust store (SSLContextParameters) so that the broker certificate and host name are validated.
 
-This issue was discovered by Jiwoo Kim.
+Credit:
 
-RESOLUTION
-==========
+Claus Ibsen (finder)
 
-Applying the attached patch resolves this issue.
+References:
 
-xsa547-linux.patch     Linux
+https://camel.apache.org/security/CVE-2026-132172.html
+https://github.com/apache/camel-kamelets/issues/3210
+https://github.com/apache/camel-kamelets/pull/3211
+https://camel.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-132172
 
-$ sha256sum xsa547*
-8c0cdd17cadbf95f4d81f87accc10fd91e0cd5274b6489974a4178e3488861da  xsa547-linux.patch
-$
-
-NOTE REGARDING LACK OF EMBARGO
-==============================
-
-This issue was (also) reported in public.
------BEGIN PGP SIGNATURE-----
-
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1asMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZEGwIAJa0+3DhTUcIbR4THJiI2ynJzu/18gbFtawel1MP
-rp9aHzaIcR7lvn1AM4cPgpqegtD30FbDp9Yuev+2TXNB8rcY28NwTirnqYKPwtTe
-zR0tLHi0IIj8MU+IKKXp3m/OtIzNmvXtPcB8j+WD+FhROEbwhuWxRaNNpnfp/j9k
-9UqI6do10wrDqRFZfSeaKttKGyuFmyGLepRvMJEMN0wZONHSxknNYMq2u5HNe7R1
-062jz7HifHM4q4CLhE35Mf2Ds5DztpMQwWTMUQRdcPcf/el9AtZvcPbq84ljDZzh
-x/0Ey9XejJ4mX3xEzu1vbJZ/MlfDaq60mc18AWOLiroD7kU=
-=vYIL
------END PGP SIGNATURE-----
-
-Download attachment "xsa547-linux.patch" of type "application/octet-stream" (3630 bytes)
