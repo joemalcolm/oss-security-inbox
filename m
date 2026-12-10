@@ -1,99 +1,254 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/8
-Message-Id: <E1xbhAy-0000000HPFK-13KX@xenbits.xenproject.org>
-Date: Thu, 10 Dec 2026 16:39:24 +0000
-From: Xen.org security team <security@....org>
-To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
-CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 544 v2 (CVE-2026-145923,CVE-2026-145927) - Linux: frontends and backends can trigger UAF in each other
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/3
+Message-ID: <251b223a-88c9-4daa-b4ff-f5d7a6a1f613@oracle.com>
+Date: Thu, 10 Dec 2026 08:58:44 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
+To: oss-security@...ts.openwall.com
+Subject: Samba 4.25.3, 4.24.10 and 4.23.14 Security Releases are available for Download
 Content-Type: text/plain; charset=utf-8
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
 
-   Xen Security Advisory CVE-2026-145923,CVE-2026-145927 / XSA-544
-                              version 2
 
-      Linux: frontends and backends can trigger UAF in each other
 
-UPDATES IN VERSION 2
-====================
+-------- Forwarded Message --------
+Subject: [Announce] Samba 4.25.3, 4.24.10 and 4.23.14 Security Releases are available for Download
+Date: Thu, 10 Dec 2026 15:58:33 +0100
+From: Björn JACKE via samba-announce <samba-announce@...ts.samba.org>
+Reply-To: Björn JACKE <bjacke@...ba.org>
+To: samba@...ts.samba.org, samba-technical@...ts.samba.org, samba-announce@...ts.samba.org
 
-CVEs assigned.
+Release Announcements
+---------------------
 
-ISSUE DESCRIPTION
-=================
+These are security releases in order to address the following defects:
 
-The fix of XSA-332 introduced delayed handling of events in order to
-avoid continuous event handling in the kernel in case of event storms.
+o CVE-2026-110538: Samba AD authenticated LDAP access permits domain takeover
 
-In case a frontend or a backend sets its connection state to "0", the
-other side will normally react with removing the connected device.
+                    Samba AD low-privilege authenticated LDAP access allows
+                    modification to internal LDB special DNs, which permits
+                    a domain takeover.
 
-In case an event has been delayed, handling it might access memory
-which has been freed when the device was removed. Accesses include
-writing to such memory, which might be in other use already
-(CVE-2026-145923).
+                    https://www.samba.org/samba/security/CVE-2026-110538.html
 
-Additionally the xen-blkback driver has a delayed handling of tearing
-down some data, which might access the same memory area as the delayed
-event handling, potentially causing the same problems (CVE-2026-145927).
 
-IMPACT
-======
+o CVE-2026-120972: SMB session reauthentication allows the user of a session
+                    to change
 
-The frontends and backends of the Linux kernel PV device drivers can
-trigger a use after free (UAF) in each other, resulting in potential
-crashes of the driver. This can cause Denial-of-Service either on the
-guest side or on the host side.
+                    A client can reauthenticate an existing SMB session as a
+                    different user while keeping the signing and encryption
+                    keys of the original authentication. Together with a
+                    captured or relayed authentication of another user this
+                    allows to act as that user. An anonymous session is
+                    enough, so no credentials are needed.
 
-Data leaks and privilege escalations cannot be ruled out.
+                    https://www.samba.org/samba/security/CVE-2026-120972.html
 
-VULNERABLE SYSTEMS
-==================
 
-All Linux systems (guest and host) with a kernel 5.10 or newer or with
-the fix of XSA-332 are affected. Linux systems with a kernel 3.16 ...
-5.9 and without the fix of XSA-332 are affected by the issue in the
-xen-blkback driver only.
+o CVE-2026-126983: AES-128-GMAC signing reuses nonces on SMB3 session binds
+                    (multichannel) and in signed SESSION_SETUP error responses
 
-Linux systems with a kernel 3.15 or older are not affected. Linux
-guests with a kernel 5.9 or older and without the fix of XSA-332 are
-not affected.
+                    This allows an attacker in a man-in-the-middle position
+                    to forge signed SMB requests and responses of a session.
+                    AES-128-GMAC signing was removed, see below.
 
-MITIGATION
-==========
+                    https://www.samba.org/samba/security/CVE-2026-126983.html
 
-There is no known mitigation.
 
-RESOLUTION
-==========
+o CVE-2026-120378: A domain controller can crash winbindd with an invalid
+                    domain index in a name lookup
 
-Applying the set of attached patches resolves this issue.
+                    A name lookup reply of a domain controller with a user or
+                    computer without a domain makes winbindd read far behind
+                    the end of an array, which crashes the main winbindd
+                    process.
 
-xsa544-linux-?.patch   Linux
+                    https://www.samba.org/samba/security/CVE-2026-120378.html
 
-$ sha256sum xsa544*
-f9033bd6d93695b5e6c9413950898a06a18c8ab754502e740303f64d2ac7338c  xsa544-linux-1.patch
-7b0ce616eab546775ac098ffe943766386582c61e34c4037efd180f74c719c5e  xsa544-linux-2.patch
-$
 
-NOTE REGARDING LACK OF EMBARGO
-==============================
+This release also fixes the following issues, which were already public:
 
-This issue was disclosed in public.
------BEGIN PGP SIGNATURE-----
+o CVE-2026-125627: AD DC: by-value VLV search with a missing sort attribute
+                    crashes the LDAP worker
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1aYMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZcRIH/1i1weutAfThh2LQps5MA8BgcngJZV+s/v7t3kPQ
-T8/9VKtWr8b/1EzFVUttb4HtApiRBh4fnO23la8L0jsnFFDc1RS1zk/AeyVvBwHS
-/RlTIQQNJ3Mi560pRmgVZ5/rZcdou31n8tgOFlaQeCTIlmeiklrfv/WreAYFS9Mi
-gSkoGWlTtpTbd4Jr1vSMxLs01iSWX/rON3Y+uthODMFIHOqnzW6Phz5SLiYHSO7C
-9LTV4Mqxugt0yvYg6SKonF1fi0a4oG7rjw+QbiT0fjQ+G+9PH9iuUSeEZj3daUqY
-eZB68qgYPG0I7Z5ckJULetpSg5kSFV2gbR8wdR5v01uJXhg=
-=Zd2D
------END PGP SIGNATURE-----
+o CVE-2026-125628: Pre-auth crash of the AD DC LDAP server via an
+                    ExtendedResponse type confusion
 
-Download attachment "xsa544-linux-1.patch" of type "application/octet-stream" (1621 bytes)
+o CVE-2026-125635: LDAP bitwise matching rules disclose protected attribute
+                    values
 
-Download attachment "xsa544-linux-2.patch" of type "application/octet-stream" (1759 bytes)
+Samba 4.23.14 also fixes the following issues, which were already fixed
+in Samba 4.25.2 and 4.24.9:
+
+o CVE-2026-135111: The smbd parent counts a failed fork() as a child, so the
+                    "max smbd processes" limit gets exhausted
+
+o CVE-2026-120377: pdb_ldap user deletion LDAP filter injection via an
+                    unescaped username, this only affects deprecated NT4 DC
+                    or standalone setups with the pdb_ldap backend
+
+
+REMOVED FEATURES
+================
+
+AES-128-GMAC signing removed
+----------------------------
+
+The SMB 3.1.1 signing algorithm AES-128-GMAC, which was
+preferred by default since Samba 4.15, reuses nonces when
+a session is bound to an additional connection
+(multichannel), see CVE-2026-126983. As this can't be
+fixed without a protocol change, it was removed from the
+Samba client and server.
+
+The default of "client smb3 signing algorithms" and
+"server smb3 signing algorithms" is now
+"AES-128-CMAC, HMAC-SHA256". If AES-128-GMAC is still listed
+in an existing configuration, it is ignored with a warning,
+testparm and samba-tool testparm also warn about it.
+
+
+smb.conf changes
+================
+
+   Parameter Name                          Description     Default
+   --------------                          -----------     -------
+   client smb3 signing algorithms          Changed default AES-128-CMAC, HMAC-SHA256
+   server smb3 signing algorithms          Changed default AES-128-CMAC, HMAC-SHA256
+
+
+Samba 4.25.3
+============
+
+Changes since 4.25.2
+--------------------
+
+o  Zackary Loevseth <zloevseth@...il.com>
+    * BUG 16214: CVE-2026-125635
+    * BUG 16296: CVE-2026-125627
+
+o  Stefan Metzmacher <metze@...ba.org>
+    * BUG 16245: CVE-2026-110538
+    * BUG 16295: CVE-2026-120972
+    * BUG 16314: CVE-2026-126983
+    * BUG 16344: CVE-2026-126983
+
+o  Denis Rastyogin <gerben@...linux.org>
+    * BUG 16306: CVE-2026-125628
+
+o  Andreas Schneider <asn@...ba.org>
+    * BUG 16173: CVE-2026-120378
+
+o  Jennifer Sutton <jennifersutton@...alyst.net.nz>
+    * BUG 16245: CVE-2026-110538
+
+
+Samba 4.24.10
+=============
+
+Changes since 4.24.9
+--------------------
+
+o  Zackary Loevseth <zloevseth@...il.com>
+    * BUG 16214: CVE-2026-125635
+    * BUG 16296: CVE-2026-125627
+
+o  Stefan Metzmacher <metze@...ba.org>
+    * BUG 16245: CVE-2026-110538
+    * BUG 16295: CVE-2026-120972
+    * BUG 16314: CVE-2026-126983
+    * BUG 16344: CVE-2026-126983
+
+o  Denis Rastyogin <gerben@...linux.org>
+    * BUG 16306: CVE-2026-125628
+
+o  Andreas Schneider <asn@...ba.org>
+    * BUG 16173: CVE-2026-120378
+
+o  Jennifer Sutton <jennifersutton@...alyst.net.nz>
+    * BUG 16245: CVE-2026-110538
+
+
+Samba 4.23.14
+=============
+
+Changes since 4.23.13
+---------------------
+
+o  Muhammad Daffa <muhammaddaffa.info@...il.com>
+    * BUG 16328: CVE-2026-135111
+
+o  Zackary Loevseth <zloevseth@...il.com>
+    * BUG 16214: CVE-2026-125635
+    * BUG 16296: CVE-2026-125627
+
+o  Weiqiang Meng <sunpeng_yewu1@...s.chinamobile.com>
+    * BUG 16243: smbd: hosts allow/deny changes not enforced on existing
+      sessions after reload-config
+
+o  Stefan Metzmacher <metze@...ba.org>
+    * BUG 16245: CVE-2026-110538
+    * BUG 16295: CVE-2026-120972
+    * BUG 16314: CVE-2026-126983
+    * BUG 16344: CVE-2026-126983
+
+o  Denis Rastyogin <gerben@...linux.org>
+    * BUG 16306: CVE-2026-125628
+
+o  Andreas Schneider <asn@...ba.org>
+    * BUG 16173: CVE-2026-120378
+
+o  Jennifer Sutton <jennifersutton@...alyst.net.nz>
+    * BUG 16169: CVE-2026-120377
+    * BUG 16245: CVE-2026-110538
+
+
+#######################################
+Reporting bugs & Development Discussion
+#######################################
+
+Please discuss this release on the samba-technical mailing list or by
+joining the #samba-technical:matrix.org matrix room, or
+#samba-technical IRC channel on irc.libera.chat.
+
+If you do report problems then please try to send high quality
+feedback. If you don't provide vital information to help us track down
+the problem then you will probably be ignored.  All bug reports should
+be filed under the Samba 4.1 and newer product in the project's Bugzilla
+database (https://bugzilla.samba.org/).
+
+
+======================================================================
+== Our Code, Our Bugs, Our Responsibility.
+== The Samba Team
+======================================================================
+
+
+================
+Download Details
+================
+
+The uncompressed tarballs and patch files have been signed
+using GnuPG (ID AA99442FB680B620).  The source code can be downloaded
+from:
+
+         https://download.samba.org/pub/samba/stable/
+
+The release notes are available online at:
+
+         https://www.samba.org/samba/history/samba-4.25.3.html
+         https://www.samba.org/samba/history/samba-4.24.10.html
+         https://www.samba.org/samba/history/samba-4.23.14.html
+
+The security advisories are available at:
+
+         https://www.samba.org/samba/security/CVE-2026-110538.html
+         https://www.samba.org/samba/security/CVE-2026-120972.html
+         https://www.samba.org/samba/security/CVE-2026-126983.html
+         https://www.samba.org/samba/security/CVE-2026-120378.html
+
+Our Code, Our Bugs, Our Responsibility.
+(https://bugzilla.samba.org/)
+
+                         --Enjoy
+                         The Samba Team
+
