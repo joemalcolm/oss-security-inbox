@@ -1,57 +1,94 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/09/16
-Message-ID: <8a966576-f037-41dc-95b9-94b1b7ec5db7@cpansec.org>
-Date: Wed, 9 Dec 2026 17:55:15 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-147373: Uniform::HTMX versions before 0.18 for Perl allow CPU exhaustion via quadratic whitespace trimming of htmx request headers in is_htmx, is_boosted and is_history_restore
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/10/11
+Message-Id: <E1xbhBC-0000000HPiv-1DXf@xenbits.xenproject.org>
+Date: Thu, 10 Dec 2026 16:39:38 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 547 v2 (CVE-2026-145926) - Linux: guest can trigger DoS via xen-netback
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-147373                                      CPAN Security Group
-========================================================================
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-         CVE ID:  CVE-2026-147373
+           Xen Security Advisory CVE-2026-145926 / XSA-547
+                              version 2
 
-   Distribution:  Uniform-HTMX
-       Versions:  before 0.18
-       MetaCPAN:  https://metacpan.org/dist/Uniform-HTMX
-       VCS Repo:  https://github.com/haxmeister/perl-Uniform-HTMX
+             Linux: guest can trigger DoS via xen-netback
 
+UPDATES IN VERSION 2
+====================
 
-Uniform::HTMX versions before 0.18 for Perl allow CPU exhaustion via
-quadratic whitespace trimming of htmx request headers in is_htmx,
-is_boosted and is_history_restore
+CVE assigned.
 
-Description
------------
-Uniform::HTMX versions before 0.18 for Perl allow CPU exhaustion via
-quadratic whitespace trimming of htmx request headers in is_htmx,
-is_boosted and is_history_restore.
+ISSUE DESCRIPTION
+=================
 
-Uniform::HTMX is a framework-agnostic base layer for htmx
-communication.
+For efficiency the PV-network protocols allows the frontend to setup
+a hash cache for selecting the queue a package should be put on. For
+setting up the hash cache the guest needs to provide a control ring.
+When the frontend disconnects, the hash cache is destroyed, but the
+configuration parameters of it are not cleared.
 
-The HX-Request, HX-Boosted and HX-History-Restore-Request values are
-trimmed with s/^\s+|\s+$//g before being compared with "true". When a
-value holds a long run of whitespace followed by another character,
-\s+$ is retried at every offset of the run, so the trim takes time
-quadratic in the length of the run.
+If the guest reconnects without control-ring, but with multiple queues,
+the xen-netback driver will try to use the hash cache again, as its
+configuration hasn't been cleared. This triggers a BUG(), as the
+cache is not present.
 
-A remote attacker can send such a header in any request to an
-application that calls one of these methods. Uniform::HTMX places no
-limit on the length of the value.
+IMPACT
+======
 
-Problem types
--------------
-- CWE-1333 Inefficient Regular Expression Complexity
+A malicious guest can cause a xen-netback driver creash, resulting in
+a host Denial-of-Service (DoS).
 
-Solutions
----------
-Upgrade to Uniform-HTMX 0.18 or later.
+VULNERABLE SYSTEMS
+==================
 
-References
-----------
-https://github.com/haxmeister/perl-Uniform-HTMX/commit/8a6c279bcd068b33879be2934851ae10016617f7.patch
-https://metacpan.org/release/HAX/Uniform-HTMX-0.18/changes
+Systems running Linux 4.7 or newer using the Linux kernel's xen-netback
+driver as the network backend for guests are vulnerable.
 
+Systems running Linux 4.6 or older are not vulnerable. Systems not
+using the Linux kernel's xen-netback driver are not vulnerable.
+
+MITIGATION
+==========
+
+Using another network backend (e.g. the qemu based qnic backend) or a
+per-guest network driver domain will prohibit the vulnerability.
+
+Configuring the network interfaces of the guests to use only a single
+queue will prohibit the vulnerability.
+
+CREDITS
+=======
+
+This issue was discovered by Jiwoo Kim.
+
+RESOLUTION
+==========
+
+Applying the attached patch resolves this issue.
+
+xsa547-linux.patch     Linux
+
+$ sha256sum xsa547*
+8c0cdd17cadbf95f4d81f87accc10fd91e0cd5274b6489974a4178e3488861da  xsa547-linux.patch
+$
+
+NOTE REGARDING LACK OF EMBARGO
+==============================
+
+This issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsa1asMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZEGwIAJa0+3DhTUcIbR4THJiI2ynJzu/18gbFtawel1MP
+rp9aHzaIcR7lvn1AM4cPgpqegtD30FbDp9Yuev+2TXNB8rcY28NwTirnqYKPwtTe
+zR0tLHi0IIj8MU+IKKXp3m/OtIzNmvXtPcB8j+WD+FhROEbwhuWxRaNNpnfp/j9k
+9UqI6do10wrDqRFZfSeaKttKGyuFmyGLepRvMJEMN0wZONHSxknNYMq2u5HNe7R1
+062jz7HifHM4q4CLhE35Mf2Ds5DztpMQwWTMUQRdcPcf/el9AtZvcPbq84ljDZzh
+x/0Ey9XejJ4mX3xEzu1vbJZ/MlfDaq60mc18AWOLiroD7kU=
+=vYIL
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa547-linux.patch" of type "application/octet-stream" (3630 bytes)
