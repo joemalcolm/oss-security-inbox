@@ -1,43 +1,39 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/37
-Message-ID: <7cbf7e19-e462-4e37-97ab-f2c603c2d449@gatewaygeomatics.com>
-Date: Fri, 11 Dec 2026 16:58:10 -0400
-From: Jeff McKenna <jmckenna@...ewaygeomatics.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/11
+Message-ID: <75414562-ea9b-9c3f-56e3-49aa11f345ab@apache.org>
+Date: Fri, 11 Dec 2026 12:25:02 +0000
+From: Colm O hEigeartaigh <coheigea@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: MapServer 8.6.7 security release
+Subject: CVE-2026-118950: Apache CXF: JSONP callback parameter allows injection of attacker-controlled script 
 Content-Type: text/plain; charset=utf-8
 
-Here are the security advisories for this MapServer 8.6.7 release:
+Severity: low 
 
-   1. Critical: SQL injection via PropertyIsLike literal in MSSQL driver 
-advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-5w5w-2385-fggq
-   2. High: WCS GetCoverage TIME filter SQL injection advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-qw8v-q578-hwx5
-   3. High: MSSQL SQL injection advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-r94g-g65w-vjxr
-   4. Critical: SQL injection in OGR, MSSQL 2008, and Oracle Spatial 
-filter via OGC API Features and itemquery advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-4jrx-3wx7-6pm4
-   5. High: PostGIS itemquery SQL Injection advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-rmjj-g3j8-p473
-   6. Moderate: OGR SQL injection advisory: 
-https://github.com/MapServer/MapServer/security/advisories/GHSA-7j2h-58cc-4c74
+Affected versions:
 
+- Apache CXF 4.2.0 before 4.2.5
+- Apache CXF 4.0.0 before 4.1.10
+- Apache CXF before 3.6.14
 
-Download MapServer 8.6.7 from https://mapserver.org
+Description:
 
+The JSONP support in Apache CXF's JAX-RS providers (JsonpInInterceptor, JsonpPreStreamInterceptor and JsonpJaxrsWriterInterceptor) does not validate the callback name taken from the "_jsonp" query parameter. The value is written verbatim at the start of the response, which is served as JavaScript from the service's own origin.
 
--jeff
+An attacker who can get a victim to load such a URL can inject arbitrary JavaScript into the response, for example:
 
+  GET /service/books/123?_jsonp=alert(document.domain)//
 
+This can be used to get around a Content Security Policy that allows scripts from the service's origin (script-src 'self') when combined with an HTML injection on that origin, or to mount Reflected File Download attacks. Only deployments that have registered the JSONP interceptors are affected. They are not enabled by default.
 
--- 
-Jeff McKenna
-GatewayGeo: Developers of MS4W, & offering MapServer Consulting/Dev
-co-founder of FOSS4G
-http://gatewaygeo.com/
+Users are recommended to upgrade to versions 4.2.5 or 4.1.10 or 3.6.14, which fix this issue.
 
+Credit:
 
+This issue was independently found by Naveed Khan (independent security researcher) and Claude agents to study the security of open-source projects (finder)
 
+References:
+
+https://github.com/apache/cxf/commit/ea2c3ee57ceef29c6d79d609009cc153522e9136
+https://cxf.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-118950
 
