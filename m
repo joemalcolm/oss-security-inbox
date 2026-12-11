@@ -1,34 +1,88 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/18
-Message-ID: <a3a71f54-d449-ff4b-e862-c39654ac3a02@apache.org>
-Date: Fri, 11 Dec 2026 15:35:05 +0000
-From: Dominik Riemer <riemer@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-129460: Apache StreamPipes: Missing privilege check allows deletion of shared pipeline element templates 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/40
+Message-Id: <E1xc7QO-00000004aSe-2gt5@xenbits.xenproject.org>
+Date: Fri, 11 Dec 2026 20:41:04 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 550 v1 (CVE-2026-142567) - x86: Compat XENMEM_increase_reservation can hit BUG()
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-Affected versions:
+           Xen Security Advisory CVE-2026-142567 / XSA-550
 
-- Apache StreamPipes 0.97.0 before 0.99.0
+         x86: Compat XENMEM_increase_reservation can hit BUG()
 
-Description:
+ISSUE DESCRIPTION
+=================
 
-Missing Authorization in Apache StreamPipes allows authenticated users without pipeline-write or adapter-write privileges to delete shared pipeline element templates by identifier. Templates are intentionally shared resources, but their deletion lacked the general privilege gate used for other template-management operations. 
+Logic in compat_memory_op() takes the guest 32bit data format, converts
+it to the 64bit format to pass to the native do_memory_op() hypercall,
+then converts the results back to the guest's 32bit format.  One check
+it makes is to confirm that no truncation has occurred.
 
-This issue affects Apache StreamPipes: from 0.97.0 before 0.99.0.
+Usage of the XENMEM_increase_reservation in 32bit HVM or PVH mode can
+hit a stale check inside of Xen.
 
-Users are recommended to upgrade to version 0.99.0, which fixes the issue.
+IMPACT
+======
 
-Credit:
+A buggy or malicious HVM or PVH guest can crash Xen, leading to a host
+DoS.
 
-Alex Palinkash (finder)
-Omar Mousa – Red Team Member at ZeroOne (finder)
-Yousef Mallouh  –  Red Team Member at ZeroOne (finder)
+VULNERABLE SYSTEMS
+==================
 
-References:
+Xen versions 4.9 and onwards are vulnerable.  Xen versions 4.8 and older
+are not vulnerable.
 
-https://streampipes.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-129460
+Only x86 systems are vulnerable.  Arm systems are not vulnerable.
 
+Only HVM and PVH guests can leverage the vulnerability.
+
+MITIGATION
+==========
+
+There are no mitigations.
+
+CREDITS
+=======
+
+This issue was discovered by an automated scan run by AMD.  It was
+subsequently reported by Anthropic's OSS-Scanner service.
+
+RESOLUTION
+==========
+
+Applying the attached patch resolves this issue.
+
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
+
+xsa550.patch           xen-unstable - Xen 4.17.x
+
+$ sha256sum xsa550*
+c1b738351cc326f203c0b0b12a228df715b7899ea0d580f70d3e48e57067b3bb  xsa550.patch
+$
+
+NOTE REGARDING LACK OF EMBARGO
+==============================
+
+The issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmscX6QMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZLbMH/2NTiZykkGYj1KK6+cJZyA0C33gETcSl8u2xu3Pd
+BHVkbxXw5kQnw1h0tGu69PI2VgCWCFKLfn22neIUo7mVPsQhB+GbcNo3twbI3OMx
+mrtMyO1Ybf5+zv4JaQ3F5yV2/IleJPq4VDE1/QrEJSkJg9G8Pc3dYunQOlfsJ9yc
+MHOnzmVPj8fRMDvCXyl4n9qHyYexhxzMEeqOTDgFFg5LZb4DonIdGKUHaRXnmLrF
+afA+MYZ5bs99X6VgrIV/YBXMX+zrVvXWBIIf4wGn+JjLk5Knv92te9xBJl4V1T6X
+KVuQvhZcgimKqFytDXZKcP4tVkuYgUDzew2t4xd5y+SOJYI=
+=xCdX
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa550.patch" of type "application/octet-stream" (3474 bytes)
