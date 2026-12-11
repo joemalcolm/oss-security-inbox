@@ -1,13 +1,13 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/19
-Message-ID: <3fc3a81e-a88e-4549-471f-277a5e931278@apache.org>
-Date: Fri, 11 Dec 2026 13:28:12 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/23
+Message-ID: <8e6df250-529d-5f1f-e1f0-3d3abcfa0103@apache.org>
+Date: Fri, 11 Dec 2026 13:35:26 +0000
 From: Colm O hEigeartaigh <coheigea@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-130013: Apache CXF: Denial of service via oversized SOAP-encoded array in the Aegis databinding 
+Subject: CVE-2026-145151: Apache CXF: OAuth2 identity confusion in the encrypting data providers due to unescaped token serialization 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Severity: important 
 
 Affected versions:
 
@@ -17,17 +17,16 @@ Affected versions:
 
 Description:
 
-In Apache CXF, the Aegis databinding created SOAP-encoded arrays at the size declared in the message’s arrayType attribute, regardless of how many elements the message actually contained. An unauthenticated attacker could send a small request declaring a very large array, causing the server to allocate large amounts of memory. A few such requests could exhaust the heap and make the service unavailable, and on JVMs configured to exit on OutOfMemoryError a single request could terminate the process. Only services using the Aegis databinding with the SOAP 1.1 encoded type mapping (RPC/encoded) are affected.
-
-Users are recommended to upgrade to versions 4.2.5 or 4.1.0 or 3.6.14, which limits the declared size of each array and the total declared size of all arrays in a message to 1,000,000 elements by default. The limits can be changed with the org.apache.cxf.aegis.encoded.maxArrayElements and org.apache.cxf.aegis.encoded.maxTotalArrayElements properties.
+In Apache CXF, the OAuth2 DefaultEncryptingOAuthDataProvider and DefaultEncryptingCodeDataProvider, and JoseSessionTokenProvider, serialize token, authorization code and session state using separator characters without escaping the values. A user whose login name contains one of these characters, or a client that supplies a crafted value in an authorization request, can cause the stored state to be read back with a different user subject, and so obtain an access token or authorization code for another user. Deployments using the JPA or JCache data providers or JWT access tokens are not affected.
+Users are recommended to upgrade to versions 4.2.5 or 4.1.10 or 3.6.14, which fix this issue. Users who cannot upgrade can switch to the JPA or JCache data providers or to JWT access tokens.
 
 Credit:
 
-This issue was found using Claude agents to study the security of open-source projects (finder)
+This issue was reported by NitroHex Security LLC (finder)
 
 References:
 
-https://github.com/apache/cxf/commit/1f94c64f7a4417bfd8679ca7695d50a8f66121e0
+https://github.com/apache/cxf/commit/90ee02b3adc5edf701603fcc409052fb15764a92
 https://cxf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-130013
+https://www.cve.org/CVERecord?id=CVE-2026-145151
 
