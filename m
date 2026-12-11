@@ -1,31 +1,34 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/20
-Message-ID: <554b5ab3-35d5-38a6-43f2-1e53bf51cb29@apache.org>
-Date: Fri, 11 Dec 2026 13:30:04 +0000
-From: Colm O hEigeartaigh <coheigea@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/32
+Message-ID: <9858b4ed-e7d4-3345-e982-92c460969cd1@apache.org>
+Date: Fri, 11 Dec 2026 15:24:42 +0000
+From: Dominik Riemer <riemer@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-130642: Apache CXF: Denial of service via oversized sequence length in the CORBA binding 
+Subject: CVE-2026-103240: Apache StreamPipes: Missing pipeline privilege check in compact adapter creation 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Severity: low 
 
 Affected versions:
 
-- Apache CXF 4.2.0 before 4.2.5
-- Apache CXF 4.0.0 before 4.1.10
-- Apache CXF before 3.6.14
+- Apache StreamPipes 0.97.0 before 0.99.0
 
 Description:
 
-The CORBA binding read the length of a CORBA sequence from the incoming message and allocated memory for it before reading any of the data, without checking it against the sequence’s declared bound. An unauthenticated attacker could send a small request declaring a very large sequence, causing the server to allocate large amounts of memory and potentially exhausting the heap and making the service unavailable. A malicious server could do the same to a CXF CORBA client. Users are recommended to upgrade to versions 4.2.5 or 4.1.10 or 3.6.14, which fix this issue.
+Missing Authorization vulnerability in the compact adapter API of Apache StreamPipes.
+
+An authenticated user with the privilege to create adapters, but without the privilege to manage pipelines, can create and start a pipeline by requesting that the adapter's data be persisted.
+
+This issue affects Apache StreamPipes: from 0.97.0 before 0.99.0.
+
+Users are recommended to upgrade to version 0.99.0, which fixes the issue.
 
 Credit:
 
-This issue was found using Claude agents to study the security of open-source projects (finder)
+Mohamed Reguigui (https://github.com/ReguiguiMohamed) (reporter)
 
 References:
 
-https://github.com/apache/cxf/commit/667bbbb325043a29914ec27a5bbaf7fb9487f874
-https://cxf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-130642
+https://streampipes.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-103240
 
