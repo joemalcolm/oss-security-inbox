@@ -1,38 +1,90 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/36
-Message-ID: <38bcc02c-9b0c-429a-b9a7-390e9771c676@oracle.com>
-Date: Fri, 11 Dec 2026 11:45:31 -0800
-From: Alan Coopersmith <alan.coopersmith@...cle.com>
-To: oss-security@...ts.openwall.com
-Subject: CPython: [CVE-2026-147483] http.client accepts responses with conflicting Content-Lengths, enabling response splitting
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/38
+Message-Id: <E1xc7Pp-00000004a1m-1IXw@xenbits.xenproject.org>
+Date: Fri, 11 Dec 2026 20:40:29 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 549 v1 (CVE-2026-142566) - x86: HVM guest emulated MMIO access may crash Xen
 Content-Type: text/plain; charset=utf-8
 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
+           Xen Security Advisory CVE-2026-142566 / XSA-549
 
+           x86: HVM guest emulated MMIO access may crash Xen
 
--------- Forwarded Message --------
-Subject: 	[Security-announce][CVE-2026-147483] http.client accepts responses 
-with conflicting Content-Lengths, enabling response splitting
-Date: 	Fri, 11 Dec 2026 09:51:15 -0500
-From: 	Brett Smith <brett.smith@...hon.org>
-Reply-To: 	security-sig@...hon.org
-To: 	security-announce@...hon.org
+ISSUE DESCRIPTION
+=================
 
-There is a MEDIUM severity vulnerability affecting CPython.
+Guest accesses starting within the emulated virtual IO-APIC MMIO window
+but extending past its end will result in a NULL de-reference, crashing
+Xen.
 
-When http.client parsed a server response with multiple Content-Length
-headers, it arbitrarily chose one to accept. This could enable response
-splitting attacks if the client is behind a proxy or similarly deployed.
+Userspace guest accesses crossing any emulated MMIO boundary may crash
+the VM.
 
-Please see the linked CVE ID for the latest information on affected
-versions:
+IMPACT
+======
 
-* <https://www.cve.org/CVERecord?id=CVE-2026-147483>
-* <https://github.com/python/cpython/issues/163335>
-* <https://github.com/python/cpython/pull/163346>
+A malicious HVM guest can crash the hypervisor, causing Denial of Service
+(DoS) affecting the entire host.
 
-_______________________________________________
-Security-announce mailing list -- security-announce@...hon.org
-https://mail.python.org/mailman3//lists/security-announce.python.org
+If userspace is permitted access to MMIO, it could crash the guest.
 
+VULNERABLE SYSTEMS
+==================
 
+Xen versions 4.9 and onwards are vulnerable.  Xen versions 4.8 and earlier
+are not known to be vulnerable.
+
+Only x86 systems are affected.  Arm systems are not affected.
+
+Only x86 HVM guests can leverage the vulnerability.  x86 PV and PVH
+guests cannot leverage the vulnerability.
+
+MITIGATION
+==========
+
+There is no known mitigation.
+
+CREDITS
+=======
+
+This issue was discovered by an automated scan run by AMD.  It was
+subsequently reported by Anthropic's OSS-Scanner service.
+
+RESOLUTION
+==========
+
+Applying the attached patch resolves this issue.
+
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
+
+xsa549.patch           xen-unstable - Xen 4.17.x
+
+$ sha256sum xsa549*
+585c6d427aff01bdeb3f13eb7500928777db095603e097640f74e68aa038bd64  xsa549.patch
+$
+
+NOTE REGARDING LACK OF EMBARGO
+==============================
+
+The issue was (also) reported in public.
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmscX6EMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZPuYIAKerM3Gjg8C8mEGuArD6Kpsp9GYHIOv35oS+Hv2H
+oICXNlc9USdMSd5Dh1ZC92qUdupckQI12e/KCmV/hw8MCJqFWgCUyuUNe6xcSSxF
++79RH9ZIotxvDwFI7oFqtAWWIp+7gBCwO8KyaEFJ4OEoRxOt1+qZ8+piw2llk1RK
+Vfz30nkDhmZTf3UdogAqp9a6/pXe3X4oe69N+YV7zGo80tmA3JNnBYenwWv5qW94
+ibeLl9d4caVc6bXyOpEG+AAAN2tt/SRu1ahY7ET/HdDowOxRK/R1pR4qwHv4Hs51
+oOtVjeCO+nww2VOXbH7AfIV6wcojjfQwUl/ZSOeKEnGYZxU=
+=V8Mg
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa549.patch" of type "application/octet-stream" (1684 bytes)
