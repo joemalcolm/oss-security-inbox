@@ -1,43 +1,33 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/33
-Message-ID: <4418f440-bf0d-cda7-0193-4f137f806e4f@apache.org>
-Date: Fri, 11 Dec 2026 15:21:05 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/16
+Message-ID: <13339897-ed8d-ae3d-ca78-ed0cd6747432@apache.org>
+Date: Fri, 11 Dec 2026 14:57:30 +0000
 From: Dominik Riemer <riemer@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-103874: Apache StreamPipes: Missing Authorization vulnerability in the pipeline element REST API 
+Subject: CVE-2026-129458: Apache StreamPipes: Incorrect authorization allows modification of another user's adapter 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Severity: important 
 
 Affected versions:
 
-- Apache StreamPipes 0.95.0 before 0.99.0
+- Apache StreamPipes 0.97.0 before 0.99.0
 
 Description:
 
-Missing Authorization vulnerability in the pipeline element REST API of Apache StreamPipes.
+Incorrect Authorization in Apache StreamPipes allows an authenticated user with adapter-write privileges to modify another user's adapter. The update endpoint checks access using a stream identifier supplied in the request, while updating the adapter identified independently in the same request. A caller able to supply the target adapter identifiers can substitute a permitted stream identifier and bypass the intended object-level check. 
 
-
-
-
-An authenticated user with the general privilege to read or write pipeline elements, but without permission on a specific data stream, data processor or data sink, can read, modify or delete that element by addressing it by its id.
-
-
-
-
-This issue affects Apache StreamPipes: from 0.95.0 before 0.99.0.
-
-
-
+This issue affects Apache StreamPipes: from 0.97.0 before 0.99.0.
 
 Users are recommended to upgrade to version 0.99.0, which fixes the issue.
 
 Credit:
 
-Arpit Jain, GitHub handle arpitjain099 (finder)
+Aleksandar Djordjevic (finder)
+NguyenManhCuong (finder)
 
 References:
 
 https://streampipes.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-103874
+https://www.cve.org/CVERecord?id=CVE-2026-129458
 
