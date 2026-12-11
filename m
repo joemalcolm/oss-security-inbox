@@ -1,59 +1,32 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/12/2
-Message-ID: <2f0949a8d0ab51c28deb66598da0da47@cpansec.org>
-Date: Fri, 11 Dec 2026 22:24:07 -0400
-From: Timothy Legge <timlegge@...nsec.org>
-To: Cve Announce <cve-announce@...urity.metacpan.org>, Oss Security <oss-security@...ts.openwall.com>
-Subject: CVE-2026-8246: XML::LibXML versions before 2.0210_11 for Perl abort on an integer overflow when joining more than 2 GiB of SAX character data
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/5
+Message-ID: <Oth7UyPBA5Xv_nUYbijfBG0Mcr1ixJ6wivd3B5OYUhVCEslm0FIGJLuDT7jFJwC8f_o2FN7qnZ4NlhxfryXtT2JD2UeBUzIGoX9v7_anA9w=@protonmail.com>
+Date: Fri, 11 Dec 2026 12:45:57 +0000
+From: totekuh <totekuh@...tonmail.com>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-8246                                        CPAN Security Group
-========================================================================
+Subject: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
 
-         CVE ID:  CVE-2026-8246
+Hi,
 
-   Distribution:  XML-LibXML
-       Versions:  before 2.0210_11
-       MetaCPAN:  https://metacpan.org/dist/XML-LibXML
-       VCS Repo:  https://github.com/cpan-authors/XML-LibXML
+I'm having trouble getting a CVE record published and would appreciate any suggestions.
 
+CVE-2026-79062 was assigned by MITRE on September 9, 2026 for a pre-auth heap buffer overflow in MediaTek's mt_wifi kernel driver. The vulnerability affects 10+ chipsets across multiple vendors.
 
-XML::LibXML versions before 2.0210_11 for Perl abort on an integer
-overflow when joining more than 2 GiB of SAX character data
+The vulnerability has been public since December 7, but the CVE record is still in RESERVED status on cve.org. Several vendors have already published advisories referencing it:
 
-Description
------------
-XML::LibXML versions before 2.0210_11 for Perl abort on an integer
-overflow when joining more than 2 GiB of SAX character data.
+- MediaTek December 2026 Security Bulletin (live Dec 7): https://www.mediatek.com/product-security-bulletin/december-2026
+- ipTIME patch advisory covering 112 router models: https://iptime.com/support/security/CVE-2026-79062
+- Keenetic patched in KeeneticOS 5.2
+- CERT/CC vulnerability note (VU#171529) is scheduled for Dec 14
 
-With the join-character-data SAX feature enabled, XML::LibXML::SAX
-buffers each run of character data and joins it in CBufferCharacters.
-CBufferLength sums the buffered chunk lengths in bytes as a signed int,
-so a run longer than 2 GiB wraps the total. The output buffer is sized
-from the wrapped value, and the copy loop detects the mismatch and
-calls abort().
+I filed an RBP report (CAN-2026-2047104) on Dec 7 and followed up twice by email, but haven't received a response. TP-Link is also waiting on the record to publish their own advisory.
 
-The abort cannot be caught with eval, so one untrusted document ends
-the parsing process.
+Has anyone had success getting a stuck MITRE-assigned record published?
 
-Problem types
--------------
-- CWE-190 Integer Overflow or Wraparound
+Thanks,
+Daniil
 
-Solutions
----------
-Upgrade to XML-LibXML 2.0211 or later.
-
-References
-----------
-https://github.com/cpan-authors/XML-LibXML/issues/135
-https://github.com/cpan-authors/XML-LibXML/pull/142
-https://github.com/cpan-authors/XML-LibXML/commit/f8afb1a51da2762a31fe2199198bfebf77db4e73.patch
-https://metacpan.org/release/TODDR/XML-LibXML-2.0211/changes
-
-Timeline
---------
-- 2026-05-07: Issue reported.
-- 2026-05-19: Version 2.0210_11 released with fix.
-
+Sent with [Proton Mail](https://proton.me/mail/home) secure email.
