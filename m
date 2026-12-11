@@ -1,32 +1,38 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/5
-Message-ID: <Oth7UyPBA5Xv_nUYbijfBG0Mcr1ixJ6wivd3B5OYUhVCEslm0FIGJLuDT7jFJwC8f_o2FN7qnZ4NlhxfryXtT2JD2UeBUzIGoX9v7_anA9w=@protonmail.com>
-Date: Fri, 11 Dec 2026 12:45:57 +0000
-From: totekuh <totekuh@...tonmail.com>
-To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
-Subject: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/8
+Message-ID: <463fd950-f59c-7a9c-52cc-ac72809ed67d@apache.org>
+Date: Fri, 11 Dec 2026 11:50:48 +0000
+From: Tim Allison <tallison@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-149050: Apache Tika: Package-depth and expansion-ratio limits not enforced in RecursiveParserWrapper 
 Content-Type: text/plain; charset=utf-8
 
-Subject: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
+Severity: 
+    CVSS 4.0: 6.9 (medium) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N
 
-Hi,
+Affected versions:
 
-I'm having trouble getting a CVE record published and would appreciate any suggestions.
+- Apache Tika 3.0.0-BETA2 before 3.4.0
+- Apache Tika 4.0.0-alpha-1 before 4.2.0
 
-CVE-2026-79062 was assigned by MITRE on September 9, 2026 for a pre-auth heap buffer overflow in MediaTek's mt_wifi kernel driver. The vulnerability affects 10+ chipsets across multiple vendors.
+Description:
 
-The vulnerability has been public since December 7, but the CVE record is still in RESERVED status on cve.org. Several vendors have already published advisories referencing it:
+Allocation of Resources Without Limits or Throttling in RecursiveParserWrapper in Apache Tika 3.0.0-BETA2 through 3.3.3 and 
+  4.0.0-alpha-1 through 4.1.0 on all platforms allows an attacker who can supply a file to exceed the documented limits on 
+  nested-package depth and output expansion ratio via a crafted file parsed through the /rmeta endpoint of tika-server or tika-app 
+  -J. The limits were applied on other parse paths but not on this one.
 
-- MediaTek December 2026 Security Bulletin (live Dec 7): https://www.mediatek.com/product-security-bulletin/december-2026
-- ipTIME patch advisory covering 112 router models: https://iptime.com/support/security/CVE-2026-79062
-- Keenetic patched in KeeneticOS 5.2
-- CERT/CC vulnerability note (VU#171529) is scheduled for Dec 14
+  Apache Tika does not treat resource exhaustion inside a single parse as a vulnerability in general; this issue is accepted because 
+  a documented limit was not applied.
 
-I filed an RBP report (CAN-2026-2047104) on Dec 7 and followed up twice by email, but haven't received a response. TP-Link is also waiting on the record to publish their own advisory.
+  Users are recommended to upgrade to version 3.4.0 or 4.2.0, which fixes this issue.
 
-Has anyone had success getting a stuck MITRE-assigned record published?
+Credit:
 
-Thanks,
-Daniil
+Girish Konda (finder)
 
-Sent with [Proton Mail](https://proton.me/mail/home) secure email.
+References:
+
+https://tika.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-149050
+
