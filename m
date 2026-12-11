@@ -1,27 +1,37 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/13
-Message-ID: <ce06cb9d-8376-c7f1-44d8-ad46872d1c93@apache.org>
-Date: Fri, 11 Dec 2026 13:25:22 +0000
-From: Colm O hEigeartaigh <coheigea@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/9
+Message-ID: <2c661815-1f7e-3451-e6a9-bcfbf023fc65@apache.org>
+Date: Fri, 11 Dec 2026 11:51:00 +0000
+From: Tim Allison <tallison@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-123795: Apache CXF: ClaimsAuthorizingInterceptor may skip @Claim requirements 
+Subject: CVE-2026-149053: Apache Tika: tika-server chunked uploads exceed maxRequestSizeBytes on disk 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+Severity: 
+    CVSS 4.0: 6.9 (medium) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N
 
 Affected versions:
 
-- Apache CXF 4.2.0 before 4.2.5
-- Apache CXF 4.0.0 before 4.1.10
-- Apache CXF before 3.6.14
+- Apache Tika 4.0.0 before 4.2.0
 
 Description:
 
-In Apache CXF, ClaimsAuthorizingInterceptor stored @Claim rules by method name only, and recorded an empty rule for every method without a @Claim annotation. As a result, an unannotated overload could remove the claim requirements of an annotated method with the same name, and @Claim annotations declared on interfaces were ignored, allowing any authenticated caller to invoke the protected method regardless of their claims. Users are recommended to upgrade to 4.2.5, 4.1.10 or 3.6.14, which fix the issue.
+Allocation of Resources Without Limits or Throttling in tika-server in Apache Tika 4.0.0 through 4.1.0 on all platforms allows a 
+  client to consume temporary disk space beyond the configured maxRequestSizeBytes limit via a request body sent with chunked 
+  transfer encoding. The server rejected the over-limit request, but the remainder of the body was still read and written to 
+  temporary storage.
+
+  Clients of tika-server are expected to be trusted; this issue is accepted because a limit set by the operator was not applied.
+
+  Users are recommended to upgrade to version 4.2.0, which fixes this issue. Users who cannot upgrade can enforce a request-size 
+  limit at a reverse proxy.
+
+Credit:
+
+HaTaeHoon (@dpfkdlemtp) (finder)
 
 References:
 
-https://github.com/apache/cxf/commit/7816e8e7022fb1a56f382e06fdcce9069797ef7c
-https://cxf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-123795
+https://tika.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-149053
 
