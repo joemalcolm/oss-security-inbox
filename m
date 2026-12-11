@@ -1,40 +1,31 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/12/4
-Message-ID: <CAAHN_R39OvyM1kL482BP8V5ESHc8D-fo+PPw5O5JaFor-EuLwQ@mail.gmail.com>
-Date: Fri, 11 Dec 2026 22:57:02 -0500
-From: Siddhesh Poyarekar <siddhesh.poyarekar@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/12
+Message-ID: <6af970c4-fcff-84cb-f686-ca63f9cd49a0@apache.org>
+Date: Fri, 11 Dec 2026 13:21:39 +0000
+From: Colm O hEigeartaigh <coheigea@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: The GNU C Library security advisories update for 2026-12-11
+Subject: CVE-2026-123794: Apache CXF: OAuthScopesFilter can apply the wrong @Scopes rule to overloaded or overridden methods 
 Content-Type: text/plain; charset=utf-8
 
-The following security advisories have been published:
+Severity: low 
 
-GLIBC-SA-2026-0037:
-===================
-Potential buffer overread with crafted DNS response and RES_NOAAAA
+Affected versions:
 
-An application processing a crafted response from a compromised DNS
-server with RES_NOAAAA set in the GNU C Library versions 2.36 or later
-may potentially crash due to a read beyond buffer bounds.
+- Apache CXF 4.2.0 before 4.2.5
+- Apache CXF 4.0.0 before 4.1.10
+- Apache CXF before 3.6.14
 
-The __res_noaaaa internal function assumes a well formed DNS response
-and when it does not receive one, it fails to set its input `result`
-length variable, leaving it uninitialized.  Subsequently, result
-processing internal routines may assume an incorrect response buffer
-length due to that variable being either uninitialized or stale and
-potentially read beyond the response buffer.  Information from these
-reads is not user-available, so the worst case impact is an application
-crash.
+Description:
 
-CVE-Id: CVE-2026-148716
-Public-Date: 2026-12-09
-Vulnerable-Commit: f282cdbe7f436c75864e5640a409a10485e9abb2 (2.36)
-Reported-By: Ekalabya Ghosh
-CVSS: CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L - 3.1
+In Apache CXF, OAuthScopesFilter stored @Scopes rules by method name only, so overloaded or overridden JAX-RS resource methods could share one rule. As a result, a method requiring a privileged scope could be invoked with a token holding only a weaker scope. Users are recommended to upgrade to 4.2.5, 4.1.10 or 3.6.14, which fix the issue.
 
+Credit:
 
-Notes:
-======
+Abhishek Kushwaha(abhishekkushwaha4u) (finder)
 
-Published advisories are available directly in the project git repository:
-https://sourceware.org/git/?p=glibc.git;a=tree;f=advisories;hb=HEAD
+References:
+
+https://github.com/apache/cxf/commit/832021f8e623721ec9e17e522f173fc915a366ee
+https://cxf.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-123794
+
