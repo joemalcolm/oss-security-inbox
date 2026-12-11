@@ -1,43 +1,64 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/1
-Message-ID: <cb3b86d8-909e-41d8-9b10-bf1a5a2fa928@oracle.com>
-Date: Thu, 10 Dec 2026 17:37:18 -0800
-From: Alan Coopersmith <alan.coopersmith@...cle.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/3
+Message-ID: <1ddd4559-c64c-465f-af15-3467a1a7425f@gentoo.org>
+Date: Thu, 10 Dec 2026 20:55:45 -0500
+From: Eli Schwartz <eschwartz@...too.org>
 To: oss-security@...ts.openwall.com
-Subject: Unpatched vulnerabilities in orjson
+Subject: Re: Unpatched vulnerabilities in orjson
 Content-Type: text/plain; charset=utf-8
 
-https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/
-discloses vulnerabilities found by Trail of Bits & OpenAI in the open source
-orjson Python module from https://github.com/ijl/orjson and their unsuccessful
-attempts to work with the maintainer to fix them.
+On 12/10/26 8:37 PM, Alan Coopersmith wrote:
+> https://blog.trailofbits.com/2026/12/10/unpatched-critical-
+> vulnerabilities-in-orjson/
+> discloses vulnerabilities found by Trail of Bits & OpenAI in the open
+> source
+> orjson Python module from https://github.com/ijl/orjson and their
+> unsuccessful
+> attempts to work with the maintainer to fix them.
 
-It states:
-> Unpatched vulnerabilities in orjson, a Python library for working with
-> JSON, can allow arbitrary code execution when serializing untrusted
-> data and allow attackers to alter what an application reads when
-> parsing untrusted JSON. Trail of Bits and OpenAI independently found
-> vulnerabilities in the library, and both teams demonstrated code
-> execution in their tests. We consider these vulnerabilities to be a
-> severe risk, as about 3,000 packages depend on orjson directly and
-> 17,000 depend on it indirectly; the library is downloaded around eight
-> million times per day.
-> 
-> There is no patched upstream release of orjson. Despite repeated
-> outreach attempts, the maintainer did not acknowledge or fix these
-> vulnerabilities. Starting on August 6, 2026, Trail of Bits reached out
-> to the maintainer twice, and OpenAI and CERT also tried to make
-> contact. Seth Larson from the Python Software Foundation received only
-> a single reply from the maintainer, and followed up several
-> times. Meanwhile, the maintainer shipped two new orjson releases
-> without fixing the reported issues.
-> 
-> If you use orjson, migrate to the Python standard library’s json
-> module or to pydantic_core if they meet your performance and API
-> needs. If you can’t switch right away, use meteorjson, our temporary
-> fork, while you plan a longer-term migration.
-> 
-> Affected versions include the latest orjson 3.13.0 version, the entire
-> 3.12.x and 3.11.x series, and releases going back at least to orjson
-> 3.10.6 (released in July 2024). Older versions may also be affected,
-> so do not downgrade as a workaround.
+
+>> There is no patched upstream release of orjson. Despite repeated
+>> outreach attempts, the maintainer did not acknowledge or fix these
+>> vulnerabilities. Starting on August 6, 2026, Trail of Bits reached out
+>> to the maintainer twice, and OpenAI and CERT also tried to make
+>> contact. Seth Larson from the Python Software Foundation received only
+>> a single reply from the maintainer, and followed up several
+>> times. Meanwhile, the maintainer shipped two new orjson releases
+>> without fixing the reported issues.
+
+
+Of particular note, upstream orjson deactivated their issues/PRs (and
+called this out on January 9 2026 via a commit whose commit message was,
+in full, "build, clippy misc"[1]) so *nobody* can contact them about
+anything. You could email the maintainer's personal email, but it's a
+rather un-promising sign regarding the likelihood of the project being
+useful for anyone to depend on. Steps have explicitly been taken to
+indicate an unwillingness to listen to bug reports. Purportedly this is
+"due to signal-to-noise ratio".
+
+Long before then, it still wasn't really a healthy environment for
+collaboration or getting the maintainer to care about your concerns. It
+was, frankly, a *real problem* whenever any distribution packages
+depended on it. Which in principle is fine, people should be able to
+scratch an itch and publish it in the open, but it's frankly not
+marketed that way and even the new README claim doesn't have pretensions
+of claiming such. And if this was about the LLM Slopocalypse then
+codeberg would have been a more tactical move than turning into an
+island and pullling up all the drawbridges on all sides.
+
+So yeah, "signal to noise ratio" sounds more like "github finally
+supports disabling PRs, which I've wanted to do for years already, yippee".
+
+Nobody should be using orjson if they value having a working
+relationship with their dependency tree. And, erm, that includes when
+security issues turn up, yeah. :)
+
+
+[1]:
+https://github.com/ijl/orjson/commit/d58168733189f82b3fd0c058dff73e05d09202e6
+
+-- 
+Eli Schwartz
+
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (237 bytes)
