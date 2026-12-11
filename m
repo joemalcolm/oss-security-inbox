@@ -1,42 +1,37 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/40
-Message-Id: <E1xc7QO-00000004aSe-2gt5@xenbits.xenproject.org>
-Date: Fri, 11 Dec 2026 20:41:04 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/39
+Message-Id: <E1xc7QT-00000004aUe-0Bnq@xenbits.xenproject.org>
+Date: Fri, 11 Dec 2026 20:41:09 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 550 v1 (CVE-2026-142567) - x86: Compat XENMEM_increase_reservation can hit BUG()
+Subject: Xen Security Advisory 551 v1 (CVE-2026-142568) - x86/pv: NULL cpu_policy pointer dereference during emulation
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-142567 / XSA-550
+           Xen Security Advisory CVE-2026-142568 / XSA-551
 
-         x86: Compat XENMEM_increase_reservation can hit BUG()
+     x86/pv: NULL cpu_policy pointer dereference during emulation
 
 ISSUE DESCRIPTION
 =================
 
-Logic in compat_memory_op() takes the guest 32bit data format, converts
-it to the 64bit format to pass to the native do_memory_op() hypercall,
-then converts the results back to the guest's 32bit format.  One check
-it makes is to confirm that no truncation has occurred.
-
-Usage of the XENMEM_increase_reservation in 32bit HVM or PVH mode can
-hit a stale check inside of Xen.
+Xen uses the x86 emulator for various cases when a PV guest hits a
+fault.  Two paths did not set up the input state for the emulator
+correctly, causing the emulator to fall over a NULL pointer.
 
 IMPACT
 ======
 
-A buggy or malicious HVM or PVH guest can crash Xen, leading to a host
-DoS.
+A buggy or malicious PV guest can crash Xen, leading to a host DoS.
 
 VULNERABLE SYSTEMS
 ==================
 
-Xen versions 4.9 and onwards are vulnerable.  Xen versions 4.8 and older
-are not vulnerable.
+Xen versions 4.13 and onwards are vulnerable.  Xen versions 4.12 and
+older are not vulnerable.
 
 Only x86 systems are vulnerable.  Arm systems are not vulnerable.
 
@@ -56,17 +51,23 @@ subsequently reported by Anthropic's OSS-Scanner service.
 RESOLUTION
 ==========
 
-Applying the attached patch resolves this issue.
+Applying the appropriate attached patch resolves this issue.
 
 Note that patches for released versions are generally prepared to
 apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-xsa550.patch           xen-unstable - Xen 4.17.x
+xsa551.patch           xen-unstable - Xen 4.21.x
+xsa551-4.20.patch      Xen 4.20.x - Xen 4.19.x
+xsa551-4.18.patch      Xen 4.18.x
+xsa551-4.17.patch      Xen 4.17.x
 
-$ sha256sum xsa550*
-c1b738351cc326f203c0b0b12a228df715b7899ea0d580f70d3e48e57067b3bb  xsa550.patch
+$ sha256sum xsa551*
+76a2639f3920e83390c60f873b7599efbd34902c0dee43e95da579d9d8e0f5a3  xsa551.patch
+30149ef19870604cc39b971cd9383d691efd2c8387567d209ef0ce7c021c1d58  xsa551-4.17.patch
+63ec9e7b77004bd8d07107d9ab88a2424e3dcbbc7570d34536bef898a21e036e  xsa551-4.18.patch
+9c2d093da28535513cc08bb529da7d4004598ede9e00377368a720c45de51da2  xsa551-4.20.patch
 $
 
 NOTE REGARDING LACK OF EMBARGO
@@ -75,14 +76,20 @@ NOTE REGARDING LACK OF EMBARGO
 The issue was (also) reported in public.
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmscX6QMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZLbMH/2NTiZykkGYj1KK6+cJZyA0C33gETcSl8u2xu3Pd
-BHVkbxXw5kQnw1h0tGu69PI2VgCWCFKLfn22neIUo7mVPsQhB+GbcNo3twbI3OMx
-mrtMyO1Ybf5+zv4JaQ3F5yV2/IleJPq4VDE1/QrEJSkJg9G8Pc3dYunQOlfsJ9yc
-MHOnzmVPj8fRMDvCXyl4n9qHyYexhxzMEeqOTDgFFg5LZb4DonIdGKUHaRXnmLrF
-afA+MYZ5bs99X6VgrIV/YBXMX+zrVvXWBIIf4wGn+JjLk5Knv92te9xBJl4V1T6X
-KVuQvhZcgimKqFytDXZKcP4tVkuYgUDzew2t4xd5y+SOJYI=
-=xCdX
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmscX6UMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZ0xUIAM2K3OjETHwEd9Db5SmVB2efSTdXpoH6QXquWVBv
+9wmuxs86yCxwWYVdJ7OBmwZm4z9fGoFTsZ6EP+e8+QpYH7oSC53K+2LhoBpjak6v
+AHrM2zrbSTBJU36yfYC0pg5udb5BI7TvIJiZw58Tr1gYW0EmVucrNKKIcW2C/pvy
+SpHUD0VRCc3bie4MVKHzJBeKp+wqZAJU0PQOjKH94ic/NPXJKY9x+FVD4ugEYwnw
+bJ3UGUKqNCwGYYPp8TaEqM0lcxDWQlX2lBwa4AjZ4WCOKc1vh1ov0CTghO5gZCZN
+ofhlq0ipJ5NG5/EIWuHvF7yef/8zg7T4G2weY2RVakZsoHk=
+=e22J
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa550.patch" of type "application/octet-stream" (3474 bytes)
+Download attachment "xsa551.patch" of type "application/octet-stream" (7840 bytes)
+
+Download attachment "xsa551-4.17.patch" of type "application/octet-stream" (6656 bytes)
+
+Download attachment "xsa551-4.18.patch" of type "application/octet-stream" (6667 bytes)
+
+Download attachment "xsa551-4.20.patch" of type "application/octet-stream" (7920 bytes)
