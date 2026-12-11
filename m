@@ -1,35 +1,43 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/6
-Message-ID: <f063aa7b-c2b5-e7e5-1c50-2d323049bab8@apache.org>
-Date: Fri, 11 Dec 2026 11:50:16 +0000
-From: Tim Allison <tallison@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/37
+Message-ID: <7cbf7e19-e462-4e37-97ab-f2c603c2d449@gatewaygeomatics.com>
+Date: Fri, 11 Dec 2026 16:58:10 -0400
+From: Jeff McKenna <jmckenna@...ewaygeomatics.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-148997: Apache Tika: tika-grpc does not enforce client-certificate requirement when trust collection is missing 
+Subject: MapServer 8.6.7 security release
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 4.0: 8.3 (high) CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:L/SC:N/SI:N/SA:N
+Here are the security advisories for this MapServer 8.6.7 release:
 
-Affected versions:
+   1. Critical: SQL injection via PropertyIsLike literal in MSSQL driver 
+advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-5w5w-2385-fggq
+   2. High: WCS GetCoverage TIME filter SQL injection advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-qw8v-q578-hwx5
+   3. High: MSSQL SQL injection advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-r94g-g65w-vjxr
+   4. Critical: SQL injection in OGR, MSSQL 2008, and Oracle Spatial 
+filter via OGC API Features and itemquery advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-4jrx-3wx7-6pm4
+   5. High: PostGIS itemquery SQL Injection advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-rmjj-g3j8-p473
+   6. Moderate: OGR SQL injection advisory: 
+https://github.com/MapServer/MapServer/security/advisories/GHSA-7j2h-58cc-4c74
 
-- Apache Tika 3.0.0-BETA2 before 4.0.0
 
-Description:
+Download MapServer 8.6.7 from https://mapserver.org
 
-Missing Authentication for Critical Function in tika-grpc in Apache Tika 3.0.0-BETA2 through 3.3.2, 4.0.0-alpha-1 and 4.0.0-beta-1 
-  on all platforms allows a client with network access to call the gRPC service without a client certificate via a server started 
-  with --client-auth-required but without a readable --trust-cert-collection file, or with --client-auth-required but without 
-  --secure.
 
-  Users are recommended to upgrade to version 3.3.3 or 4.0.0, which fixes this issue. Users who cannot upgrade should confirm that 
-  both --secure and a valid --trust-cert-collection are set.
+-jeff
 
-Credit:
 
-Priyank Nigam Affiliation: Microsoft Security Engineering (finder)
 
-References:
+-- 
+Jeff McKenna
+GatewayGeo: Developers of MS4W, & offering MapServer Consulting/Dev
+co-founder of FOSS4G
+http://gatewaygeo.com/
 
-https://tika.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-148997
+
+
 
