@@ -1,33 +1,38 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/16
-Message-ID: <13339897-ed8d-ae3d-ca78-ed0cd6747432@apache.org>
-Date: Fri, 11 Dec 2026 14:57:30 +0000
-From: Dominik Riemer <riemer@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/36
+Message-ID: <38bcc02c-9b0c-429a-b9a7-390e9771c676@oracle.com>
+Date: Fri, 11 Dec 2026 11:45:31 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-129458: Apache StreamPipes: Incorrect authorization allows modification of another user's adapter 
+Subject: CPython: [CVE-2026-147483] http.client accepts responses with conflicting Content-Lengths, enabling response splitting
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
 
-Affected versions:
 
-- Apache StreamPipes 0.97.0 before 0.99.0
 
-Description:
+-------- Forwarded Message --------
+Subject: 	[Security-announce][CVE-2026-147483] http.client accepts responses 
+with conflicting Content-Lengths, enabling response splitting
+Date: 	Fri, 11 Dec 2026 09:51:15 -0500
+From: 	Brett Smith <brett.smith@...hon.org>
+Reply-To: 	security-sig@...hon.org
+To: 	security-announce@...hon.org
 
-Incorrect Authorization in Apache StreamPipes allows an authenticated user with adapter-write privileges to modify another user's adapter. The update endpoint checks access using a stream identifier supplied in the request, while updating the adapter identified independently in the same request. A caller able to supply the target adapter identifiers can substitute a permitted stream identifier and bypass the intended object-level check. 
+There is a MEDIUM severity vulnerability affecting CPython.
 
-This issue affects Apache StreamPipes: from 0.97.0 before 0.99.0.
+When http.client parsed a server response with multiple Content-Length
+headers, it arbitrarily chose one to accept. This could enable response
+splitting attacks if the client is behind a proxy or similarly deployed.
 
-Users are recommended to upgrade to version 0.99.0, which fixes the issue.
+Please see the linked CVE ID for the latest information on affected
+versions:
 
-Credit:
+* <https://www.cve.org/CVERecord?id=CVE-2026-147483>
+* <https://github.com/python/cpython/issues/163335>
+* <https://github.com/python/cpython/pull/163346>
 
-Aleksandar Djordjevic (finder)
-NguyenManhCuong (finder)
+_______________________________________________
+Security-announce mailing list -- security-announce@...hon.org
+https://mail.python.org/mailman3//lists/security-announce.python.org
 
-References:
-
-https://streampipes.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-129458
 
