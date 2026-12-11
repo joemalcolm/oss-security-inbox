@@ -1,38 +1,32 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/12/3
-Message-ID: <bf86e900-e9c2-8203-65f9-7711ab57b746@apache.org>
-Date: Sat, 12 Dec 2026 00:55:52 +0000
-From: Claude Brisson <cbrisson@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/24
+Message-ID: <884df386-62b3-3ef3-6144-af89ca3ffb19@apache.org>
+Date: Fri, 11 Dec 2026 13:36:33 +0000
+From: Colm O hEigeartaigh <coheigea@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-136121: Apache Velocity Engine: SecureUberspector lets templates read system properties 
+Subject: CVE-2026-145155: Apache CXF: Subject certificate constraints not applied to SAML tokens processed by SamlTokenInterceptor 
 Content-Type: text/plain; charset=utf-8
 
 Severity: low 
 
 Affected versions:
 
-- Apache Velocity Engine 1.5 before 2.5
+- Apache CXF 4.2.0 before 4.2.5
+- Apache CXF 4.0.0 before 4.1.10
+- Apache CXF before 3.6.14
 
 Description:
 
-Incomplete list of disallowed inputs in the SecureUberspector of Apache
-Velocity Engine 1.5 through 2.4.1 allows a template author to read JVM
-system properties via Integer.getInteger(), Long.getLong() and
-Boolean.getBoolean().
-
-Applications that let untrusted users write templates are exposed even with
-the SecureUberspector enabled. Only values that these methods can parse are
-disclosed, and no code execution is possible this way.
-
-Users are recommended to upgrade to version 2.5, which fixes the issue.
+When a SOAP endpoint is secured with a WS-SecurityPolicy SamlToken policy without a security binding, and the request is processed in the default (DOM, non-streaming) mode, the SamlTokenInterceptor validates the signature of the SAML assertion without applying the subject DN constraints configured via the security.subject.cert.constraints property. If the signature trust store contains a CA certificate, and security.subject.cert.constraints is used to restrict which certificates issued by that CA may sign SAML assertions (for example, to the certificate of a particular STS or IdP), then an attacker who holds the private key of any other certificate issued by that CA can sign an assertion with an arbitrary subject and attributes, and it will be accepted. The streaming (StAX) interceptor installed for the same policy enforces the constraints correctly.
+Users are recommended to upgrade to versions 4.2.5 or 4.1.10 or 3.6.14 which fix this issue.
 
 Credit:
 
-n0mi1k (finder)
-MopMonk-AI (finder)
+Rongen Wang and Haobo Huang of NitroHex Security LLC (finder)
 
 References:
 
-https://velocity.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-136121
+https://github.com/apache/cxf/commit/200e5586975b0c1b4890464588d9cb112a5c3d0e
+https://cxf.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-145155
 
