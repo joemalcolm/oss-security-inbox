@@ -1,38 +1,42 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/8
-Message-ID: <463fd950-f59c-7a9c-52cc-ac72809ed67d@apache.org>
-Date: Fri, 11 Dec 2026 11:50:48 +0000
-From: Tim Allison <tallison@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/26
+Message-ID: <042ed3e5-ec30-c9be-acc3-82eabd454367@apache.org>
+Date: Fri, 11 Dec 2026 14:55:17 +0000
+From: Dominik Riemer <riemer@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-149050: Apache Tika: Package-depth and expansion-ratio limits not enforced in RecursiveParserWrapper 
+Subject: CVE-2026-46742: Apache StreamPipes: Data Explorer: InfluxQL Injection via Unsanitized Input 
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 4.0: 6.9 (medium) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N
+Severity: important 
 
 Affected versions:
 
-- Apache Tika 3.0.0-BETA2 before 3.4.0
-- Apache Tika 4.0.0-alpha-1 before 4.2.0
+- Apache StreamPipes 0.69.0 through 0.98.0
 
 Description:
 
-Allocation of Resources Without Limits or Throttling in RecursiveParserWrapper in Apache Tika 3.0.0-BETA2 through 3.3.3 and 
-  4.0.0-alpha-1 through 4.1.0 on all platforms allows an attacker who can supply a file to exceed the documented limits on 
-  nested-package depth and output expansion ratio via a crafted file parsed through the /rmeta endpoint of tika-server or tika-app 
-  -J. The limits were applied on other parse paths but not on this one.
+Improper Neutralization of Special Elements in Data Query Logic vulnerability.
 
-  Apache Tika does not treat resource exhaustion inside a single parse as a vulnerability in general; this issue is accepted because 
-  a documented limit was not applied.
 
-  Users are recommended to upgrade to version 3.4.0 or 4.2.0, which fixes this issue.
+
+Authenticated users could exploit a query injection issue in the Apache StreamPipes data explorer, where untrusted REST query parameters were insufficiently neutralized before being incorporated into `GROUP BY` clauses and passed to the downstream query parser.
+
+
+
+
+This issue affects undefined: from 0.69.0 through 0.98.0.
+
+
+
+Users are recommended to upgrade to version 0.99.0, which fixes the issue.
 
 Credit:
 
-Girish Konda (finder)
+Andrea Cosentino from Apache Software Foundation (finder)
+n0mi1k (finder)
 
 References:
 
-https://tika.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-149050
+https://streampipes.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-46742
 
