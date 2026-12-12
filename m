@@ -1,105 +1,231 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/12/5
-Message-ID: <CAHhJDrfNLGrP35vxUFWdsVeSR3xn6TG-978mtZq8y6nYMTzO-g@mail.gmail.com>
-Date: Sat, 12 Dec 2026 09:22:04 +0300
-From: Mohammed al-Ramadany <me@...jective.work>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/13/1
+Message-ID: <CAK3hNHaLPS7VRMsP8Nd3P4_hgVoiOoB6C55CvnCyHCpFRwGUfA@mail.gmail.com>
+Date: Sat, 12 Dec 2026 15:49:52 -0800
+From: Abhinav Agarwal <abhinavagarwal1996@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: MediaTek mt_wifi AP driver: WPA2/WPA3 authentication bypass, SAE key recovery, pre-auth DoS, and more
+Subject: Merge DICOM Toolkit 5.23.0: unauthenticated decoder stack exhaustion, worklist SCP stack and heap overflows, worklist patient identity corruption
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+Merge DICOM Toolkit is a C/C++ DICOM SDK from Merge Healthcare
+(Merative). This post covers four vulnerabilities that a DICOM peer can
+trigger without credentials. Finding 1 is in the closed-source core
+library (mc3adv) and is fixed in 5.23.0 Patch 01. Findings 2-4 are in
+the Modality Worklist / MPPS server source shipped with the toolkit
+(mc3apps/work_scp.c). The Patch 01 release notes do not list them as
+fixed.
 
-A note on topicality first: mt_wifi is MediaTek's proprietary Wi-Fi
-access point driver, not open source software. I'm posting here
-because it ships in the stock firmware of many routers that people on
-this list run or support (GL.iNet, ASUS, Xiaomi, TP-Link, Cudy and
-others), and because the practical fix for many of them is to move to
-OpenWrt and the open source mt76 driver. If that is off-topic, please
-drop this message.
+Product: Merge DICOM Toolkit (C/C++), Merge Healthcare Incorporated, an
+affiliate of Merative US, L.P.
+Tested: 5.23.0, Linux x86_64, package
+30-02518-00_DICOM_C_5_23_0_lnx64_008-91132.
+Also present: once line endings are normalised, mc3apps/work_scp.c is
+byte identical in the 5.23.0 Windows package. The same code paths are in
+5.22.0 for macOS.
+Fixed: finding 1 in 5.23.0 Patch 01 (COM-7115). Findings 2-4: no fix
+listed.
+CVE: requested from CISA on 2026-12-11, not yet assigned.
+CVSS: my own v3.1 assessment.
 
-Unlike mt76, mt_wifi does not use hostapd: it runs authentication, the
-4-way handshake, SAE and WPS inside the kernel.
+Line numbers refer to mc3apps/work_scp.c in the 5.23.0 Linux package.
+Findings 1, 2 and 4 were reproduced on stock vendor-makefile builds with
+ASLR enabled, no debugger and no binary patching. Finding 3 was
+reproduced under the conditions given in its section.
 
-The issues below were run over the air against my own GL.iNet GL-MT6000
-on firmware 4.11.4 (mt_wifi 7.6.7.1), from a device that does not know
-the Wi-Fi password. This is published without prior coordination.
+Findings
+--------
 
-1. Authentication bypass (WPA3 and WPA2), in two steps.
+1. Uncontrolled recursion in the core library decoder - CWE-674
+CVSS v3.1 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H)
+Status: fixed in 5.23.0 Patch 01 (COM-7115).
 
-   a. An association request that carries a WPS vendor element
-      (dd 04 00 50 f2 04) is accepted without validating its RSN
-      element, on any network with a visible SSID that is not
-      WEP/TKIP-only. WPS does not have to be enabled.
+Path: stor_scp Handle_Association -> MC_Read_Message -> mc3adv.so:
+MCI_StreamToMessage -> EncodeTheValue -> OBOWroutine ->
+MCI_StreamToMessage -> ...
 
-   b. A refused association leaves its AKM on the station entry. A
-      second association through (a) then starts a 4-way handshake in
-      which the PMK is 32 zero bytes and both addresses are
-      00:00:00:00:00:00. Message 1 is never sent, but the ANonce comes
-      from GenRandom(), which is PRF-SHA1 keyed with 32 zero bytes over
-      a MAC address and jiffies. The tick is recovered from any
-      ordinary message 1. The handshake completed after 32 to 40
-      guesses, followed by a DHCP lease. Works on WPA3-only (PMF
-      required) and on WPA2-PSK; on WPA2 no legitimate client is
-      needed.
+These three functions call each other recursively with no depth limit.
+OBOWroutine calls back into MCI_StreamToMessage at mc3adv.so+0x9e62d
+(OBOWroutine+0x76d) with AstartTag=0 and AstopTag=0xFFFFFFFF. It does so
+for every attribute with undefined length (0xFFFFFFFF) whose content is
+Item-delimited, which is the standard encoding for nested Sequences.
+Each cycle uses about 2,688 bytes of stack, so about 3,100 levels
+exhaust an 8 MB stack.
 
-2. Authentication bypass by reusing a stale SAE login. Association
-   from the MAC address of a WPA3 client that logged in earlier and
-   has left is accepted with no SAE exchange and no PMKID. The
-   handshake then runs with a zero PMK and the real addresses, so
-   nothing has to be guessed.
+Trigger: one C-STORE whose dataset holds balanced, undefined-length
+Sequences nested 3,500 deep. The process dies with SIGSEGV in
+EncodeTheValue on the stack guard page. This happened 5 times out of 5
+on fresh processes. The same payload nested 3,000 deep returned status
+0x0000. The sample stor_scp runs each association as a thread of one
+process (stor_scp.c:299). In testing, a separate association that was
+already open died with the process, and new connections were refused.
+The defect is in the shared decoder, so any application that decodes
+peer-supplied datasets through it is exposed in the same way.
 
-3. Unauthenticated frame injection. Plaintext data frames are accepted
-   between association and the end of the 4-way handshake on WPA2, and
-   from a station associated through 1a. The WPA2 case is
-   CVE-2025-20674 (DEVCORE); the fix in MediaTek's 7.6.7.3 source is
-   in none of the 7.6.x firmware images I examined.
+2. Stack buffer overflow in the worklist C-FIND handler - CWE-121
+CVSS v3.1 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H)
 
-4. Passive recovery of WPA3 session keys. RandomByte() is a 32-bit
-   LFSR seeded once from jiffies. The AP's SAE rand and mask are 64
-   consecutive output bytes, and their sum is sent in the clear as the
-   commit scalar. Searching all 2^32 states takes about 10 seconds and
-   gives the PMK of a captured WPA3 login without the password. The
-   generator is known from WPS (CVE-2023-32831, pixiewps); its use for
-   SAE is, as far as I can tell, not.
+Path: HandleAssociation (:351) -> MC_Read_Message (:374) ->
+ProcessCFINDRQ (:431) -> DisposeAttribute (:599-657) -> ProcessCFINDRQ
+strcpy
 
-5. Predictable group key. The group master key equals the group nonce
-   (both from GenRandom in the same tick). See Vanhoef and Piessens,
-   USENIX Security 2016.
+DisposeAttribute reads every handled string attribute into
+char value[PN_LEN] (65 bytes). It always passes PN_LEN to
+MC_Get_Value_To_String, whatever the attribute's VR (:784, :923), and
+stores the value in the attribute list (:941). If the read fails, the
+check at :925-935 only logs it and carries on. ProcessCFINDRQ then
+strcpy()s the values into stack buffers sized for each VR:
 
-6. Client disconnection that bypasses PMF.
+  :566  char procStepStartDate[ DA_LEN*2 ];   /* 22 */
+  :567  char procStepStartTime[ TM_LEN*2 ];   /* 34 */
+  :568  char modality[ CS_LEN ];              /* 17 */
+  :573  char stationAEtitle[ AE_LEN ];        /* 17 */
+  :682  strcpy( stationAEtitle,    attributeRec.value );
+  :685  strcpy( procStepStartDate, attributeRec.value );
+  :688  strcpy( procStepStartTime, attributeRec.value );
+  :694  strcpy( modality,          attributeRec.value );
 
-   a. One spoofed Authentication frame deletes a connected client's
-      station entry: algorithm 1 to the client's own BSS, or algorithm
-      0 to another BSS of the same AP. Related: CVE-2024-20137.
+A 64-character value overruns these buffers by 48, 43, 31 and 48 bytes.
 
-   b. One 4-address data frame naming another client as Address 4
-      deletes that client's entry. GL.iNet 4.11.x requires a completed
-      handshake from the sender; a session from 1b satisfies that.
+Trigger: one MWL C-FIND-RQ with a Scheduled Procedure Step Sequence item
+that carries 64-byte values for Scheduled Station AE Title (0040,0001),
+Modality (0008,0060), Scheduled Procedure Step Start Date (0040,0002) and
+Scheduled Procedure Step Start Time (0040,0003). On the vendor default
+-O3 build, _FORTIFY_SOURCE turns the copy into __strcpy_chk
+(destlen=17). The server aborts in __chk_fail in ProcessCFINDRQ. Builds
+without _FORTIFY_SOURCE use plain strcpy() into the stack frame.
 
-7. Pre-authentication denial of service (router reboot).
+3. Heap buffer overflow in the MPPS N-CREATE / N-SET handler - CWE-787
+CVSS v3.1 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H)
 
-   a. NULL pointer dereference in build_owe_dh_ie(): an association
-      request that lists the OWE AKM without a Diffie-Hellman element.
-      Two frames on a WPA2 network, three on WPA3-only. OWE does not
-      have to be enabled.
+Path: HandleAssociation -> ProcessNCREATERQ (:467, :2099) ->
+ObtainPatientPtr -> SetNCREATERQ (:2380) -> RetrieveAndSetValue (:4944).
+N-SET-RQ reaches the same function through ProcessNSETRQ (:3246) ->
+SetMPPSValues (:3662). MPPS is enabled in the shipped mergecom.app
+(SERVICE_2 = PERFORMED_PROCEDURE_STEP).
 
-   b. NULL pointer dereference in WPABuildPairMsg4(): an unencrypted
-      EAPOL-Key frame shaped like message 3, sent to the AP after a
-      WPA2 association. Three frames.
+(a) RetrieveAndSetValue reads the peer's value into
+char sourceValue[120] (:4956), then:
 
-8. PMF bypass for action frames. The robustness check uses the
-   category byte as received; the dispatcher clears its top bit.
-   Category 0x85 is treated as not robust and handled as category 5.
+  :5030  if ( sourceValueFlag ) {
+  :5032      if ( strlen(sourceValue)+1 > A_databaseStrSize ) {
+                 LogError( ... "Database buffer too small." ... );
+  :5040          strncpy( A_databaseStr, sourceValue, A_databaseStrSize-1 );
+             }
+  :5042      strcpy( A_databaseStr, sourceValue );
+         }
 
-The write-up lists 47 further issues found by fuzzing the driver in
-emulation and by reading the binary, 17 of them memory safety bugs.
-Some match CVEs that MediaTek has published; the fixes are mostly
-absent from shipped firmware.
+The else is missing. The bounded copy always runs again as an unbounded
+strcpy(), so up to 119 bytes are written into the destination whatever
+its size. There are 44 call sites. The smallest destinations are DA_LEN
+(11-byte) fields.
 
-In the firmware images I examined, none fixes 1, 2, 4, 7 or 8.
+(b) The call at :2698-2706 passes PN_LEN (65) as the size of
+perfProcStepRec.performedLocation. That field is SH_LEN (17) bytes
+(workdata.h:116) in a stack struct, so values of 17 to 64 bytes
+overflow without ever reaching the size check.
 
-Write-up, with links into copies of the driver source that third
-parties have published:
-  https://subjective.work/blog/saenguine/en.html
+The destination is a plain char * parameter, so the compiler emits no
+fortify check at any optimisation level. objdump of the -O3 and -O0
+builds shows strcpy@plt, not __strcpy_chk.
 
-Mohammed
+Trigger: SetNCREATERQ writes directly into the live heap PATIENT_REC,
+REQ_PROC_REC and SCH_PROC_STEP_REC list nodes. If an N-CREATE carries no
+Patient ID, the handler creates dummy patient "1" (:2124-2196), so the
+attacker needs no knowledge of the worklist. Request 1 is an N-CREATE
+with a 119-byte Patient's Birth Date (0010,0030). The value is written
+at offset 130 of the 184-byte PATIENT_REC. It overwrites
+requestedProcedureList (offset 176) and continues into the adjacent
+list NODE, whose data_ptr becomes attacker bytes. Request 2 is an
+N-CREATE for patient "1". ObtainPatientPtr -> LLPopNode uses the
+corrupted data_ptr as a memcpy source, and the process faults with
+rsi=0x4141414141414141.
+
+Test conditions: this trace was taken on an -O0 build under gdb, with
+the licence-format check overridden. A gdb marker was written over
+requestedProcedureList. The fatal pointer was the adjacent node's
+data_ptr, which gdb did not modify.
+
+4. Patient identity written before validation, not rolled back - CWE-696
+CVSS v3.1 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N)
+
+Path: as in finding 3. SetNCREATERQ passes fields of the live heap
+PATIENT_REC to RetrieveAndSetValue as destinations: patientName
+(:2599), patientID (:2613), patientBirthDate (:2627) and patientSex
+(:2641). Type 1 Modality is checked later (:2838). When it is missing,
+the function returns at :4993 after those writes, and nothing is rolled
+back. InsertPerfProc (:2870) runs only on success. It attaches the MPPS
+to the requested procedure, and MWL C-FIND returns only procedures with
+an empty performedProcedureStepList (:1106). A missing Type 2 attribute
+is stored as "" (:4995-5006), which blanks the field.
+
+Exploit:
+1. One wildcard MWL C-FIND returns every scheduled patient, together
+   with the Patient ID, Requested Procedure ID and Scheduled Procedure
+   Step ID that the N-CREATE handler looks up.
+2. Send an N-CREATE that names a scheduled patient, sets Patient's Name
+   to a chosen value, omits Patient's Birth Date and Patient's Sex, and
+   omits Modality. The server rejects it after the identity writes.
+3. Later worklist queries from any AE return the real order, with
+   Patient ID, Accession Number, Study Instance UID and Scheduled
+   Procedure Step IDs unchanged, but with the attacker's patient name
+   and a blank birth date and sex.
+
+A conformant N-CREATE makes the same writes, but InsertPerfProc then
+removes the item from the worklist. It is the rejected request that
+leaves the change in place. HandleAssociation discards
+ProcessNCREATERQ's return value and tests a stale status (:467-469), so
+the client receives no failure response. In the sample application the
+store is in memory (workdata.c:1228 opens work.dat read-only), and a
+restart clears the change. I did not run an image acquisition against
+the altered worklist entry.
+
+Fix status
+----------
+
+The vendor says 5.23.0 Patch 01 was released on 2026-12-01. The 5.23.0
+release notes (DICOM-RELN-0001, revision 03, 2026-11-23, Chapter 4)
+list one Patch 01 issue:
+
+  COM-7115  Fixed the issue where DICOM data with unusually deep nesting
+            of sequence items could cause a stack overflow, resulting in
+            an unexpected application termination.
+
+That matches finding 1. Findings 2-4 are not listed, and the vendor has
+confirmed only finding 1. Code derived from work_scp.c needs four
+changes:
+- bound the copies in ProcessCFINDRQ;
+- add the missing else at :5040-5042;
+- pass the real destination sizes to RetrieveAndSetValue;
+- validate an N-CREATE before writing to the worklist records.
+
+Downstream
+----------
+
+The toolkit is licensed for redistribution in imaging products. I have
+not identified or tested any downstream product.
+
+Coordination timeline
+---------------------
+
+2026-10-12  Reported all four findings to Merge (MC3Support@...ative.com).
+2026-10-23  Merge confirmed finding 1; findings 2-4 under investigation.
+2026-11-02  Opened CISA case #717200.
+2026-11-06  Merge asked for 30 more days of embargo; I agreed and set
+            2026-12-10 as the disclosure date.
+2026-12-10  Merge said Merge DICOM Toolkit 5.23 P01 had been released on
+            2026-12-01.
+2026-12-11  Asked CISA to assign CVEs.
+2026-12-12  Public disclosure.
+
+References
+----------
+
+5.23.0 release notes, revision 03; COM-7115 is in Chapter 4 on page 11
+(the file name says 5-21-0):
+https://assets.merative.com/m/2cabf6164096248e/original/COM-6283-Merge-DICOM-Toolkit-5-21-0-Release-Notes.pdf
+
+Credit
+------
+
+Reported by Abhinav Agarwal.
+
