@@ -1,33 +1,59 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/11/31
-Message-ID: <4e82f185-c5bb-f378-2a2f-8b1f17c40097@apache.org>
-Date: Fri, 11 Dec 2026 15:27:00 +0000
-From: Dominik Riemer <riemer@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-102482: Apache StreamPipes: OAuth login does not check for conflicts with existing accounts 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/12/2
+Message-ID: <2f0949a8d0ab51c28deb66598da0da47@cpansec.org>
+Date: Fri, 11 Dec 2026 22:24:07 -0400
+From: Timothy Legge <timlegge@...nsec.org>
+To: Cve Announce <cve-announce@...urity.metacpan.org>, Oss Security <oss-security@...ts.openwall.com>
+Subject: CVE-2026-8246: XML::LibXML versions before 2.0210_11 for Perl abort on an integer overflow when joining more than 2 GiB of SAX character data
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+========================================================================
+CVE-2026-8246                                        CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-8246
 
-- Apache StreamPipes 0.97.0 before 0.99.0
+   Distribution:  XML-LibXML
+       Versions:  before 2.0210_11
+       MetaCPAN:  https://metacpan.org/dist/XML-LibXML
+       VCS Repo:  https://github.com/cpan-authors/XML-LibXML
 
-Description:
 
-When OAuth login is enabled, accounts provisioned from identity provider claims were not checked for conflicts with existing accounts.
-A user of the configured identity provider could be authenticated as an existing account.
+XML::LibXML versions before 2.0210_11 for Perl abort on an integer
+overflow when joining more than 2 GiB of SAX character data
 
-This issue affects Apache StreamPipes: from 0.97.0 before 0.99.0.
+Description
+-----------
+XML::LibXML versions before 2.0210_11 for Perl abort on an integer
+overflow when joining more than 2 GiB of SAX character data.
 
-Users are recommended to upgrade to version 0.99.0, which fixes the issue. Administrators should also check for duplicate accounts with the same username.
+With the join-character-data SAX feature enabled, XML::LibXML::SAX
+buffers each run of character data and joins it in CBufferCharacters.
+CBufferLength sums the buffered chunk lengths in bytes as a signed int,
+so a run longer than 2 GiB wraps the total. The output buffer is sized
+from the wrapped value, and the copy loop detects the mismatch and
+calls abort().
 
-Credit:
+The abort cannot be caught with eval, so one untrusted document ends
+the parsing process.
 
-Aleksandar Djordjevic (reporter)
+Problem types
+-------------
+- CWE-190 Integer Overflow or Wraparound
 
-References:
+Solutions
+---------
+Upgrade to XML-LibXML 2.0211 or later.
 
-https://streampipes.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-102482
+References
+----------
+https://github.com/cpan-authors/XML-LibXML/issues/135
+https://github.com/cpan-authors/XML-LibXML/pull/142
+https://github.com/cpan-authors/XML-LibXML/commit/f8afb1a51da2762a31fe2199198bfebf77db4e73.patch
+https://metacpan.org/release/TODDR/XML-LibXML-2.0211/changes
+
+Timeline
+--------
+- 2026-05-07: Issue reported.
+- 2026-05-19: Version 2.0210_11 released with fix.
 
