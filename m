@@ -1,30 +1,121 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/8
-Message-ID: <0aac755a-0b3c-6497-bfd2-3fca09df66e7@apache.org>
-Date: Mon, 14 Dec 2026 04:28:48 +0000
-From: Rahul Vats <rahulvats@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/13/4
+Message-ID: <d413cd31-c6f0-41d9-bfda-0a68e4f364e6@cpansec.org>
+Date: Sun, 13 Dec 2026 23:23:50 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-140279: Apache Airflow: Logout: revoked API token accepted again when revocation cleanup runs inside the expiry leeway 
+Subject: TimeDate versions before 2.37 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+CVE-2026-124547
+   Date::Parse versions before 2.37 for Perl take quadratic time to
+   strip nested parenthesised comments in str2time and strptime
 
-Affected versions:
+CVE-2026-124548
+   Date::Parse versions before 2.37 for Perl take quadratic time to
+   parse a number followed by a long run of whitespace in str2time and
+   strptime
 
-- Apache Airflow before 3.4.1
 
-Description:
+========================================================================
+CVE-2026-124547                                      CPAN Security Group
+========================================================================
 
-In Apache Airflow, when the periodic revoked-token cleanup ran within `[api_auth] jwt_leeway` (default 10 seconds) of a logged-out token's expiry, the API accepted that token again. Anyone holding a copy of a user's token after logout could use it to get a new token without signing in. Users are advised to upgrade to Apache Airflow 3.4.1 or later.
+         CVE ID:  CVE-2026-124547
 
-Credit:
+   Distribution:  TimeDate
+       Versions:  before 2.37
+       MetaCPAN:  https://metacpan.org/dist/TimeDate
+       VCS Repo:  https://github.com/cpan-authors/TimeDate
 
-Andrew Rukin (Arenadata) (finder)
-Pierre Jeambrun (remediation developer)
 
-References:
+Date::Parse versions before 2.37 for Perl take quadratic time to strip
+nested parenthesised comments in str2time and strptime
 
-https://github.com/apache/airflow/pull/77793
-https://airflow.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-140279
+Description
+-----------
+Date::Parse versions before 2.37 for Perl take quadratic time to strip
+nested parenthesised comments in str2time and strptime.
+
+Date::Parse parses date strings into time values.
+
+Comments are stripped one innermost parenthesised group at a time, each
+time rescanning from the start of the string. A run of nested opening
+parentheses followed by as many closing ones is rescanned once per
+level, so the time grows with the square of the nesting depth. Nothing
+limits the length of the date string. The Date::Language parsers are
+built from the same code.
+
+An attacker who can supply a date string can exhaust CPU.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Workarounds
+-----------
+For deployments that cannot upgrade, reject date strings longer than
+1024 characters before passing them to str2time or strptime.
+
+Solutions
+---------
+Upgrade to TimeDate 2.37 or later.
+
+References
+----------
+https://metacpan.org/release/ATOOMIC/TimeDate-2.36/source/lib/Date/Parse.pm
+https://github.com/cpan-authors/TimeDate/commit/89aa50a5a2e3d673a1e1c9db8556d052a7f1e359.patch
+https://metacpan.org/release/ATOOMIC/TimeDate-2.37/changes
+
+
+========================================================================
+CVE-2026-124548                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-124548
+
+   Distribution:  TimeDate
+       Versions:  before 2.37
+       MetaCPAN:  https://metacpan.org/dist/TimeDate
+       VCS Repo:  https://github.com/cpan-authors/TimeDate
+
+
+Date::Parse versions before 2.37 for Perl take quadratic time to parse
+a number followed by a long run of whitespace in str2time and strptime
+
+Description
+-----------
+Date::Parse versions before 2.37 for Perl take quadratic time to parse
+a number followed by a long run of whitespace in str2time and strptime.
+
+Date::Parse parses date strings into time values.
+
+The regex that matches a day before a month name has two \s*
+quantifiers separated only by an optional ordinal suffix such as "st"
+or "th". When a number is followed by a long run of whitespace and no
+month name, the regex engine tries every split of the run between the
+two quantifiers before failing, so the time grows with the square of
+the run's length. Nothing limits the length of the date string. The
+Date::Language parsers are built from the same code.
+
+An attacker who can supply a date string can exhaust CPU.
+
+Problem types
+-------------
+- CWE-1333 Inefficient Regular Expression Complexity
+
+Workarounds
+-----------
+For deployments that cannot upgrade, reject date strings longer than
+1024 characters before passing them to str2time or strptime.
+
+Solutions
+---------
+Upgrade to TimeDate 2.37 or later.
+
+References
+----------
+https://metacpan.org/release/ATOOMIC/TimeDate-2.36/source/lib/Date/Parse.pm
+https://github.com/cpan-authors/TimeDate/commit/41ff8dacdb701be89843aa30ef5770a50c7d1d77.patch
+https://metacpan.org/release/ATOOMIC/TimeDate-2.37/changes
 
