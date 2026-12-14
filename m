@@ -1,21 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/18
-Message-Id: <0923ED42-9087-45AB-851F-30F31C9E7F89@oxide.computer>
-Date: Mon, 14 Dec 2026 15:28:07 -0500
-From: Dan McDonald <danmcd@...decomputer.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/21
+Message-ID: <874icftpei.fsf@gentoo.org>
+Date: Mon, 14 Dec 2026 23:26:29 +0000
+From: Sam James <sam@...too.org>
 To: oss-security@...ts.openwall.com
-Subject: Re: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
+Subject: Fwd: Security vulnerability fixed in WeeChat 4.10.6
 Content-Type: text/plain; charset=utf-8
 
-On Dec 14, 2026, at 8:20 AM, totekuh <totekuh@...tonmail.com> wrote:
-> 
-> 
-> If anyone has experience getting a stuck RESERVED record unstuck, or knows the right contact, I would appreciate a hint.
 
-You aren't the only one.  The last MITRE one (until illumos became a CNA) has either not been transferred to illumos OR hasn't been published.
+-------------------- Start of forwarded message --------------------
+Date: Sun, 13 Dec 2026 12:27:33 +0100
+From: Sébastien Helleu <flashcode@...shtux.org>
+To: weechat-security@...gnu.org
+Subject: Security vulnerability fixed in WeeChat 4.10.6
 
-I'm watching this thread in case anyone else has clues.
+Hi all,
 
-Thanks,
-Dan
+A security vulnerability has been fixed in WeeChat 4.10.6, which was released
+on December 13th, 2026:
 
+- WSA-2026-35: [Relay] Improper Validation of Array Index
+
+For more information, see the security page:
+https://weechat.org/doc/weechat/security/
+
+-- 
+Sébastien Helleu
+
+web: weechat.org / flashtux.org
+irc: FlashCode @ irc.libera.chat
+
+-------------------- End of forwarded message --------------------
+
+Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
