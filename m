@@ -1,31 +1,34 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/6
-Message-ID: <84d49cbb-d7cc-374a-84e0-2924d3d630a7@apache.org>
-Date: Mon, 14 Dec 2026 04:25:45 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/4
+Message-ID: <47590862-fb78-c87a-0183-8f4dcfba79f9@apache.org>
+Date: Mon, 14 Dec 2026 04:23:27 +0000
 From: Rahul Vats <rahulvats@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-140278: Apache Airflow: Logout revokes only one of several same-named _token cookies 
+Subject: CVE-2026-129508: Apache Airflow: API: GET /backfills authorizes on the body dag_id but lists backfills for the query dag_id 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+Severity: moderate 
 
 Affected versions:
 
-- Apache Airflow before 3.4.1
+- Apache Airflow 3.0.0 before 3.4.1
 
 Description:
 
-In Apache Airflow, logout revoked only one of several same-named `_token` cookies set at different paths (for example after a deployment moved from / to a subpath). An attacker who already held the other token kept API access after the user logged out, until that token expired. This is an incomplete fix of CVE-2026-86473: users who applied the fix for CVE-2026-86473 should also apply this one. Users are advised to upgrade to Apache Airflow 3.4.1 or later.
+In Apache Airflow, the list backfills API endpoint checked permissions against the Dag named in the request body but returned the backfills of the Dag named in the query string. An authenticated user who could read the runs of any one Dag could read other Dags' backfills, including their run configuration. Users are advised to upgrade to Apache Airflow 3.4.1 or later.
 
 Credit:
 
-Andrew Rukin (Arenadata) (finder)
+Antonio Alonso-Stepanov (finder)
+Royce Lu (finder)
+Jay Chen (finder)
+Bo Qu (finder)
+Alex Palinkash (finder)
 Pierre Jeambrun (remediation developer)
 
 References:
 
-https://github.com/apache/airflow/pull/77796
-https://www.cve.org/CVERecord?id=CVE-2026-86473
+https://github.com/apache/airflow/pull/77795
 https://airflow.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-140278
+https://www.cve.org/CVERecord?id=CVE-2026-129508
 
