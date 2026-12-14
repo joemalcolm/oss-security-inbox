@@ -1,59 +1,44 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/13/3
-Message-ID: <043fac84-0f54-4bce-b1c3-0889bd09073d@cpansec.org>
-Date: Sun, 13 Dec 2026 23:04:29 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-151084: Image::ExifTool versions from 13.20 before 13.68 for Perl evaluate Perl code from a JSON object in image metadata when copying tags
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/2
+Message-ID: <afef025f-5627-4795-b2ce-ff8a5e749795@gmail.com>
+Date: Sun, 13 Dec 2026 23:14:50 -0600
+From: Jacob Bachmeyer <jcb62281@...il.com>
+To: oss-security@...ts.openwall.com, Mark Esler <mark@...kesler.com>
+Subject: Re: Re: MediaTek mt_wifi AP driver: WPA2/WPA3 authentication bypass, SAE key recovery, pre-auth DoS, and more
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-151084                                      CPAN Security Group
-========================================================================
+On 12/13/26 18:54, Mark Esler wrote:
+> On Sat, Dec 12, 2026, Mohammed al-Ramadany wrote:
+>> This is published without prior coordination.
+> I've sent your write-up to MediaTek and the router makers it names,
+> and asked MediaTek to assign CVE IDs to the issues that don't have
+> one.
+>
+> I'm all in favor of full disclosure when it helps users. When a vendor
+> sits on a report, telling everyone is often the only way to make it
+> act.
+>
+> Moving to OpenWrt and mt76, as you suggest, avoids mt_wifi's bugs,
+> but it still loads MediaTek's closed chip firmware, where your
+> write-up also found bugs. OpenWrt 25.12 ships MT7986 and MT7981
+> firmware built in 2024-08, and main has 2026-05 builds. I haven't
+> checked whether those are affected.
+>
+> Readers here can make that move, but the people most hurt by how
+> you disclosed this are families and small shops with routers running
+> mt_wifi 7.6.x, who won't hear about any of this. MediaTek may well
+> have been slow, but now the PoC is public and everyone else has to
+> catch up. Until fixed firmware ships, anyone parked outside can get
+> onto those networks without the password or DoS the router.
 
-         CVE ID:  CVE-2026-151084
+There is some possibility that these issues were *already* being 
+exploited in the wild before this disclosure.  I have indirectly heard 
+complaints about mystery WLAN intrusions; the access point models 
+involved were not mentioned, so I do not know if they were 
+MediaTek-based, but an authentication bypass would explain what I know 
+of the incidents.
 
-   Distribution:  Image-ExifTool
-       Versions:  from 13.20 before 13.68
-       MetaCPAN:  https://metacpan.org/dist/Image-ExifTool
 
+-- Jacob
 
-Image::ExifTool versions from 13.20 before 13.68 for Perl evaluate Perl
-code from a JSON object in image metadata when copying tags
-
-Description
------------
-Image::ExifTool versions from 13.20 before 13.68 for Perl evaluate Perl
-code from a JSON object in image metadata when copying tags.
-
-Image::ExifTool reads and writes meta information.
-
-GetValue treats a hash value of any tag with a ValueConv as the tags a
-Composite tag requires, and calls itself on each entry. An entry that
-is itself a hash is taken as tag information, and its ValueConv string
-is passed to eval. With the Struct option set, the JSON reader stores a
-JSON object as such a hash, and the
-AdjustmentsSettingsStatisticsLightMap tag has a ValueConv. A JPEG can
-carry the JSON in EXIF tag 0x9999 (XiaomiSettings).
-
-SetNewValuesFromFile, which serves exiftool -tagsFromFile and tag
-redirections, enables Struct by default.
-
-An attacker who supplies an image or JSON file can run arbitrary Perl
-code as the user who copies its tags or reads it with the Struct
-option.
-
-Problem types
--------------
-- CWE-95 Improper Neutralization of Directives in Dynamically Evaluated
-   Code ('Eval Injection')
-
-Solutions
----------
-Upgrade to Image-ExifTool 13.68 or later.
-
-References
-----------
-https://metacpan.org/release/EXIFTOOL/Image-ExifTool-13.68/diff/EXIFTOOL/Image-ExifTool-13.66#lib/Image/ExifTool.pm
-https://metacpan.org/release/EXIFTOOL/Image-ExifTool-13.68/changes
 
