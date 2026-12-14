@@ -1,35 +1,26 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/21
-Message-ID: <874icftpei.fsf@gentoo.org>
-Date: Mon, 14 Dec 2026 23:26:29 +0000
-From: Sam James <sam@...too.org>
-To: oss-security@...ts.openwall.com
-Subject: Fwd: Security vulnerability fixed in WeeChat 4.10.6
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/14/17
+Message-ID: <d2Ni-zNsLUkOFaAci2QzsSiqf2oXtioEl_Bz8gm603YYStjiInOoVPAhQaNGXX2_yAYF79pDiie-E17EOEf3aTSIYg8CXfCgphL1-4QyxdY=@protonmail.com>
+Date: Mon, 14 Dec 2026 13:20:40 +0000
+From: totekuh <totekuh@...tonmail.com>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: Re: Stuck CVE record: CVE-2026-79062 (MediaTek WiFi driver)
 Content-Type: text/plain; charset=utf-8
 
+Day 7 update:
 
--------------------- Start of forwarded message --------------------
-Date: Sun, 13 Dec 2026 12:27:33 +0100
-From: Sébastien Helleu <flashcode@...shtux.org>
-To: weechat-security@...gnu.org
-Subject: Security vulnerability fixed in WeeChat 4.10.6
+CVE-2026-79062 is still RESERVED. Since the original post:
 
-Hi all,
+- Filed an RBP report (CAN-2026-2047104, Dec 7) - no response
+- CERT/CC VU#171529 coordination ongoing
+- TP-Link said they are holding their advisory until the record publishes
+- MediaTek bulletin has been live since Dec 7
 
-A security vulnerability has been fixed in WeeChat 4.10.6, which was released
-on December 13th, 2026:
+I have four separate submissions to MITRE already with no visible movement on the record.
 
-- WSA-2026-35: [Relay] Improper Validation of Array Index
+If anyone has experience getting a stuck RESERVED record unstuck, or knows the right contact, I would appreciate a hint.
 
-For more information, see the security page:
-https://weechat.org/doc/weechat/security/
+Sincerely,
+Daniil
 
--- 
-Sébastien Helleu
-
-web: weechat.org / flashtux.org
-irc: FlashCode @ irc.libera.chat
-
--------------------- End of forwarded message --------------------
-
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+Sent with [Proton Mail](https://proton.me/mail/home) secure email.
