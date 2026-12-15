@@ -1,127 +1,116 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/6
-Message-ID: <e49e92a1-ae8a-4167-a49f-4d0be22072f5@cpansec.org>
-Date: Tue, 15 Dec 2026 16:38:39 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: oss-security@...ts.openwall.com
-Subject: Clone versions before 0.52 for Perl (2 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/14
+Message-Id: <E1xdRXu-0000000D7Yg-40no@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:22:18 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 541 v3 (CVE-2026-142562) - Arm: incorrect unmap of grants
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-149919
-   Clone versions before 0.52 for Perl copy perl-internal and XS
-   extension magic to the clone, causing memory corruption and binding
-   clones of %ENV and %SIG to the process
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-CVE-2026-151076
-   Clone versions from 0.48_07 before 0.52 for Perl corrupt hash keys
-   containing non-ASCII bytes when cloning a threads::shared hash
+           Xen Security Advisory CVE-2026-142562 / XSA-541
+                              version 3
 
+                    Arm: incorrect unmap of grants
 
-========================================================================
-CVE-2026-149919                                      CPAN Security Group
-========================================================================
+UPDATES IN VERSION 3
+====================
 
-         CVE ID:  CVE-2026-149919
+Add a missing credit.
 
-   Distribution:  Clone
-       Versions:  before 0.52
-       MetaCPAN:  https://metacpan.org/dist/Clone
-       VCS Repo:  https://github.com/cpan-authors/Clone
+ISSUE DESCRIPTION
+=================
 
+On Arm, Xen does not check that the address given to
+GNTTABOP_unmap_grant_ref is where the grant is mapped.  This allows a
+domain to keep a granted page mapped in its second stage translation
+after the grant has been released.
 
-Clone versions before 0.52 for Perl copy perl-internal and XS extension
-magic to the clone, causing memory corruption and binding clones of
-%ENV and %SIG to the process
+No reference to the page is held for such a left-over mapping, so the
+page can be freed and re-used while the domain still has access to it.
 
-Description
------------
-Clone versions before 0.52 for Perl copy perl-internal and XS extension
-magic to the clone, causing memory corruption and binding clones of
-%ENV and %SIG to the process.
+IMPACT
+======
 
-Clone recursively copies Perl data structures.
+A domain can retain access to memory it's no longer supposed to access.
+This can lead to privilege escalation, Denial of Service (DoS) affecting
+the entire host, and information leaks.
 
-clone copies nearly every type of magic from a value to its copy,
-including magic that holds caches, internal pointers or process state.
-A store into a clone of %ENV changes the process environment, and a
-store into a clone of %SIG installs a signal handler. Magic holding
-caches or internal pointers may cause out-of-bounds reads and writes.
+VULNERABLE SYSTEMS
+==================
 
- From version 0.48_03, extension magic with a dup callback is attached
-to the copy with the original's data pointer, and the callback is
-called with NULL parameters. Perl calls this callback only when it
-copies an interpreter for a new thread. A callback that does nothing on
-an unthreaded perl leaves both objects pointing at one C structure. A
-callback that uses its parameters on a threaded perl dereferences NULL.
+All Xen versions from 4.3 onwards are vulnerable.  Xen versions 4.2 and
+earlier are not vulnerable.
 
-When two objects share a C structure, freeing either leaves the other
-using freed memory, and the structure is freed a second time when that
-one is destroyed.
+Only Arm systems are vulnerable.  x86 systems are not vulnerable.
 
-Problem types
--------------
-- CWE-416 Use After Free
-- CWE-476 NULL Pointer Dereference
+MITIGATION
+==========
 
-Solutions
----------
-Upgrade to Clone 0.52 or later.
+There is no known mitigation.
 
-References
-----------
-https://github.com/cpan-authors/Clone/commit/18623b5602edb11490f6e09edbce6d3beab8b1a1.patch
-https://github.com/cpan-authors/Clone/commit/ced8cab5bec14cf1e09d4b46e0de2d427908b395.patch
-https://github.com/cpan-authors/Clone/commit/fcfe3136b51a96d958ef993623ec4fbb4ce5257f.patch
-https://github.com/cpan-authors/Clone/commit/af14b142bf1b5553b8a74e3f2d80c0b046582677.patch
-https://github.com/cpan-authors/Clone/commit/d844ea8456e730b20d2197e97b05febfbc0991da.patch
-https://github.com/cpan-authors/Clone/commit/5f1c78f77643c2aea2ac02a0e96aed01234f407e.patch
-https://metacpan.org/release/ATOOMIC/Clone-0.52/changes
+CREDITS
+=======
 
+This issue was discovered by Michal Orzel of AMD.  It was also
+independently discovered by Yasuaki Torimaru.
 
-========================================================================
-CVE-2026-151076                                      CPAN Security Group
-========================================================================
+RESOLUTION
+==========
 
-         CVE ID:  CVE-2026-151076
+Applying the appropriate attached patch resolves this issue.
 
-   Distribution:  Clone
-       Versions:  from 0.48_07 before 0.52
-       MetaCPAN:  https://metacpan.org/dist/Clone
-       VCS Repo:  https://github.com/cpan-authors/Clone
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
 
+xsa541.patch           xen-unstable - Xen 4.18.x
+xsa541-4.17.patch      Xen 4.17.x
 
-Clone versions from 0.48_07 before 0.52 for Perl corrupt hash keys
-containing non-ASCII bytes when cloning a threads::shared hash
+$ sha256sum xsa541*
+ae5b917a17fd9f5cf06858c4e7895c4eda408a870defc65b4f9300af0476b71c  xsa541.patch
+0e0be48254b45264eb74e7722ce46413466e9724a55b4c98fb3ebb84498da440  xsa541-4.17.patch
+$
 
-Description
------------
-Clone versions from 0.48_07 before 0.52 for Perl corrupt hash keys
-containing non-ASCII bytes when cloning a threads::shared hash.
+DEPLOYMENT DURING EMBARGO
+=========================
 
-Clone recursively copies Perl data structures.
+Deployment of the patches and/or mitigations described above (or
+others which are substantially similar) is permitted during the
+embargo, even on public-facing systems with untrusted guest users and
+administrators.
 
-clone copies a threads::shared hash by iterating it through its tie,
-where each entry holds its key as a scalar. It tests the entry with
-HeKUTF8, which reads a byte of the key length in place of the key's
-flags. On little-endian platforms the test is always true, so every key
-is stored as UTF-8 without converting its bytes. From version 0.50 the
-same applies to a tied hash nested past the recursion limit.
+But: Distribution of updated software is prohibited (except to other
+members of the predisclosure list).
 
-In the copy, a byte-string key with non-ASCII bytes becomes a different
-key if those bytes are valid UTF-8, and malformed UTF-8 if not. Lookups
-by the original keys miss, distinct keys can merge, and a malformed key
-may be read past its end.
+Predisclosure list members who wish to deploy significantly different
+patches and/or mitigations, please contact the Xen Project Security
+Team.
 
-Problem types
--------------
-- CWE-843 Access of Resource Using Incompatible Type ('Type Confusion')
+(Note: this during-embargo deployment notice is retained in
+post-embargo publicly released Xen Project advisories, even though it
+is then no longer applicable.  This is to enable the community to have
+oversight of the Xen Project Security Team's decisionmaking.)
 
-Solutions
----------
-Upgrade to Clone 0.52 or later.
+For more information about permissible uses of embargoed information,
+consult the Xen Project community's agreed Security Policy:
+  http://www.xenproject.org/security-policy.html
+-----BEGIN PGP SIGNATURE-----
 
-References
-----------
-https://github.com/cpan-authors/Clone/commit/fab64f887154d9798632cf29161db171368dd120.patch
-https://metacpan.org/release/ATOOMIC/Clone-0.52/changes
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshMPEMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZXeoIALjiswksX8MDDEqiRMoAvZRFhj7Mx1vKxJyKkeTk
+Eps9FxxtDfmUMDD70gQo7JvjDiJYSsuz3mvDLfA014cwSHSwIu0V7xexNhcsSjWP
+cedqkffmLZxtlseKRzfEBPd2/jOWxYBhsKln/ZP9OZtmoG1zaG/18z21E1DjGLIx
+UxbtMfCi0pBgcHtvSCcFl4OH7U+W9O4MGlIrSFFy7LfRjH2o8QXHY6nxizNq6vlP
+cijtu09xbOenzZVXlPqG7QAaGrDb9WRjEWb89Sh5kwkNCqZpetccNXIwc01dJMyU
+RfmUSbTNuQ/12zHuWcenrOH0pD7PWvTAwtbUHLvF0GXjiw8=
+=uTkD
+-----END PGP SIGNATURE-----
 
+Download attachment "xsa541.patch" of type "application/octet-stream" (2767 bytes)
+
+Download attachment "xsa541-4.17.patch" of type "application/octet-stream" (2760 bytes)
