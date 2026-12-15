@@ -1,36 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/18
-Message-ID: <cd52dfba-54fe-2501-4539-c407a48e9620@apache.org>
-Date: Tue, 15 Dec 2026 08:24:27 +0000
-From: Mattias Reichel <matrei@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-113467: Apache Grails Data Mapping Core, Apache Grails Data Hibernate 5 Core, Apache Grails Data Hibernate 7 Core: GORM tenant isolation turned off by a resolved tenant id of "DEFAULT" 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/5
+Message-ID: <6f873a97-5d64-4080-aa6a-1741cd3d5792@cpansec.org>
+Date: Tue, 15 Dec 2026 16:30:32 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-119252: Error versions before 0.17032 for Perl allow CPU exhaustion via quadratic regex backtracking on the exception message in Error::Simple new
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+========================================================================
+CVE-2026-119252                                      CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-119252
 
-- Apache Grails Data Mapping Core through 7.0.17
-- Apache Grails Data Mapping Core 7.1.0-RC1 through 7.1.7
-- Apache Grails Data Mapping Core 7.2.0 through 7.2.4
-- Apache Grails Data Mapping Core 8.0.0-M1 through 8.0.0
-- Apache Grails Data Hibernate 5 Core through 7.0.17
-- Apache Grails Data Hibernate 5 Core 7.1.0-RC1 through 7.1.7
-- Apache Grails Data Hibernate 5 Core 7.2.0 through 7.2.4
-- Apache Grails Data Hibernate 5 Core 8.0.0-M1 through 8.0.0
-- Apache Grails Data Hibernate 7 Core 8.0.0-M2 through 8.0.0
+   Distribution:  Error
+       Versions:  before 0.17032
+       MetaCPAN:  https://metacpan.org/dist/Error
+       VCS Repo:  https://github.com/shlomif/perl-error.pm
 
-Description:
 
-Incorrect Authorization (tenant isolation bypass) in GORM DISCRIMINATOR multi-tenancy (grails-datamapping-core, grails-data-hibernate5-core and grails-data-hibernate7-core) in Apache Grails 7.0.0 through 7.0.17, 7.1.0-RC1 through 7.1.7, 7.2.0 through 7.2.4, and 8.0.0-M1 through 8.0.0 on all platforms allows a remote attacker to read the data of every tenant through GORM for Hibernate and, where the application binds request data to a multi-tenant domain object, to create records in other tenants or move records there via a request that the application's TenantResolver resolves to the name of the default connection source, "DEFAULT" in Grails 7 and "default" in Grails 8, which GORM treated as running without a tenant, for example a request for the host DEFAULT.example.com (default.example.com in Grails 8) or for a host name without a dot with SubDomainTenantResolver. In 8.0.0-M6 through 8.0.0, with a numeric tenant id, GORM for MongoDB, GORM for Neo4j and the in-memory datastore read and wrote the tenant 0 instead.
+Error versions before 0.17032 for Perl allow CPU exhaustion via
+quadratic regex backtracking on the exception message in Error::Simple
+new
 
-Users are recommended to upgrade to version 7.0.18, 7.1.8, 7.2.5 or 8.0.1, which fix this issue.
+Description
+-----------
+Error versions before 0.17032 for Perl allow CPU exhaustion via
+quadratic regex backtracking on the exception message in Error::Simple
+new.
 
-Earlier GORM releases distributed separately from Apache Grails, from GORM 6.0.0 (Grails 3.2.0) on, are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
+Error provides object-oriented exception handling with try and catch
+blocks.
 
-References:
+The constructor removes a trailing "at FILE line N" from the message
+with a regular expression that also accepts a filehandle name after the
+line number. A message that repeats the start of such a suffix, up to
+the "<" of the filehandle name, is rescanned to its end from each
+repeat, which takes time quadratic in the message length. The
+constructor runs for each Error::Simple thrown and for each plain
+string die inside a try block.
 
-https://grails.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-113467
+An attacker who can place text in an exception message can make each
+exception take seconds of CPU time.
+
+Problem types
+-------------
+- CWE-1333 Inefficient Regular Expression Complexity
+
+Solutions
+---------
+Upgrade to Error 0.17032 or later.
+
+References
+----------
+https://github.com/shlomif/perl-error.pm/commit/07bb5ecf3bdfbe260e2ca3a7d1c504b41f705dd7.patch
+https://metacpan.org/release/SHLOMIF/Error-0.17032/changes
 
