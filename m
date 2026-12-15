@@ -1,41 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/22
-Message-ID: <d843820e-8601-6d01-2985-ca3f19cb5bf3@apache.org>
-Date: Tue, 15 Dec 2026 08:32:04 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/17
+Message-ID: <b105e38a-30d6-df1d-2b06-f0c60a6d9546@apache.org>
+Date: Tue, 15 Dec 2026 08:17:06 +0000
 From: Mattias Reichel <matrei@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-118031: Apache Grails Spring Security, Grails Spring Security Plugin: Missing authorization during startup 
+Subject: CVE-2026-93663: Apache Grails Data MongoDB BSON, Apache Grails Data MongoDB Core: GORM for MongoDB query operator injection via Map criterion values 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Severity: important 
 
 Affected versions:
 
-- Apache Grails Spring Security 7.0.0-M4 before 7.0.18
-- Apache Grails Spring Security 7.1.0 before 7.1.8
-- Apache Grails Spring Security 7.2.0 before 7.2.5
-- Apache Grails Spring Security 8.0.0-M1 before 8.0.1
-- Grails Spring Security Plugin 5.0.0-RC1 through 7.0.0-M3
+- Apache Grails Data MongoDB BSON through 7.0.16
+- Apache Grails Data MongoDB BSON 7.1.0-RC1 through 7.1.6
+- Apache Grails Data MongoDB BSON 7.2.0 through 7.2.3
+- Apache Grails Data MongoDB BSON 8.0.0-M1 through 8.0.0-M6
+- Apache Grails Data MongoDB Core through 7.0.16
+- Apache Grails Data MongoDB Core 7.1.0-RC1 through 7.1.6
+- Apache Grails Data MongoDB Core 7.2.0 through 7.2.3
+- Apache Grails Data MongoDB Core 8.0.0-M1 through 8.0.0-M6
 
 Description:
 
-Missing Authorization vulnerability in the security filter chain initialization in Apache Grails Spring Security from 7.0.0-M4 before 7.0.18, from 7.1.0 before 7.1.8, from 7.2.0 before 7.2.5, and from 8.0.0-M1 before 8.0.1 on embedded servlet containers allows an unauthenticated remote attacker to access endpoints protected by @Secured annotations, static rules or Requestmap entries via HTTP requests sent during application startup, before the plugin has built its security filter chains.
+Improper Neutralization of Special Elements in Data Query Logic (NoSQL operator injection) in GORM for MongoDB query handling (grails-data-mongodb-bson and grails-data-mongodb-core) in Apache Grails 7.0.0 through 7.0.16, 7.1.0-RC1 through 7.1.6, 7.2.0 through 7.2.3, and 8.0.0-M1 through 8.0.0-M6 on all platforms allows an unauthenticated remote attacker to change the meaning of GORM queries, including bypassing equality lookups that applications use for authentication or authorization decisions and inferring stored values through operators such as $regex via a nested request parameter that supplies a Map containing MongoDB operator keys (for example ?token.$ne=x) as a criterion value to findWhere, findAllWhere, a criteria query, the where DSL or a dynamic finder.
 
+Users are recommended to upgrade to version 7.0.17, 7.1.7, 7.2.4 or 8.0.0, which fix this issue.
 
-
-This issue also affects org.grails.plugins:spring-security-core from 5.0.0-RC1 through 7.0.0-M3, released before Grails joined the ASF, for which no fix will be released.
-
-
-
-
-Users are recommended to upgrade to version 7.0.18, 7.1.8, 7.2.5 or 8.0.1, which fix this issue.
-
-Credit:
-
-Ali Alsatrawi (reporter)
+Earlier GORM for MongoDB releases distributed separately from Apache Grails are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
 
 References:
 
 https://grails.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-118031
+https://www.cve.org/CVERecord?id=CVE-2026-93663
 
