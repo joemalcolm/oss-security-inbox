@@ -1,35 +1,49 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/17
-Message-ID: <b105e38a-30d6-df1d-2b06-f0c60a6d9546@apache.org>
-Date: Tue, 15 Dec 2026 08:17:06 +0000
-From: Mattias Reichel <matrei@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/40
+Message-ID: <07126e02-075d-4ee0-bfdb-0fb445290100@apache.org>
+Date: Tue, 15 Dec 2026 17:53:31 +0000
+From: Mark Thomas <markt@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-93663: Apache Grails Data MongoDB BSON, Apache Grails Data MongoDB Core: GORM for MongoDB query operator injection via Map criterion values 
+Subject: CVE-2026-137599: Apache Tomcat: Context path normalization cubic CPU consumption
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+To:
+Reply-To: announce@...cat.apache.org
+Subject:
+Severity: moderate
 
 Affected versions:
 
-- Apache Grails Data MongoDB BSON through 7.0.16
-- Apache Grails Data MongoDB BSON 7.1.0-RC1 through 7.1.6
-- Apache Grails Data MongoDB BSON 7.2.0 through 7.2.3
-- Apache Grails Data MongoDB BSON 8.0.0-M1 through 8.0.0-M6
-- Apache Grails Data MongoDB Core through 7.0.16
-- Apache Grails Data MongoDB Core 7.1.0-RC1 through 7.1.6
-- Apache Grails Data MongoDB Core 7.2.0 through 7.2.3
-- Apache Grails Data MongoDB Core 8.0.0-M1 through 8.0.0-M6
+- Apache Tomcat 11.0.0-M1 through 11.0.29
+- Apache Tomcat 10.1.0-M1 through 10.1.62
+- Apache Tomcat 9.0.0.M1 through 9.0.124
+- Apache Tomcat 8.5.0 through 8.5.100
+- Apache Tomcat 7.0.58 through 7.0.109
 
 Description:
 
-Improper Neutralization of Special Elements in Data Query Logic (NoSQL operator injection) in GORM for MongoDB query handling (grails-data-mongodb-bson and grails-data-mongodb-core) in Apache Grails 7.0.0 through 7.0.16, 7.1.0-RC1 through 7.1.6, 7.2.0 through 7.2.3, and 8.0.0-M1 through 8.0.0-M6 on all platforms allows an unauthenticated remote attacker to change the meaning of GORM queries, including bypassing equality lookups that applications use for authentication or authorization decisions and inferring stored values through operators such as $regex via a nested request parameter that supplies a Map containing MongoDB operator keys (for example ?token.$ne=x) as a criterion value to findWhere, findAllWhere, a criteria query, the where DSL or a dynamic finder.
+Inefficient Algorithmic Complexity vulnerability in Apache Tomact when 
+normalizing the context path after a call to AsyncContext.dispatch() 
+could trigger a DoS.
 
-Users are recommended to upgrade to version 7.0.17, 7.1.7, 7.2.4 or 8.0.0, which fix this issue.
 
-Earlier GORM for MongoDB releases distributed separately from Apache Grails are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
+
+This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
+10.1.0-M1 through 10.1.62, from 9.0.0.M1 through 9.0.124,.
+
+
+
+The following versions were EOL at the time the CVE was created but are
+known to be affected: from 8.5.0 through 8.5.100, from 7.0.58 through 
+7.0.109. Older unsupported versions may also be affected.
+
+
+
+Users are recommended to upgrade to version 11.0.30, 10.1.63 or 9.0.125, 
+which fix the issue.
 
 References:
 
-https://grails.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-93663
-
+https://lists.apache.org/thread.html/9sxgll3gpmxs94dt11cznt8vl9n7wbt4
+https://tomcat.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-137599
