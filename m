@@ -1,45 +1,43 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/23
-Message-ID: <896c0dc0-e078-429f-26b8-039452fbf124@apache.org>
-Date: Tue, 15 Dec 2026 08:36:41 +0000
-From: Mattias Reichel <matrei@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/30
+Message-ID: <5824de98-1346-4e84-af89-bbb6e025374d@apache.org>
+Date: Tue, 15 Dec 2026 16:49:25 +0000
+From: Mark Thomas <markt@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-129108: Apache Grails Spring Security REST, Grails Spring Security REST Plugin: OAuth login redirects the REST access token to a callback URL from the request 
+Subject: CVE-2026-132614: Apache Tomcat: HTTP/2 sendfile write timeout leaves the connection open
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Severity: important
 
 Affected versions:
 
-- Apache Grails Spring Security REST 7.0.0-M4 through 7.0.2
-- Apache Grails Spring Security REST 8.0.0-M1
-- Grails Spring Security REST Plugin 1.2.4 through 7.0.0-M3
+- Apache Tomcat 11.0.0-M1 through 11.0.29
+- Apache Tomcat 10.1.0-M1 through 10.1.62
+- Apache Tomcat 9.0.19 through 9.0.124
+- Apache Tomcat through 8.5.100 unaffected
 
 Description:
 
-URL Redirection to Untrusted Site ('Open Redirect') vulnerability in the Apache Grails Spring Security REST plugin.
+Missing release of resource after effective lifetime vulnerability in 
+Apache Tomcat enables DoS via connection exhaustion when HTTP/2 sendfile 
+is used.
 
 
 
-
-When an application configures an OAuth provider, /oauth/authenticate/<provider> accepted any URL in its callback parameter. After the user completed the provider login, the plugin redirected the browser to that URL with a newly issued REST access token appended. A link to the endpoint could therefore send a user's access token to another site, which could then call the application's REST API as that user.
-
-
-
-
-Users are recommended to upgrade to Grails 7.0.18, 7.1.8, 7.2.5 or 8.0.1, where the plugin redirects only to callback URLs of the origins listed in grails.plugin.springsecurity.rest.oauth.allowedCallbackOrigins. In the plugin versions released with Grails 7.0.14 to 7.0.17, 7.1.4 to 7.1.7, 7.2.x up to 7.2.4 and 8.0.0, the parameter fails before the URL is stored, so those versions are not affected.
+This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
+10.1.0-M1 through 10.1.62, from 9.0.19 through 9.0.124.
 
 
 
-
-This issue also affects org.grails.plugins:spring-security-rest from 1.2.4 through 7.0.0-M3, released before Grails joined the ASF, for which no fix will be released.
+Users are recommended to upgrade to version 11.0.30, 10.1.63 or 9.0.125, 
+which fix the issue.
 
 Credit:
 
-buiih (GitHub: buihuyyy) (reporter)
+kkobugits (GitHub: https://github.com/kkobugits) (finder)
 
 References:
 
-https://grails.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-129108
-
+https://lists.apache.org/thread.html/fxp0qgv78d2ww3xj7l9ynjjycycx7s0y
+https://tomcat.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-132614
