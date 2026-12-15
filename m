@@ -1,32 +1,112 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/20
-Message-ID: <39d19544-1dce-cb95-e06d-91e35dc2648f@apache.org>
-Date: Tue, 15 Dec 2026 08:25:48 +0000
-From: Mattias Reichel <matrei@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-113634: Apache Grails Data Hibernate 5 Core, Apache Grails Data Hibernate 7 Core: GORM for Hibernate tenant isolation bypass via collections, load and proxy 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/11
+Message-Id: <E1xdRFt-0000000CiTJ-3R4q@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:41 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 538 v2 (CVE-2026-119787) - x86/NPT: use-after-free due to GFN truncation
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-Affected versions:
+           Xen Security Advisory CVE-2026-119787 / XSA-538
+                              version 2
 
-- Apache Grails Data Hibernate 5 Core through 7.0.17
-- Apache Grails Data Hibernate 5 Core 7.1.0-RC1 through 7.1.7
-- Apache Grails Data Hibernate 5 Core 7.2.0 through 7.2.4
-- Apache Grails Data Hibernate 5 Core 8.0.0-M1 through 8.0.0
-- Apache Grails Data Hibernate 7 Core 8.0.0-M2 through 8.0.0
+             x86/NPT: use-after-free due to GFN truncation
 
-Description:
+UPDATES IN VERSION 2
+====================
 
-Incorrect Authorization (tenant isolation bypass) in GORM for Hibernate DISCRIMINATOR multi-tenancy (grails-data-hibernate5-core and grails-data-hibernate7-core) in Apache Grails 7.0.0 through 7.0.17, 7.1.0-RC1 through 7.1.7, 7.2.0 through 7.2.4, and 8.0.0-M1 through 8.0.0 on all platforms allows a remote attacker who is a user of one tenant to read the instances of other tenants via an id that the application passes to load or proxy, or via a collection of a multi-tenant entity that the tenant filter did not restrict: one that Hibernate loaded lazily in a session where no query had restricted the tenant or after Tenants.withoutId, fetched by join with an instance loaded by id, fetched by join through another association or, on Hibernate 5, by a criteria query on an entity that isn't multi-tenant, or a many-to-many collection.
+Public release.
 
-Users are recommended to upgrade to version 7.0.18, 7.1.8, 7.2.5 or 8.0.1, which fix this issue.
+ISSUE DESCRIPTION
+=================
 
-Earlier GORM for Hibernate releases distributed separately from Apache Grails, from GORM 6.0.0 (Grails 3.2.0) on, are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
+When descending NPT page tables, truncation of the incoming GFN can
+occur, as it is expected that the upper bits are all zero.  Due to a
+missing bounds check they may not be, resulting in P2M and IOMMU
+mappings to potentially go out of sync: An entry may thus later be
+removed from the P2M (as the authoritative source) wihtout also being
+removed from the IOMMU page tables.
 
-References:
+IMPACT
+======
 
-https://grails.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-113634
+Privilege escalation, information leaks, and Denial of Services (DoD)
+affecting the entire host are all possible.
 
+VULNERABLE SYSTEMS
+==================
+
+All Xen versions are vulnerable.
+
+Only x86 AMD and Hygon hardware is affected. x86 Intel and Arm systems
+are not effected.
+
+Only HVM and PVH guests can leverage this vulnerability.  x86 PV guests
+cannot leverage this vulnerability.
+
+MITIGATION
+==========
+
+There is no known mitigation.
+
+CREDITS
+=======
+
+This issue was discovered by Alejandro Vallejo of AMD.
+
+RESOLUTION
+==========
+
+Applying the attached patch resolves this issue.
+
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
+
+xsa538.patch           xen-unstable - Xen 4.17.x
+
+$ sha256sum xsa538*
+54ec7dfc0beaaa82edaddd3aaa24497cd37fe21e2267dcc58a4ffc05417119a1  xsa538.patch
+$
+
+DEPLOYMENT DURING EMBARGO
+=========================
+
+Deployment of the patches and/or mitigations described above (or
+others which are substantially similar) is permitted during the
+embargo, even on public-facing systems with untrusted guest users and
+administrators.
+
+But: Distribution of updated software is prohibited (except to other
+members of the predisclosure list).
+
+Predisclosure list members who wish to deploy significantly different
+patches and/or mitigations, please contact the Xen Project Security
+Team.
+
+(Note: this during-embargo deployment notice is retained in
+post-embargo publicly released Xen Project advisories, even though it
+is then no longer applicable.  This is to enable the community to have
+oversight of the Xen Project Security Team's decisionmaking.)
+
+For more information about permissible uses of embargoed information,
+consult the Xen Project community's agreed Security Policy:
+  http://www.xenproject.org/security-policy.html
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGoMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZsC8H/08GxWQFbFW3mxnUGjW8c7hcpUAUwzfhgI39haGy
+YDaf64se3D+cpEbvKCs+m6ppwswelmZpsLmYX0WSBdk/hcYAvmoZtLVgA1NNB12Z
+tVzUjKwPqKkIVi9OLFB5574cJphPS81NrZjcHxcVtiOdycTzgd2elBvpZhUhbl/T
+mXmzHG3mqrq82nbQLNBvGIPdN3gH2h5my4ewtBf4cs4dAhUG7j8jG0fKWqkgw9Tm
+zxwCegxYG6QArVy9qEebVOnyZ0PNAq8eumIgoNk05hJ4AyrWRZQaBjchRd9j2UWr
+kzBD1R9QknYcQH4Fpy9iIVGFYAADhqZFpoZm1iPv4yG1IAo=
+=E4ee
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa538.patch" of type "application/octet-stream" (1677 bytes)
