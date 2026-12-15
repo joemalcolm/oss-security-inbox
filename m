@@ -1,766 +1,115 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/49
-Message-ID: <4305508c-8539-4d3b-8a44-b1732a2007b2@cpansec.org>
-Date: Tue, 15 Dec 2026 22:07:19 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: oss-security@...ts.openwall.com
-Subject: Cookie versions before 0.5.0 for Perl (15 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/12
+Message-Id: <E1xdRFx-0000000CiXc-2hTd@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:45 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 539 v2 (CVE-2026-119788) - libxl: OoB write in libxl__ms_vm_genid_set()
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-149851
-   Cookie versions before 0.5.0 for Perl strip the __Host- and __Secure-
-   prefixes from cookie names, removing the protection they provide
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-CVE-2026-149852
-   Cookie versions before 0.5.0 for Perl encrypt cookie values with a
-   key and IV reduced to 16 possible values each
+           Xen Security Advisory CVE-2026-119788 / XSA-539
+                              version 2
 
-CVE-2026-149853
-   Cookie versions before 0.5.0 for Perl encrypt cookie values without
-   authentication, allowing a client to alter the decrypted value
+             libxl: OoB write in libxl__ms_vm_genid_set()
 
-CVE-2026-149854
-   Cookie versions before 0.5.0 for Perl send a cookie value unencrypted
-   when both sign and encrypt are enabled
+UPDATES IN VERSION 2
+====================
 
-CVE-2026-149855
-   Cookie::Jar versions before 0.5.0 for Perl write cookies to disk
-   unencrypted when autosaving a jar created with encrypt enabled
+Public release.
 
-CVE-2026-149856
-   Cookie::Jar versions before 0.5.0 for Perl send cookies set without a
-   Domain attribute to every host under the same registrable domain
+ISSUE DESCRIPTION
+=================
 
-CVE-2026-149857
-   Cookie::Jar versions before 0.5.0 for Perl allow SQL and command
-   injection via cookie values when save_as_mozilla uses the sqlite3
-   binary
+The VM Generation ID lives at a fixed position in guest memory chosen by
+hvmloader, but the HVM_PARAM which hvmloader uses to communicates the
+location to the toolstack is generally writable by the guest kernel.
 
-CVE-2026-149858
-   Cookie::Jar versions before 0.5.0 for Perl allow a site to plant
-   cookies for other domains via line breaks in cookie values written by
-   save_as_lwp
+When libxl comes to update the Generation ID, it maps only a single page
+of guest RAM, without checking whether the ID crosses a page boundary.
 
-CVE-2026-149859
-   Cookie::Jar versions before 0.5.0 for Perl import a cookie under
-   another domain when load_as_mozilla uses the sqlite3 binary and a
-   value contains a "|"
+IMPACT
+======
 
-CVE-2026-149860
-   Cookie::Domain versions before 0.5.0 for Perl load the public suffix
-   list from a cache file in the shared temporary directory without
-   checking its owner
+A malicious guest kernel can cause libxl to write up to 15 bytes
+out-of-bounds.  libxl typically runs as a root process in dom0.
 
-CVE-2026-149861
-   Cookie versions before 0.5.0 for Perl allow cookie attribute
-   injection via path and domain, and HTTP header injection via
-   same_site
+VULNERABLE SYSTEMS
+==================
 
-CVE-2026-149862
-   Cookie::Jar versions before 0.5.0 for Perl discard every cookie in a
-   request when the Cookie header contains a cookie named 0
+Xen version 4.5 and onward are vulnerable.  Xen versions 4.4 and older
+are not vulnerable.
 
-CVE-2026-149863
-   Cookie::Jar versions before 0.5.0 for Perl leave a readable copy of
-   the browser cookie database in the temporary directory when
-   load_as_mozilla uses the sqlite3 binary
+Only guests configured with VM Generation IDs can leverage the
+vulnerability.  Libxl limits this to x86 HVM guests only.
 
-CVE-2026-149864
-   Cookie::Jar versions before 0.5.0 for Perl allow any server to set
-   cookies for another host via a Host header in its response
+For the xl toolstack, `ms_vm_genid="generate"` must be specified in
+guest configuration file to enable VM Generation ID support.  Guests
+without this configuration cannot leverage the vulnerability.
 
-CVE-2026-149865
-   Cookie::Jar versions before 0.5.0 for Perl accept a Domain attribute
-   for another registrable domain because its dots are matched as regex
-   wildcards
+MITIGATION
+==========
 
+There are no mitigations.
 
-========================================================================
-CVE-2026-149851                                      CPAN Security Group
-========================================================================
+CREDITS
+=======
 
-         CVE ID:  CVE-2026-149851
+This issue was discovered by 0 <1350430676@...com>.
 
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
+RESOLUTION
+==========
 
+Applying the attached patch resolves this issue.
 
-Cookie versions before 0.5.0 for Perl strip the __Host- and __Secure-
-prefixes from cookie names, removing the protection they provide
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
 
-Description
------------
-Cookie versions before 0.5.0 for Perl strip the __Host- and __Secure-
-prefixes from cookie names, removing the protection they provide.
+xsa539.patch           xen-unstable - Xen 4.17.x
 
-Cookie represents an HTTP cookie, with optional signing or encryption
-of its value.
+$ sha256sum xsa539*
+b40bd78e77c7638b6698255462be00ad21057a98061e7fc74baa1cef7230936a  xsa539.patch
+$
 
-The name setter removes a leading __Secure- or __Host- from the name
-and sets the Secure attribute, plus a default Path of / for __Host-. A
-cookie created as __Host-sid is sent to the browser as sid, so the
-browser does not apply the prefix rules. A received __Host-sid cookie
-is stored as sid.
+DEPLOYMENT DURING EMBARGO
+=========================
 
-A cookie the application meant to protect with a prefix can be
-overwritten from a sibling subdomain, and the application cannot tell a
-prefixed cookie from an unprefixed one of the same name.
+Deployment of the patches and/or mitigations described above (or
+others which are substantially similar) is permitted during the
+embargo, even on public-facing systems with untrusted guest users and
+administrators.
 
-Problem types
--------------
-- CWE-565 Reliance on Cookies without Validation and Integrity Checking
+But: Distribution of updated software is prohibited (except to other
+members of the predisclosure list).
 
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
+Predisclosure list members who wish to deploy significantly different
+patches and/or mitigations, please contact the Xen Project Security
+Team.
 
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
 
+(Note: this during-embargo deployment notice is retained in
+post-embargo publicly released Xen Project advisories, even though it
+is then no longer applicable.  This is to enable the community to have
+oversight of the Xen Project Security Team's decisionmaking.)
 
-========================================================================
-CVE-2026-149852                                      CPAN Security Group
-========================================================================
+For more information about permissible uses of embargoed information,
+consult the Xen Project community's agreed Security Policy:
+  http://www.xenproject.org/security-policy.html
+-----BEGIN PGP SIGNATURE-----
 
-         CVE ID:  CVE-2026-149852
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie versions before 0.5.0 for Perl encrypt cookie values with a key
-and IV reduced to 16 possible values each
-
-Description
------------
-Cookie versions before 0.5.0 for Perl encrypt cookie values with a key
-and IV reduced to 16 possible values each.
-
-Cookie represents an HTTP cookie, with optional signing or encryption
-of its value.
-
-The encryption key and IV are built with pack('H' x N, ...), which
-takes one list item per H. Only four bits derived from the first byte
-of the key are used and the remaining bytes are zero, and likewise for
-the IV, so every key becomes one of 16 and every IV one of 16. The same
-construction keys encrypted jar files in Cookie::Jar.
-
-An attacker who sees one encrypted cookie can recover its value in at
-most 256 trial decryptions, and can encrypt chosen values that decrypt
-returns.
-
-Problem types
--------------
-- CWE-326 Inadequate Encryption Strength
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149853                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149853
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie versions before 0.5.0 for Perl encrypt cookie values without
-authentication, allowing a client to alter the decrypted value
-
-Description
------------
-Cookie versions before 0.5.0 for Perl encrypt cookie values without
-authentication, allowing a client to alter the decrypted value.
-
-Cookie represents an HTTP cookie, with optional signing or encryption
-of its value.
-
-With encrypt enabled, as_string emits the CBC ciphertext with no
-integrity check, and decrypt returns whatever the ciphertext decrypts
-to. Only a padding error is detected. Flipping bits in one ciphertext
-block changes the same bits in the next plaintext block.
-
-A client who knows the layout of its own cookie value can change part
-of it without the key, for example a role or a user ID.
-
-Problem types
--------------
-- CWE-649 Reliance on Obfuscation or Encryption of Security-Relevant
-   Inputs without Integrity Checking
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149854                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149854
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie versions before 0.5.0 for Perl send a cookie value unencrypted
-when both sign and encrypt are enabled
-
-Description
------------
-Cookie versions before 0.5.0 for Perl send a cookie value unencrypted
-when both sign and encrypt are enabled.
-
-Cookie represents an HTTP cookie, with optional signing or encryption
-of its value.
-
-as_string checks the sign option first and the encrypt option only
-otherwise. With both set, the value is emitted in cleartext with a
-signature appended, and no warning is given.
-
-A value the application meant to encrypt is readable by the client and
-by anything that records the Set-Cookie header.
-
-Problem types
--------------
-- CWE-315 Cleartext Storage of Sensitive Information in a Cookie
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149855                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149855
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl write cookies to disk
-unencrypted when autosaving a jar created with encrypt enabled
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl write cookies to disk
-unencrypted when autosaving a jar created with encrypt enabled.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-A jar created with a file and the encrypt option saves itself when it
-is destroyed. The automatic save passes the algorithm and key but not
-the encrypt option, which defaults to off, so the file is written as
-plain text. The automatic load does not decrypt either, so the plain
-file reloads without error.
-
-Cookies the application chose to store encrypted can be read by anyone
-who can read the jar file or its backups.
-
-Problem types
--------------
-- CWE-313 Cleartext Storage in a File or on Disk
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149856                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149856
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl send cookies set without a
-Domain attribute to every host under the same registrable domain
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl send cookies set without a
-Domain attribute to every host under the same registrable domain.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-When a Set-Cookie header has no Domain attribute, extract stores the
-cookie under the registrable domain of the request host.
-add_request_header then sends it to any host with that registrable
-domain, and a cookie of the same name from such a host replaces it. RFC
-6265 limits such a cookie to the host that set it.
-
-A sibling host receives the cookies of other hosts under the same
-registrable domain, including Secure and HttpOnly ones, and can
-overwrite them.
-
-Problem types
--------------
-- CWE-201 Insertion of Sensitive Information Into Sent Data
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-https://datatracker.ietf.org/doc/html/rfc6265#section-5.3
-
-
-========================================================================
-CVE-2026-149857                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149857
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl allow SQL and command
-injection via cookie values when save_as_mozilla uses the sqlite3
-binary
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl allow SQL and command
-injection via cookie values when save_as_mozilla uses the sqlite3
-binary.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-When save_as_mozilla writes through the sqlite3 command-line program,
-it formats each cookie's name, value, host and path into an SQL script
-without quoting. Cookie values are URI-decoded when received, so a
-value can close the INSERT statement and add a line with a sqlite3
-dot-command such as .shell. This path is used when the sqlite option is
-given or the DBI path fails. The DBI path binds parameters and is not
-affected.
-
-A site that sets a cookie in the jar can run arbitrary commands as the
-user saving it.
-
-Problem types
--------------
-- CWE-89 Improper Neutralization of Special Elements used in an SQL
-   Command ('SQL Injection')
-- CWE-78 Improper Neutralization of Special Elements used in an OS
-   Command ('OS Command Injection')
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149858                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149858
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl allow a site to plant
-cookies for other domains via line breaks in cookie values written by
-save_as_lwp
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl allow a site to plant
-cookies for other domains via line breaks in cookie values written by
-save_as_lwp.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-extract URI-decodes cookie values, so %0A becomes a line break.
-save_as_lwp writes the value without escaping it, and load_as_lwp reads
-every line starting with Set-Cookie3 as a cookie record. A value
-containing a line break followed by a Set-Cookie3 line adds a record
-with any domain.
-
-After the jar is saved in LWP format and reloaded, it sends the
-attacker's cookie to the other site.
-
-Problem types
--------------
-- CWE-93 Improper Neutralization of CRLF Sequences
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149859                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149859
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl import a cookie under
-another domain when load_as_mozilla uses the sqlite3 binary and a value
-contains a "|"
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl import a cookie under
-another domain when load_as_mozilla uses the sqlite3 binary and a value
-contains a "|".
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-When load_as_mozilla reads the browser database through the sqlite3
-command-line program, it asks for "|" as the column separator and
-splits each output line on it. A "|" inside a cookie value shifts the
-columns that follow, so the rest of the value is read as the host, path
-and other fields. This path is used when the sqlite option is given or
-the DBI path fails.
-
-A site whose cookie is in the imported database can add a cookie for
-another domain to the jar, which then sends it there.
-
-Problem types
--------------
-- CWE-140 Improper Neutralization of Delimiters
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149860                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149860
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Domain versions before 0.5.0 for Perl load the public suffix
-list from a cache file in the shared temporary directory without
-checking its owner
-
-Description
------------
-Cookie::Domain versions before 0.5.0 for Perl load the public suffix
-list from a cache file in the shared temporary directory without
-checking its owner.
-
-Cookie::Domain looks up domain names in the Public Suffix List.
-
-The public suffix list is cached in public_suffix.json in the system
-temporary directory. load uses that file whenever it exists, without
-checking its owner or permissions, and judges its age from a timestamp
-inside the file. Cookie::Jar consults the list to decide which Domain
-attributes to accept.
-
-A local user who creates the file first controls the list for every
-other user. Removing a suffix such as co.uk makes their jars accept a
-cookie for that whole suffix and send it to unrelated sites.
-
-Problem types
--------------
-- CWE-379 Creation of Temporary File in Directory with Insecure
-   Permissions
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149861                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149861
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie versions before 0.5.0 for Perl allow cookie attribute injection
-via path and domain, and HTTP header injection via same_site
-
-Description
------------
-Cookie versions before 0.5.0 for Perl allow cookie attribute injection
-via path and domain, and HTTP header injection via same_site.
-
-Cookie represents an HTTP cookie, with optional signing or encryption
-of its value.
-
-as_string writes the domain and path into the Set-Cookie value without
-validation, so a ";" in either adds attributes. It accepts a same_site
-value that only starts with lax, strict or none, so the rest of the
-value, line breaks included, is written too. The uri method copies a
-URL's path into path unchanged.
-
-An attacker who can influence these fields can retarget the cookie, for
-example by adding a Domain attribute, or add response headers through
-same_site.
-
-Problem types
--------------
-- CWE-113 Improper Neutralization of CRLF Sequences in HTTP Headers
-   ('HTTP Request/Response Splitting')
-- CWE-141 Improper Neutralization of Parameter/Argument Delimiters
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149862                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149862
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl discard every cookie in a
-request when the Cookie header contains a cookie named 0
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl discard every cookie in a
-request when the Cookie header contains a cookie named 0.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-fetch creates a cookie for each pair in the Cookie header and returns
-an error if one cannot be made. A name is rejected when it is false in
-Perl, so a cookie named 0 fails and fetch returns no cookies.
-
-A site that can set a cookie for the parent domain, such as a sibling
-subdomain, can make the application see none of a user's cookies until
-that cookie expires.
-
-Problem types
--------------
-- CWE-754 Improper Check for Unusual or Exceptional Conditions
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149863                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149863
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl leave a readable copy of the
-browser cookie database in the temporary directory when load_as_mozilla
-uses the sqlite3 binary
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl leave a readable copy of the
-browser cookie database in the temporary directory when load_as_mozilla
-uses the sqlite3 binary.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-load_as_mozilla first copies the browser's cookie database to a new
-file in the system temporary directory, created with default
-permissions. The copy is removed only after a successful read through
-DBI. It is left in place when the sqlite3 command-line program is used
-or the DBI read fails.
-
-Other local users can read the importing user's browser cookies from
-the copy, even when the original database is private.
-
-Problem types
--------------
-- CWE-378 Creation of Temporary File With Insecure Permissions
-- CWE-459 Incomplete Cleanup
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149864                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149864
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl allow any server to set
-cookies for another host via a Host header in its response
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl allow any server to set
-cookies for another host via a Host header in its response.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-extract takes the host that a Set-Cookie header belongs to from a Host
-header in the response, then from the request's Host header, and only
-then from the request URI. The Domain attribute check and the host-only
-scope are applied to that host.
-
-A server the client contacts can add a Host header naming another site,
-and the jar stores its cookies for that site and sends them there.
-
-Problem types
--------------
-- CWE-346 Origin Validation Error
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-========================================================================
-CVE-2026-149865                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149865
-
-   Distribution:  Cookie
-       Versions:  before 0.5.0
-       MetaCPAN:  https://metacpan.org/dist/Cookie
-       VCS Repo:  https://gitlab.com/deguest/Cookie
-
-
-Cookie::Jar versions before 0.5.0 for Perl accept a Domain attribute
-for another registrable domain because its dots are matched as regex
-wildcards
-
-Description
------------
-Cookie::Jar versions before 0.5.0 for Perl accept a Domain attribute
-for another registrable domain because its dots are matched as regex
-wildcards.
-
-Cookie::Jar is a cookie jar for HTTP servers and clients.
-
-extract accepts a Domain attribute when the request host ends with it,
-but interpolates the attribute into the regular expression unescaped,
-so each dot matches any character. A response from www.bank-co.uk with
-Domain=bank.co.uk passes the check.
-
-A site whose host name differs from another domain only at a dot
-position can set cookies that the jar sends to that domain.
-
-Problem types
--------------
-- CWE-625 Permissive Regular Expression
-
-Solutions
----------
-Upgrade to Cookie v0.5.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Cookie-v0.5.0/changes
-
-
-
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGoMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZpLoH/jko+Lk94YkqVagu1zMe941azPxRVbuMZePdlSlh
+HK+u/GP9y8JWEkmlYHP5k1mQN7jt6XUMsxxEeppG85M55dOR6OKVAzrnpA0mKv9i
+VOhLT5+5c+Mon+pAR/0dDthk+72bZR3PDIZU+KP78JwCUdzs+2GzmsvXA0tt5TJ2
+GA7edC0vYvWQ+5hHCkwVutTFfsGb35ovxKI6IizylUMf11Hr1qpy63MZQjQIZj+t
+zPt9DaP6b0XECy42waxb0TaEgdcpmFXb13cHm5p7khAP913JnI3uE1ZaQMV2BRDz
+s9J2FTF4QSkEQcinst5LR7u1jj6sWRMRM3jriDL115DteVM=
+=mG6L
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa539.patch" of type "application/octet-stream" (1981 bytes)
