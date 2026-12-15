@@ -1,50 +1,119 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/29
-Message-ID: <b77bb1bb-db5d-46bf-967c-0910faf16cb0@apache.org>
-Date: Tue, 15 Dec 2026 16:44:43 +0000
-From: Mark Thomas <markt@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-118580: Apache Tomcat: LockOutRealm bypass via leading and/or trailing space
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/10
+Message-Id: <E1xdRFq-0000000CiQk-1eBH@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:38 +0000
+From: Xen.org security team <security@....org>
+To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
+CC: Xen.org security team <security-team-members@....org>
+Subject: Xen Security Advisory 537 v2 (CVE-2026-119786) - x86: Incorrect IOMMU flushing in XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
 Content-Type: text/plain; charset=utf-8
 
-Severity: low
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
 
-Affected versions:
+           Xen Security Advisory CVE-2026-119786 / XSA-537
+                              version 2
 
-- Apache Tomcat 11.0.0-M1 through 11.0.29
-- Apache Tomcat 10.1.0-M1 through 10.1.62
-- Apache Tomcat 9.0.0.M1 through 9.0.124
-- Apache Tomcat 8.5.0 through 8.5.100
-- Apache Tomcat 7.0.0 through 7.0.109
+ x86: Incorrect IOMMU flushing in XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
 
-Description:
+UPDATES IN VERSION 2
+====================
 
-Improper neutralization of whitespace vulnerability in Apache Tomcat 
-allowed the LockoutRealm to be bypassed.
+Public release.
 
+ISSUE DESCRIPTION
+=================
 
+For HVM and PVH guests, Xen defers the IOMMU TLB flush done in
+xenmem_add_to_physmap_one() to its caller xenmem_add_to_physmap() which is
+used to implement XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
+hypercalls.  However the IOMMU flush done in xenmem_add_to_physmap() might
+not be wide enough.
 
-This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
-10.1.0-M1 through 10.1.62, from 9.0.0.M1 through 9.0.124.
+This may leave stale IOMMU TLB entries, allowing the guest access to memory
+no longer assigned to it.
 
+IMPACT
+======
 
+A guest can retain access to memory it no longer owns.  This can lead
+to privilege escalation, Denial of Service (DoS) affecting the entire
+host, and information leaks.
 
-The following versions were EOL at the time the CVE was created but are 
-known to be affected: from 8.5.0 through 8.5.100, from 7.0.0 through 
-7.0.109. Older unsupported versions may also be affected.
+VULNERABLE SYSTEMS
+==================
 
+Xen versions 4.12 and onwards are vulnerable.  Xen versions 4.11 and
+older are not vulnerable.
 
+Only x86 systems are vulnerable.  Arm systems are not vulnerable.
 
-Users are recommended to upgrade to version 11.0.30, 10.1.63 or 9.0.125 
-which fix the issue.
-Note: Tomcat 11.0.28 was not released
+Only HVM and PVH guests with PCI devices assigned can leverage the
+vulnerability.
 
-Credit:
+MITIGATION
+==========
 
-Mike Read (GitHub: Michael-JRead) (finder)
+There is no known mitigation.
 
-References:
+CREDITS
+=======
 
-https://lists.apache.org/thread.html/xbrmv3lpwjkc3tfyvr7b22zqztxnpfz6
-https://tomcat.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-118580
+This issue was discovered by Roger Pau Monné of AMD.
+
+RESOLUTION
+==========
+
+Applying the appropriate attached patch resolves this issue.
+
+Note that patches for released versions are generally prepared to
+apply to the stable branches, and may not apply cleanly to the most
+recent release tarball.  Downstreams are encouraged to update to the
+tip of the stable branch before applying these patches.
+
+xsa537.patch           xen-unstable - Xen 4.20.x
+xsa537-4.19.patch      Xen 4.19.x - Xen 4.17.x
+
+$ sha256sum xsa537*
+be837176850a5c8eefaf0c19699f5ca220135efd0340661376d59755897a43ff  xsa537.patch
+c2ed2d4db72575434232dbeac7a51a7f75329507e78b923793906b72cb35bef5  xsa537-4.19.patch
+$
+
+DEPLOYMENT DURING EMBARGO
+=========================
+
+Deployment of the patches and/or mitigations described above (or
+others which are substantially similar) is permitted during the
+embargo, even on public-facing systems with untrusted guest users and
+administrators.
+
+But: Distribution of updated software is prohibited (except to other
+members of the predisclosure list).
+
+Predisclosure list members who wish to deploy significantly different
+patches and/or mitigations, please contact the Xen Project Security
+Team.
+
+(Note: this during-embargo deployment notice is retained in
+post-embargo publicly released Xen Project advisories, even though it
+is then no longer applicable.  This is to enable the community to have
+oversight of the Xen Project Security Team's decisionmaking.)
+
+For more information about permissible uses of embargoed information,
+consult the Xen Project community's agreed Security Policy:
+  http://www.xenproject.org/security-policy.html
+-----BEGIN PGP SIGNATURE-----
+
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGoMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZp0sH+QFwbGdy5kTUFKTBlM5NQeW44lCFtyLRUwYt3cMS
+eTPzLtnJ99ccTo9oWY8bZDVY1LOMx3hJaGMQNGne3J9/hnJtmQQsA09tcj8M9LuX
+d1UC6QxK396oGSGNMel5SmeaThPP7x/fS12A5SHmhwuMMx5DR036G3QzD44cIscf
+vlX9mR6JbdjhZZES9t9GH4j5sISaB7uNOZv7asLa+e52v9h8lyomiFFjzSybYj6U
+8Vt9/xwtXjYIiamrzE0h1cuNFTV0VCysCrbULVu5UafDU2MDm6J4nIh7yltPI6+2
+zP7xpgXtgfZOfmHUqFGua3s0Em2y3MACa1U4OCvLsRbe6WI=
+=u0mC
+-----END PGP SIGNATURE-----
+
+Download attachment "xsa537.patch" of type "application/octet-stream" (3340 bytes)
+
+Download attachment "xsa537-4.19.patch" of type "application/octet-stream" (3265 bytes)
