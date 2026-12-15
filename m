@@ -1,50 +1,36 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/38
-Message-ID: <77f50af2-97b4-4aa8-8d35-cfa959b6f8cb@apache.org>
-Date: Tue, 15 Dec 2026 17:01:43 +0000
-From: Mark Thomas <markt@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/18
+Message-ID: <cd52dfba-54fe-2501-4539-c407a48e9620@apache.org>
+Date: Tue, 15 Dec 2026 08:24:27 +0000
+From: Mattias Reichel <matrei@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-136824: Apache Tomcat: WebSocket permessage-deflate LZ77 window de-sync
+Subject: CVE-2026-113467: Apache Grails Data Mapping Core, Apache Grails Data Hibernate 5 Core, Apache Grails Data Hibernate 7 Core: GORM tenant isolation turned off by a resolved tenant id of "DEFAULT" 
 Content-Type: text/plain; charset=utf-8
 
-Severity: low
+Severity: important 
 
 Affected versions:
 
-- Apache Tomcat 11.0.0-M1 through 11.0.29
-- Apache Tomcat 10.1.0-M1 through 10.1.62
-- Apache Tomcat 9.0.0.M1 through 9.0.124
-- Apache Tomcat 8.5.0 through 8.5.100
-- Apache Tomcat 7.0.56 through 7.0.109
+- Apache Grails Data Mapping Core through 7.0.17
+- Apache Grails Data Mapping Core 7.1.0-RC1 through 7.1.7
+- Apache Grails Data Mapping Core 7.2.0 through 7.2.4
+- Apache Grails Data Mapping Core 8.0.0-M1 through 8.0.0
+- Apache Grails Data Hibernate 5 Core through 7.0.17
+- Apache Grails Data Hibernate 5 Core 7.1.0-RC1 through 7.1.7
+- Apache Grails Data Hibernate 5 Core 7.2.0 through 7.2.4
+- Apache Grails Data Hibernate 5 Core 8.0.0-M1 through 8.0.0
+- Apache Grails Data Hibernate 7 Core 8.0.0-M2 through 8.0.0
 
 Description:
 
-(Incomplete Internal State Distinction) vulnerability in Apache Tomcat 
-when processing WebSocket messages using permessage-deflate and a 
-message is received for which the application has not configured a handler.
+Incorrect Authorization (tenant isolation bypass) in GORM DISCRIMINATOR multi-tenancy (grails-datamapping-core, grails-data-hibernate5-core and grails-data-hibernate7-core) in Apache Grails 7.0.0 through 7.0.17, 7.1.0-RC1 through 7.1.7, 7.2.0 through 7.2.4, and 8.0.0-M1 through 8.0.0 on all platforms allows a remote attacker to read the data of every tenant through GORM for Hibernate and, where the application binds request data to a multi-tenant domain object, to create records in other tenants or move records there via a request that the application's TenantResolver resolves to the name of the default connection source, "DEFAULT" in Grails 7 and "default" in Grails 8, which GORM treated as running without a tenant, for example a request for the host DEFAULT.example.com (default.example.com in Grails 8) or for a host name without a dot with SubDomainTenantResolver. In 8.0.0-M6 through 8.0.0, with a numeric tenant id, GORM for MongoDB, GORM for Neo4j and the in-memory datastore read and wrote the tenant 0 instead.
 
+Users are recommended to upgrade to version 7.0.18, 7.1.8, 7.2.5 or 8.0.1, which fix this issue.
 
-
-This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
-10.1.0-M1 through 10.1.62, from 9.0.0.M1 through 9.0.124.
-
-
-
-The following versions were EOL at the time the CVE was created but are
-known to be affected: from 8.5.0 through 8.5.100, from 7.0.56 through 
-7.0.109. Older unsupported versions may also be affected.
-
-
-
-Users are recommended to upgrade to version 11.0.30, 10.1.63, 9.0.125, 
-which fix the issue.
-
-Credit:
-
-Mike Read (GitHub: Michael-JRead) (finder)
+Earlier GORM releases distributed separately from Apache Grails, from GORM 6.0.0 (Grails 3.2.0) on, are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
 
 References:
 
-https://lists.apache.org/thread.html/9h2rs79qtfkqwj4sbxw5fph06rq7wljq
-https://tomcat.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-136824
+https://grails.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-113467
+
