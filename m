@@ -1,77 +1,68 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/13
-Message-Id: <E1xdRG1-0000000CidA-3XAl@xenbits.xenproject.org>
-Date: Tue, 15 Dec 2026 12:03:49 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/8
+Message-Id: <E1xdRFg-0000000CiGP-1C7z@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:28 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 540 v2 (CVE-2026-142560) - x86: use-after-free of grant table v2 status frames
+Subject: Xen Security Advisory 534 v2 (CVE-2026-142561) - x86: XPTI protection incomplete
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-142560 / XSA-540
+           Xen Security Advisory CVE-2026-142561 / XSA-534
                               version 2
 
-          x86: use-after-free of grant table v2 status frames
+                    x86: XPTI protection incomplete
 
 UPDATES IN VERSION 2
 ====================
-
-Fix typo in backport commit message.
 
 Public release.
 
 ISSUE DESCRIPTION
 =================
 
-Grant tables come in two versions, and domains are permitted to freely
-change between them (subject to certain constraints).  For domains to use
-the facility, both the "normal" shared pages (applicable to v1 and v2) and
-the "status" pages (applicable to v2 only) need to be mapped by the domain
-into its address space.
-
-When transitioning from v2 to v1, it's possible for domains to keep access
-to the status pages after those are freed.  HVM/PVH domains can keep the
-pages mapped in the p2m, while PV domains can keep stale TLB entries
-pointing to them.
-
-Additionally, HVM/PVH domains can trigger a BUG_ON() during the transition
-from v2 -> v1.
+Xen Page Table Isolation (XPTI) was introduced to mitigate the Meltdown
+vulnerability (XSA-254, CVE-2017-5754).  When XPTI is active 64-bit PV
+guests run on minimal page tables, to prevent them from obtaining
+information pertaining to other guests by way of speculation.  However,
+the current logic fails to hide the map-cache holding transient mappings
+of pages with varying ownership.
 
 IMPACT
 ======
 
-A guest can retain access to memory it no longer owns.  This can lead to
-privilege escalation, Denial of Service (DoS) affecting the entire host,
-and information leaks.
+Xen guests may be able to infer the contents of arbitrary host memory,
+including memory assigned to other guests.
 
 VULNERABLE SYSTEMS
 ==================
 
-Xen versions 4.11 and newer are vulnerable.  Older versions are vulnerable
-if they contain the XSA-255 fixes, which upstream were backported to the
-4.6 to 4.10 stable branches.  Further attempts to fix the issue afterwards,
-XSA-379 and XSA-387, didn't fully fix it either.
+Systems running all versions of Xen are affected.
 
-Only x86 systems are vulnerable.  Arm systems are not vulnerable as grant
-table v2 is not security supported there (see XSA-268).
+Only Intel systems are vulnerable.  AMD systems as well as Arm ones are
+not vulnerable.
+
+Only systems with RAM above the 5 TiB (CONFIG_BIGMEM=y: 3.5 TiB) boundary
+are affected.  Systems with no RAM above the 5 TiB (CONFIG_BIGMEM=y: 3.5
+TiB) boundary are not affected.
+
+Only 64-bit PV guests can leverage the vulnerability.  HVM, PVH, and
+32-bit PV guests cannot leverage the vulnerability
 
 MITIGATION
 ==========
 
-Not allowing the usage of grant table v2 will mitigate the issue.  This
-will break any domains which require v2 functionality.
+Not running 64-bit PV guests will avoid the vulnerability.
 
-This can be applied host-wide from the Xen command line using
-gnttab=max-ver:1 or on a per-guest basis using max_grant_version=1 in the
-xl.cfg domain configuration file.
+Running 64-bit PV guests only in shim mode will also avoid the vulnerability.
 
 CREDITS
 =======
 
-This issue was discovered by an automated scan run by AMD.
+This issue was discovered by George Dunlap.
 
 RESOLUTION
 ==========
@@ -83,23 +74,33 @@ apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-xsa540.patch           xen-unstable - Xen 4.22.x
-xsa540-4.21.patch      Xen 4.21.x - Xen 4.17.x
+xsa534.patch           xen-unstable - Xen 4.21.x
+xsa534-4.20.patch      Xen 4.20.x - Xen 4.17.x
 
-$ sha256sum xsa540*
-5867c72c44a046e1f6330ce965eb509c4ac7d2664ec532eaf8f813a4ba436057  xsa540.patch
-0e3b2a43e961adfd992934bd32a805fbce8531252b7b24048a294288a864caa4  xsa540-4.21.patch
+$ sha256sum xsa534*
+5800b5db207a916201766e3b75a5529bc4ee9c51b6fc92de37f28c06c141a649  xsa534.patch
+24b15bcdbad0c382bc0436c20a3f47dcdb7ad0e42aa81512316fb251fde4f2ba  xsa534-4.20.patch
 $
 
 DEPLOYMENT DURING EMBARGO
 =========================
 
-Deployment of the patches and/or mitigations described above (or
-others which are substantially similar) is permitted during the
-embargo, even on public-facing systems with untrusted guest users and
-administrators.
+Deployment of the patches described above (or others which are
+substantially similar) is permitted during the embargo, even on public-
+facing systems with untrusted guest users and administrators.
 
-But: Distribution of updated software is prohibited (except to other
+HOWEVER, deployment of the mitigation is NOT permitted (except where
+all the affected systems and VMs are administered and used only by
+organisations which are members of the Xen Project Security Issues
+Predisclosure List).  Specifically, deployment on public cloud systems
+is NOT permitted.
+
+This is because running guests under the PV shim is a guest-visible
+configuration change.
+
+Deployment of this mitigation is permitted only AFTER the embargo ends.
+
+AND: Distribution of updated software is prohibited (except to other
 members of the predisclosure list).
 
 Predisclosure list members who wish to deploy significantly different
@@ -116,16 +117,16 @@ consult the Xen Project community's agreed Security Policy:
   http://www.xenproject.org/security-policy.html
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGsMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZJPIIAMonpGwujQfc4PmbkF51xSfhDbuFqEWKQlb4I2M2
-GVEtUtmcQRupSNbMa4e8boGoQ90eX6IiXxFwiVajcG065Yc2GNCCjKWuosY86cuy
-TpCWthwnjVZIH+gGOxB3QHLrub7EcpVmEX0tL8KhDQhtMCEA1UPMdxNv2f/upTj/
-BnJld0z/XKb1V2ugGvIvRGs/EYiAnlkQtFQ21KvVefcDB5apxMnoF9IShjbBdPb4
-GDb8XmJyz9Xn1b56lASNeKsqL8A6amnxqnX1rEf0zTjIY3YMtmCunhS++wqJaV1g
-1xul4ujkQ7Co7gWg4e8KJKpqPphsKvahP3aAiPUOqW8dorQ=
-=yeyD
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGkMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZ5+QIAIl0J8+2Um7vSsMNim/yAM3MGArk85e1l1MLZx8A
+uzHcn8uhH7OlDfMMX/cgTPR9OY/CN3azqTz8sr3e/OuCdWvumzn1U/uXfQaFTcat
+wiCi6E8a+c/Pb7xgKo5ETEdod3kecZuZkbQEbUgwr05tD3JbLRwJ+Za1QYsQGyqT
+3d7AcZ6T2i0PblefK9PEfV8S9Hb26sp37pogm0iBTyBwQStv+8wgZbtwEMWMqcn7
+3p6iLfAu6VH4gEks4eFdxWSR4/WVO0gLml8WjWWFAaGqpEF9DG254dI+cD7TJ8u3
+MvFjxgcWka3UCLo4EWamBZD1cQiOajLDSmsDt/Nc+TcBwOU=
+=vY5n
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa540.patch" of type "application/octet-stream" (9180 bytes)
+Download attachment "xsa534.patch" of type "application/octet-stream" (10024 bytes)
 
-Download attachment "xsa540-4.21.patch" of type "application/octet-stream" (9641 bytes)
+Download attachment "xsa534-4.20.patch" of type "application/octet-stream" (9979 bytes)
