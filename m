@@ -1,79 +1,77 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/14
-Message-Id: <E1xdRXu-0000000D7Yg-40no@xenbits.xenproject.org>
-Date: Tue, 15 Dec 2026 12:22:18 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/7
+Message-Id: <E1xdRFc-0000000CiBV-0tnT@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:24 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 541 v3 (CVE-2026-142562) - Arm: incorrect unmap of grants
+Subject: Xen Security Advisory 533 v2 (CVE-2026-119785) - Xenstore-stubdom: UB in xen-9pfsd can break live update
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-142562 / XSA-541
-                              version 3
+           Xen Security Advisory CVE-2026-119785 / XSA-533
+                              version 2
 
-                    Arm: incorrect unmap of grants
+        Xenstore-stubdom: UB in xen-9pfsd can break live update
 
-UPDATES IN VERSION 3
+UPDATES IN VERSION 2
 ====================
 
-Add a missing credit.
+Public release.
 
 ISSUE DESCRIPTION
 =================
 
-On Arm, Xen does not check that the address given to
-GNTTABOP_unmap_grant_ref is where the grant is mapped.  This allows a
-domain to keep a granted page mapped in its second stage translation
-after the grant has been released.
-
-No reference to the page is held for such a left-over mapping, so the
-page can be freed and re-used while the domain still has access to it.
+Xenstore-stubdom uses xen-9pfsd as a file backend during live update.
+For writing data, xen-9pfsd is using memcpy() to copy the data to be
+written with potentially overlapping source and destination areas.  This
+is undefined behavior for memcpy().
 
 IMPACT
 ======
 
-A domain can retain access to memory it's no longer supposed to access.
-This can lead to privilege escalation, Denial of Service (DoS) affecting
-the entire host, and information leaks.
+Depending on the used libc implementation, either a crash of Xenstore
+or clobbered Xenstore data might happen during a live update operation
+of Xenstore-stubdom, causing a DoS of the host regarding further domain
+administration actions.
 
 VULNERABLE SYSTEMS
 ==================
 
-All Xen versions from 4.3 onwards are vulnerable.  Xen versions 4.2 and
-earlier are not vulnerable.
+Only systems running Xen 4.21 and newer are vulnerable.  Systems running
+Xen 4.20 or older are not vulnerable.
 
-Only Arm systems are vulnerable.  x86 systems are not vulnerable.
+Only systems running C xenstore as a stubdom are vulnerable.  Systems
+running oxenstored or C xenstore as a daemon are not vulnerable.
 
 MITIGATION
 ==========
 
-There is no known mitigation.
+Not doing a live update of Xenstore stubdom avoids the vulnerability.
+
+Switching to C xenstore as daemon or oxenstored avoids the vulnerability.
 
 CREDITS
 =======
 
-This issue was discovered by Michal Orzel of AMD.  It was also
-independently discovered by Yasuaki Torimaru.
+This issue was discovered by Teddy Astie of Vates.
 
 RESOLUTION
 ==========
 
-Applying the appropriate attached patch resolves this issue.
+Applying the attached patch resolves this issue.
 
 Note that patches for released versions are generally prepared to
 apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-xsa541.patch           xen-unstable - Xen 4.18.x
-xsa541-4.17.patch      Xen 4.17.x
+xsa533.patch           xen-unstable, Xen 4.22, Xen 4.21
 
-$ sha256sum xsa541*
-ae5b917a17fd9f5cf06858c4e7895c4eda408a870defc65b4f9300af0476b71c  xsa541.patch
-0e0be48254b45264eb74e7722ce46413466e9724a55b4c98fb3ebb84498da440  xsa541-4.17.patch
+$ sha256sum xsa533*
+6d0571493d3c8f53976d4fbd6b1db0fc0bf0f8d9f403e8967b2cdd945c896704  xsa533.patch
 $
 
 DEPLOYMENT DURING EMBARGO
@@ -91,6 +89,7 @@ Predisclosure list members who wish to deploy significantly different
 patches and/or mitigations, please contact the Xen Project Security
 Team.
 
+
 (Note: this during-embargo deployment notice is retained in
 post-embargo publicly released Xen Project advisories, even though it
 is then no longer applicable.  This is to enable the community to have
@@ -101,16 +100,14 @@ consult the Xen Project community's agreed Security Policy:
   http://www.xenproject.org/security-policy.html
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshMPEMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZXeoIALjiswksX8MDDEqiRMoAvZRFhj7Mx1vKxJyKkeTk
-Eps9FxxtDfmUMDD70gQo7JvjDiJYSsuz3mvDLfA014cwSHSwIu0V7xexNhcsSjWP
-cedqkffmLZxtlseKRzfEBPd2/jOWxYBhsKln/ZP9OZtmoG1zaG/18z21E1DjGLIx
-UxbtMfCi0pBgcHtvSCcFl4OH7U+W9O4MGlIrSFFy7LfRjH2o8QXHY6nxizNq6vlP
-cijtu09xbOenzZVXlPqG7QAaGrDb9WRjEWb89Sh5kwkNCqZpetccNXIwc01dJMyU
-RfmUSbTNuQ/12zHuWcenrOH0pD7PWvTAwtbUHLvF0GXjiw8=
-=uTkD
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGEMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZwVQH/16epEiuVVQq+pIsrkyBsm7c8N2Rh54rpwbXZGI3
+pEG+5RXA2Wx6E4bqVX1ncky/Retyfu+FbGk8S5G4FDCYH/7QZwnEyo1QLy6I1Tb4
+N5IxuTnZ9axCwoVA4XfiMdaZCqyMEVq17oCNU/9PBK8mmjZXdrJLgL+V/9sbBzd1
+vDpz9ewSEvaaj7Nu7QysGQaiO7tMk3Yyd7JH7rl7V/7dKStWiRfDa9MokpQ7KS3P
+O4D4/JSW9a8hFzkH63EQcM4RKApNr9YASSXTN+Vtp99ELw6pBhKagA4o2JFj5Sdf
+JG40fT3/lIb0ElUqn8KimVvZ90W9vURYOmhud8uVHSUXYpM=
+=an7N
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa541.patch" of type "application/octet-stream" (2767 bytes)
-
-Download attachment "xsa541-4.17.patch" of type "application/octet-stream" (2760 bytes)
+Download attachment "xsa533.patch" of type "application/octet-stream" (2527 bytes)
