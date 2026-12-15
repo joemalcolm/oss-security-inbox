@@ -1,52 +1,49 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/11
-Message-Id: <E1xdRFt-0000000CiTJ-3R4q@xenbits.xenproject.org>
-Date: Tue, 15 Dec 2026 12:03:41 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/45
+Message-Id: <E1xdY5v-00000007TG7-0F0c@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 19:21:51 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 538 v2 (CVE-2026-119787) - x86/NPT: use-after-free due to GFN truncation
+Subject: Xen Security Advisory 552 v1 (CVE-2026-142569) - x86: race between update and replacement of a vCPU's time area
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-119787 / XSA-538
-                              version 2
+           Xen Security Advisory CVE-2026-142569 / XSA-552
 
-             x86/NPT: use-after-free due to GFN truncation
-
-UPDATES IN VERSION 2
-====================
-
-Public release.
+    x86: race between update and replacement of a vCPU's time area
 
 ISSUE DESCRIPTION
 =================
 
-When descending NPT page tables, truncation of the incoming GFN can
-occur, as it is expected that the upper bits are all zero.  Due to a
-missing bounds check they may not be, resulting in P2M and IOMMU
-mappings to potentially go out of sync: An entry may thus later be
-removed from the P2M (as the authoritative source) wihtout also being
-removed from the IOMMU page tables.
+x86 guests can register, for each vCPU, an area of their memory which
+Xen keeps updated with time information.  A guest can modify the
+registration for one vCPU from another vCPU, resulting in an update to
+the time information in the area.  If multiple modifications rate, the
+new contents can be written into an address which has been unmapped, or
+reused for a new purpose.
 
 IMPACT
 ======
 
-Privilege escalation, information leaks, and Denial of Services (DoD)
-affecting the entire host are all possible.
+A malicious guest may be able to crash Xen, causing Denial of Service
+(DoS) affecting the entire host.  Privilege escalation and information
+leaks cannot be ruled out.
 
 VULNERABLE SYSTEMS
 ==================
 
-All Xen versions are vulnerable.
+Xen versions 4.18 and onwards are vulnerable.  Xen versions 4.17 and
+older are not vulnerable.
 
-Only x86 AMD and Hygon hardware is affected. x86 Intel and Arm systems
-are not effected.
+Only x86 systems are vulnerable.  Arm systems are not vulnerable.
 
-Only HVM and PVH guests can leverage this vulnerability.  x86 PV guests
-cannot leverage this vulnerability.
+PV, HVM and PVH guests are all believed to be able to leverage the
+vulnerability.
+
+Only multi-vCPU guests can leverage the vulnerability.
 
 MITIGATION
 ==========
@@ -56,57 +53,77 @@ There is no known mitigation.
 CREDITS
 =======
 
-This issue was discovered by Alejandro Vallejo of AMD.
+This issue was discovered by an automated scan run by AMD.  It was
+subsequently reported by Anthropic's OSS-Scanner service.
 
 RESOLUTION
 ==========
 
-Applying the attached patch resolves this issue.
+Applying the appropriate set of attached patches resolves this issue.
 
 Note that patches for released versions are generally prepared to
 apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-xsa538.patch           xen-unstable - Xen 4.17.x
+NOTE: With the patches applied a vCPU can only register its own runstate
+and time areas by guest physical address
+(VCPUOP_register_runstate_phys_area and
+VCPUOP_register_vcpu_time_phys_area).  A guest which registers them for
+another vCPU will see the operation fail.  To the best of our knowledge,
+these hypercalls are not used by any guests yet
 
-$ sha256sum xsa538*
-54ec7dfc0beaaa82edaddd3aaa24497cd37fe21e2267dcc58a4ffc05417119a1  xsa538.patch
+xsa552/xsa552-?.patch           xen-unstable
+xsa552/xsa552-4.22-?.patch      Xen 4.22.x - Xen 4.21.x
+xsa552/xsa552-4.20-?.patch      Xen 4.20.x
+xsa552/xsa552-4.19-?.patch      Xen 4.19.x
+xsa552/xsa552-4.18-?.patch      Xen 4.18.x
+
+$ sha256sum xsa552*/*
+01c4b5a0c7b1e1847aaab539b10809a6ac53af93a2419b1b0a08da24c1cf48c0  xsa552/xsa552-1.patch
+f6967c498a139c65242aa82cb01edc0309f48aca680d970efacafa612cafa68b  xsa552/xsa552-2.patch
+a447f6f65de02331c91ce590e561c78e4e66c95121256496ce83f284cf35106e  xsa552/xsa552-4.18-1.patch
+d58df9d9f88259a3402c6a59b3a973439800860b933ed2c3d48db4da4bf13bf0  xsa552/xsa552-4.18-2.patch
+5f913fa2ab3f810f6da42c75988c8360c5bc6c36b3067567d919b296a32a800a  xsa552/xsa552-4.19-1.patch
+0b5fec45236ed7e848be5dddf4462c5f48a31a903651aea05fc4d99f243d9a17  xsa552/xsa552-4.19-2.patch
+d2e76e69e6878fbba0f525b111b696a0bf05a37eb798c59f3e9930a6078e1872  xsa552/xsa552-4.20-1.patch
+215a1c4bb513b9c522e4fff9c35c15d2e176abee6e29c96b8c76424cd9d82927  xsa552/xsa552-4.20-2.patch
+0d03bc458bf6a67056329c80bf60b5566e2126187847e3f92ebcc2a6afed39ae  xsa552/xsa552-4.22-1.patch
+a8d1a33466399436a13d2a1b3192ded1c0d52f3020a8877dc81951962adc8602  xsa552/xsa552-4.22-2.patch
 $
 
 DEPLOYMENT DURING EMBARGO
 =========================
 
-Deployment of the patches and/or mitigations described above (or
-others which are substantially similar) is permitted during the
-embargo, even on public-facing systems with untrusted guest users and
-administrators.
-
-But: Distribution of updated software is prohibited (except to other
-members of the predisclosure list).
-
-Predisclosure list members who wish to deploy significantly different
-patches and/or mitigations, please contact the Xen Project Security
-Team.
-
-(Note: this during-embargo deployment notice is retained in
-post-embargo publicly released Xen Project advisories, even though it
-is then no longer applicable.  This is to enable the community to have
-oversight of the Xen Project Security Team's decisionmaking.)
-
-For more information about permissible uses of embargoed information,
-consult the Xen Project community's agreed Security Policy:
-  http://www.xenproject.org/security-policy.html
+The issue was (also) reported in public.
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGoMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZsC8H/08GxWQFbFW3mxnUGjW8c7hcpUAUwzfhgI39haGy
-YDaf64se3D+cpEbvKCs+m6ppwswelmZpsLmYX0WSBdk/hcYAvmoZtLVgA1NNB12Z
-tVzUjKwPqKkIVi9OLFB5574cJphPS81NrZjcHxcVtiOdycTzgd2elBvpZhUhbl/T
-mXmzHG3mqrq82nbQLNBvGIPdN3gH2h5my4ewtBf4cs4dAhUG7j8jG0fKWqkgw9Tm
-zxwCegxYG6QArVy9qEebVOnyZ0PNAq8eumIgoNk05hJ4AyrWRZQaBjchRd9j2UWr
-kzBD1R9QknYcQH4Fpy9iIVGFYAADhqZFpoZm1iPv4yG1IAo=
-=E4ee
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshkzQMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZcOEH/1Zi8OTiSowIVqzQ0iyH0RMf7ZYa1WNZKevHwSV9
+tSn1hHUD1ujT2TnEvd63UibfqvPcryi6mSojiJwtMsS1Z2v8O5ByZdmUg8w87gk5
+XGlBJM3GDd8DSOlQq/WSDq82jdCfBDI2RfLqytJEa4RPIFuiay2iANLAorwjzc7B
+7IQKJ0hFBZkrZpG4kc9I/75edKwuSCBb0zwdSdIiywONv+cJwJhAGYnXPyoBihrn
+M79OIkuDZLwpTrqqCEXh4K2dFYokl6CD9ktFxEVSuoLA3PXGfru0wPMGOCCgN0qa
+5WZuo9DRR1VSBDE6THGOBSicwL8BO+5gwUKmAGntWydP550=
+=s2pu
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa538.patch" of type "application/octet-stream" (1677 bytes)
+Download attachment "xsa552/xsa552-1.patch" of type "application/octet-stream" (4173 bytes)
+
+Download attachment "xsa552/xsa552-2.patch" of type "application/octet-stream" (5512 bytes)
+
+Download attachment "xsa552/xsa552-4.18-1.patch" of type "application/octet-stream" (3585 bytes)
+
+Download attachment "xsa552/xsa552-4.18-2.patch" of type "application/octet-stream" (5511 bytes)
+
+Download attachment "xsa552/xsa552-4.19-1.patch" of type "application/octet-stream" (3585 bytes)
+
+Download attachment "xsa552/xsa552-4.19-2.patch" of type "application/octet-stream" (5518 bytes)
+
+Download attachment "xsa552/xsa552-4.20-1.patch" of type "application/octet-stream" (3583 bytes)
+
+Download attachment "xsa552/xsa552-4.20-2.patch" of type "application/octet-stream" (5518 bytes)
+
+Download attachment "xsa552/xsa552-4.22-1.patch" of type "application/octet-stream" (3583 bytes)
+
+Download attachment "xsa552/xsa552-4.22-2.patch" of type "application/octet-stream" (5512 bytes)
