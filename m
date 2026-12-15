@@ -1,119 +1,79 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/10
-Message-Id: <E1xdRFq-0000000CiQk-1eBH@xenbits.xenproject.org>
-Date: Tue, 15 Dec 2026 12:03:38 +0000
-From: Xen.org security team <security@....org>
-To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
-CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 537 v2 (CVE-2026-119786) - x86: Incorrect IOMMU flushing in XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/15
+Message-ID: <37882c6d-f225-46ff-ba35-2b831e8fa334@inliniac.net>
+Date: Tue, 15 Dec 2026 19:55:17 +0100
+From: Victor Julien <lists@...iniac.net>
+To: oss-security@...ts.openwall.com
+Subject: Multiple vulnerabilities in Suricata before 8.0.9
 Content-Type: text/plain; charset=utf-8
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
+Suricata 8.0.9 was released addressing a number of vulnerabilities.
 
-           Xen Security Advisory CVE-2026-119786 / XSA-537
-                              version 2
+- HIGH: stream: repeated inspection of buffered TCP data beyond a gap 
+can exhaust CPU (Issue #9347)
 
- x86: Incorrect IOMMU flushing in XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
+- HIGH: ldap: quadratic complexity parsing incomplete indefinite-length 
+BER messages (Issue #9348)
 
-UPDATES IN VERSION 2
-====================
+- HIGH: detect: rejected transactions can cause CPU exhaustion on 
+long-lived flows (Issue #9349)
 
-Public release.
+- HIGH: stream: sparse TCP data can exhaust CPU and the stream 
+reassembly memcap (Issue #9352)
 
-ISSUE DESCRIPTION
-=================
+- HIGH: pop3: quadratic complexity in unterminated multiline response 
+processing (Issue #9354)
 
-For HVM and PVH guests, Xen defers the IOMMU TLB flush done in
-xenmem_add_to_physmap_one() to its caller xenmem_add_to_physmap() which is
-used to implement XENMEM_add_to_physmap and XEN_DMOP_relocate_memory
-hypercalls.  However the IOMMU flush done in xenmem_add_to_physmap() might
-not be wide enough.
+- HIGH: smtp: unbounded RCPT TO list can exhaust memory (Issue #9388)
 
-This may leave stale IOMMU TLB entries, allowing the guest access to memory
-no longer assigned to it.
+- HIGH: af-packet: XDP bypass with use-percpu-hash disabled can overflow 
+a stack buffer (Issue #9392)
 
-IMPACT
-======
+- HIGH: stream: out-of-bounds write when pruning overlapping reassembly 
+buffer regions (Issue #9406)
 
-A guest can retain access to memory it no longer owns.  This can lead
-to privilege escalation, Denial of Service (DoS) affecting the entire
-host, and information leaks.
+- HIGH: smtp/mime: unbounded MIME headers and URLs can exhaust memory 
+(Issue #9427)
 
-VULNERABLE SYSTEMS
-==================
+- HIGH: detect/http2: header keywords in bidirectional rules can trigger 
+a use-after-free (Issue #9435)
 
-Xen versions 4.12 and onwards are vulnerable.  Xen versions 4.11 and
-older are not vulnerable.
+- MODERATE: stream/tcp: urgent data oob policy removes the wrong byte, 
+leading to detection bypass (Issue #9165)
 
-Only x86 systems are vulnerable.  Arm systems are not vulnerable.
+- MODERATE: tcp: inline overlap rewrite after urgent data can lead to 
+detection bypass (Issue #9203)
 
-Only HVM and PVH guests with PCI devices assigned can leverage the
-vulnerability.
+- MODERATE: lua: precompiled bytecode in rule scripts bypasses the Lua 
+sandbox (Issue #9361)
 
-MITIGATION
-==========
+- MODERATE: http2: HPACK static-table header references can exhaust 
+memory (Issue #9386)
 
-There is no known mitigation.
+- MODERATE: datasets: dataset:set without a memcap has no memory limit 
+(Issue #9390)
 
-CREDITS
-=======
+- MODERATE: ipfw: autofp reinjection with another packet's divert 
+address can bypass firewall rules (Issue #9425)
 
-This issue was discovered by Roger Pau Monné of AMD.
+- MODERATE: http: small multipart files can bypass file.data inspection 
+(Issue #9495)
 
-RESOLUTION
-==========
+- MODERATE: ipfw: per-packet divert reinjection errors terminate 
+Suricata (Issue #9496)
 
-Applying the appropriate attached patch resolves this issue.
+No CVE ID's assigned yet. Requests for our previous releases haven't 
+come through since August. We're in the process of applying to become 
+our own CNA.
 
-Note that patches for released versions are generally prepared to
-apply to the stable branches, and may not apply cleanly to the most
-recent release tarball.  Downstreams are encouraged to update to the
-tip of the stable branch before applying these patches.
+I've left out our LOW severity issues, please let me know if it would be 
+useful to add those as well.
 
-xsa537.patch           xen-unstable - Xen 4.20.x
-xsa537-4.19.patch      Xen 4.19.x - Xen 4.17.x
+-- 
+----------------------------------------------
+Victor Julien
+https://www.inliniac.net/
+PGP: https://www.inliniac.net/victorjulien.asc
+----------------------------------------------
 
-$ sha256sum xsa537*
-be837176850a5c8eefaf0c19699f5ca220135efd0340661376d59755897a43ff  xsa537.patch
-c2ed2d4db72575434232dbeac7a51a7f75329507e78b923793906b72cb35bef5  xsa537-4.19.patch
-$
 
-DEPLOYMENT DURING EMBARGO
-=========================
-
-Deployment of the patches and/or mitigations described above (or
-others which are substantially similar) is permitted during the
-embargo, even on public-facing systems with untrusted guest users and
-administrators.
-
-But: Distribution of updated software is prohibited (except to other
-members of the predisclosure list).
-
-Predisclosure list members who wish to deploy significantly different
-patches and/or mitigations, please contact the Xen Project Security
-Team.
-
-(Note: this during-embargo deployment notice is retained in
-post-embargo publicly released Xen Project advisories, even though it
-is then no longer applicable.  This is to enable the community to have
-oversight of the Xen Project Security Team's decisionmaking.)
-
-For more information about permissible uses of embargoed information,
-consult the Xen Project community's agreed Security Policy:
-  http://www.xenproject.org/security-policy.html
------BEGIN PGP SIGNATURE-----
-
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGoMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZp0sH+QFwbGdy5kTUFKTBlM5NQeW44lCFtyLRUwYt3cMS
-eTPzLtnJ99ccTo9oWY8bZDVY1LOMx3hJaGMQNGne3J9/hnJtmQQsA09tcj8M9LuX
-d1UC6QxK396oGSGNMel5SmeaThPP7x/fS12A5SHmhwuMMx5DR036G3QzD44cIscf
-vlX9mR6JbdjhZZES9t9GH4j5sISaB7uNOZv7asLa+e52v9h8lyomiFFjzSybYj6U
-8Vt9/xwtXjYIiamrzE0h1cuNFTV0VCysCrbULVu5UafDU2MDm6J4nIh7yltPI6+2
-zP7xpgXtgfZOfmHUqFGua3s0Em2y3MACa1U4OCvLsRbe6WI=
-=u0mC
------END PGP SIGNATURE-----
-
-Download attachment "xsa537.patch" of type "application/octet-stream" (3340 bytes)
-
-Download attachment "xsa537-4.19.patch" of type "application/octet-stream" (3265 bytes)
