@@ -1,43 +1,50 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/30
-Message-ID: <5824de98-1346-4e84-af89-bbb6e025374d@apache.org>
-Date: Tue, 15 Dec 2026 16:49:25 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/36
+Message-ID: <0808f424-e5b9-4fcd-a030-06f016dbb25d@apache.org>
+Date: Tue, 15 Dec 2026 16:58:05 +0000
 From: Mark Thomas <markt@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-132614: Apache Tomcat: HTTP/2 sendfile write timeout leaves the connection open
+Subject: CVE-2026-136450: Apache Tomcat: WebDAV special paths not fully protected for COPY or MOVE
 Content-Type: text/plain; charset=utf-8
 
-Severity: important
+Severity: low
 
 Affected versions:
 
 - Apache Tomcat 11.0.0-M1 through 11.0.29
 - Apache Tomcat 10.1.0-M1 through 10.1.62
-- Apache Tomcat 9.0.19 through 9.0.124
-- Apache Tomcat through 8.5.100 unaffected
+- Apache Tomcat 9.0.0.M1 through 9.0.124
+- Apache Tomcat 8.5.0 through 8.5.100
+- Apache Tomcat 7.0.0 through 7.0.109
 
 Description:
 
-Missing release of resource after effective lifetime vulnerability in 
-Apache Tomcat enables DoS via connection exhaustion when HTTP/2 sendfile 
-is used.
+Insertion of sensitive information into Externally-Accessible file or 
+directory vulnerability in Apache Tomcat due to missing checks in WebDAV 
+COPY and MOVE.
 
 
 
 This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
-10.1.0-M1 through 10.1.62, from 9.0.19 through 9.0.124.
+10.1.0-M1 through 10.1.62, from 9.0.0.M1 through 9.0.124.
 
 
 
-Users are recommended to upgrade to version 11.0.30, 10.1.63 or 9.0.125, 
-which fix the issue.
+The following versions were EOL at the time the CVE was created but are 
+known to be affected: from 8.5.0 through 8.5.100, from 7.0.0 through 
+7.0.109. Older unsupported versions may also be affected.
+
+
+
+Users are recommended to upgrade to version 11.0.30, 10.1.63, 9.0.125, 
+which fixes the issue.
 
 Credit:
 
-kkobugits (GitHub: https://github.com/kkobugits) (finder)
+Calif.io in collaboration with Anthropic (finder)
 
 References:
 
-https://lists.apache.org/thread.html/fxp0qgv78d2ww3xj7l9ynjjycycx7s0y
+https://lists.apache.org/thread.html/hort7k4p3bmcg8c9tdrt946pcv9mt53c
 https://tomcat.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-132614
+https://www.cve.org/CVERecord?id=CVE-2026-136450
