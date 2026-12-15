@@ -1,129 +1,118 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/45
-Message-Id: <E1xdY5v-00000007TG7-0F0c@xenbits.xenproject.org>
-Date: Tue, 15 Dec 2026 19:21:51 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/9
+Message-Id: <E1xdRFm-0000000CiN3-2Py7@xenbits.xenproject.org>
+Date: Tue, 15 Dec 2026 12:03:34 +0000
 From: Xen.org security team <security@....org>
 To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
 CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 552 v1 (CVE-2026-142569) - x86: race between update and replacement of a vCPU's time area
+Subject: Xen Security Advisory 536 v2 (CVE-2026-119784) - init-dom0less: Xenstore entries written with wrong permissions
 Content-Type: text/plain; charset=utf-8
 
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA256
 
-           Xen Security Advisory CVE-2026-142569 / XSA-552
+           Xen Security Advisory CVE-2026-119784 / XSA-536
+                              version 2
 
-    x86: race between update and replacement of a vCPU's time area
+    init-dom0less: Xenstore entries written with wrong permissions
+
+UPDATES IN VERSION 2
+====================
+
+Public release.
 
 ISSUE DESCRIPTION
 =================
 
-x86 guests can register, for each vCPU, an area of their memory which
-Xen keeps updated with time information.  A guest can modify the
-registration for one vCPU from another vCPU, resulting in an update to
-the time information in the area.  If multiple modifications rate, the
-new contents can be written into an address which has been unmapped, or
-reused for a new purpose.
+The init-dom0less helper is used to write Xenstore entries related to
+domUs which have been started via the dom0less feature at system boot
+directly by the hypervisor.
+
+The Xenstore entries beneath the /local/domain path are all written
+with the respective domain as the owner, resulting in those entries
+being writable by the domUs owning them.  When a domain is created via
+Xen tools, those entries will partially be owned by dom0, in order to
+avoid the domUs being able to modify them.
+
+The wrong permissions enable the domUs to modify entries which the Xen
+tools rely on to be correct, e.g. the /local/domain/<domid>/name entry,
+which is used by Xen tools to translate a domain name into a domid.
 
 IMPACT
 ======
 
-A malicious guest may be able to crash Xen, causing Denial of Service
-(DoS) affecting the entire host.  Privilege escalation and information
-leaks cannot be ruled out.
+A domU started via the dom0less feature is able to make other domains
+unmanageable via normal administration commands, or to gain access to
+resources (e.g. disks) of other domains.
 
 VULNERABLE SYSTEMS
 ==================
 
-Xen versions 4.18 and onwards are vulnerable.  Xen versions 4.17 and
-older are not vulnerable.
+All Xen systems with version 4.17 or newer using the dom0less feature
+to start domains are vulnerable.  Systems with Xen 4.16 or older are
+not vulnerable.
 
-Only x86 systems are vulnerable.  Arm systems are not vulnerable.
-
-PV, HVM and PVH guests are all believed to be able to leverage the
-vulnerability.
-
-Only multi-vCPU guests can leverage the vulnerability.
+Only Arm systems are vulnerable, as the dom0less feature is available
+on Arm only.  x86 systems are not vulnerable.
 
 MITIGATION
 ==========
 
-There is no known mitigation.
+There is no mitigation available.
 
 CREDITS
 =======
 
-This issue was discovered by an automated scan run by AMD.  It was
-subsequently reported by Anthropic's OSS-Scanner service.
+This issue was discovered by Roger Pau Monné of AMD.
 
 RESOLUTION
 ==========
 
-Applying the appropriate set of attached patches resolves this issue.
+Applying the attached patch resolves this issue.
 
 Note that patches for released versions are generally prepared to
 apply to the stable branches, and may not apply cleanly to the most
 recent release tarball.  Downstreams are encouraged to update to the
 tip of the stable branch before applying these patches.
 
-NOTE: With the patches applied a vCPU can only register its own runstate
-and time areas by guest physical address
-(VCPUOP_register_runstate_phys_area and
-VCPUOP_register_vcpu_time_phys_area).  A guest which registers them for
-another vCPU will see the operation fail.  To the best of our knowledge,
-these hypercalls are not used by any guests yet
+xsa536.patch           xen-unstable - Xen 4.17
 
-xsa552/xsa552-?.patch           xen-unstable
-xsa552/xsa552-4.22-?.patch      Xen 4.22.x - Xen 4.21.x
-xsa552/xsa552-4.20-?.patch      Xen 4.20.x
-xsa552/xsa552-4.19-?.patch      Xen 4.19.x
-xsa552/xsa552-4.18-?.patch      Xen 4.18.x
-
-$ sha256sum xsa552*/*
-01c4b5a0c7b1e1847aaab539b10809a6ac53af93a2419b1b0a08da24c1cf48c0  xsa552/xsa552-1.patch
-f6967c498a139c65242aa82cb01edc0309f48aca680d970efacafa612cafa68b  xsa552/xsa552-2.patch
-a447f6f65de02331c91ce590e561c78e4e66c95121256496ce83f284cf35106e  xsa552/xsa552-4.18-1.patch
-d58df9d9f88259a3402c6a59b3a973439800860b933ed2c3d48db4da4bf13bf0  xsa552/xsa552-4.18-2.patch
-5f913fa2ab3f810f6da42c75988c8360c5bc6c36b3067567d919b296a32a800a  xsa552/xsa552-4.19-1.patch
-0b5fec45236ed7e848be5dddf4462c5f48a31a903651aea05fc4d99f243d9a17  xsa552/xsa552-4.19-2.patch
-d2e76e69e6878fbba0f525b111b696a0bf05a37eb798c59f3e9930a6078e1872  xsa552/xsa552-4.20-1.patch
-215a1c4bb513b9c522e4fff9c35c15d2e176abee6e29c96b8c76424cd9d82927  xsa552/xsa552-4.20-2.patch
-0d03bc458bf6a67056329c80bf60b5566e2126187847e3f92ebcc2a6afed39ae  xsa552/xsa552-4.22-1.patch
-a8d1a33466399436a13d2a1b3192ded1c0d52f3020a8877dc81951962adc8602  xsa552/xsa552-4.22-2.patch
+$ sha256sum xsa536*
+a438cd86463a95308891602856bae07f0b1cd84deae441c9ade3296beefe1817  xsa536.patch
 $
 
 DEPLOYMENT DURING EMBARGO
 =========================
 
-The issue was (also) reported in public.
+Deployment of patches or mitigations is NOT permitted (except where
+all the affected systems and VMs are administered and used only by
+organisations which are members of the Xen Project Security Issues
+Predisclosure List).  Specifically, deployment on public cloud systems
+is NOT permitted.
+
+This is because the patch is causing a guest visible change.
+
+Deployment is permitted only AFTER the embargo ends.
+
+
+(Note: this during-embargo deployment notice is retained in
+post-embargo publicly released Xen Project advisories, even though it
+is then no longer applicable.  This is to enable the community to have
+oversight of the Xen Project Security Team's decisionmaking.)
+
+For more information about permissible uses of embargoed information,
+consult the Xen Project community's agreed Security Policy:
+  http://www.xenproject.org/security-policy.html
 -----BEGIN PGP SIGNATURE-----
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshkzQMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZcOEH/1Zi8OTiSowIVqzQ0iyH0RMf7ZYa1WNZKevHwSV9
-tSn1hHUD1ujT2TnEvd63UibfqvPcryi6mSojiJwtMsS1Z2v8O5ByZdmUg8w87gk5
-XGlBJM3GDd8DSOlQq/WSDq82jdCfBDI2RfLqytJEa4RPIFuiay2iANLAorwjzc7B
-7IQKJ0hFBZkrZpG4kc9I/75edKwuSCBb0zwdSdIiywONv+cJwJhAGYnXPyoBihrn
-M79OIkuDZLwpTrqqCEXh4K2dFYokl6CD9ktFxEVSuoLA3PXGfru0wPMGOCCgN0qa
-5WZuo9DRR1VSBDE6THGOBSicwL8BO+5gwUKmAGntWydP550=
-=s2pu
+iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmshLGkMHHBncEB4ZW4u
+b3JnAAoJEIP+FMlX6CvZ7ggH/1Ap598yO5D4EKstg/lv5Y+NAq+BUIsoJ8kd/sLv
+BBr9x5QLC67K8SRimhtBIjqo309U/mIbmiOuDtMR+c2uQqKNb4oxYv+jbnZo9DQZ
+KjtSNiN10W3x8KLn0gHd8FBpTmCi8ieSw7Axq8WJ3cLaPgg5kTPJg9G6emsMQRVs
+v48cYbPBaIkVgWO+q3H4RzzYlKlHrHudS6OO2ADXBxijiCUbQwJ3CvJUQdAIQcbj
+/VAORPBoEUpf8xftTTXqhI/G8JAvqej51ZPC80GddOF+0mfj10K0HiaXnd8Xh1af
++eP+yDG1jT9qK8aosy26B+eYOb4aMIn3crYIlJjDbvJE9A0=
+=ensH
 -----END PGP SIGNATURE-----
 
-Download attachment "xsa552/xsa552-1.patch" of type "application/octet-stream" (4173 bytes)
-
-Download attachment "xsa552/xsa552-2.patch" of type "application/octet-stream" (5512 bytes)
-
-Download attachment "xsa552/xsa552-4.18-1.patch" of type "application/octet-stream" (3585 bytes)
-
-Download attachment "xsa552/xsa552-4.18-2.patch" of type "application/octet-stream" (5511 bytes)
-
-Download attachment "xsa552/xsa552-4.19-1.patch" of type "application/octet-stream" (3585 bytes)
-
-Download attachment "xsa552/xsa552-4.19-2.patch" of type "application/octet-stream" (5518 bytes)
-
-Download attachment "xsa552/xsa552-4.20-1.patch" of type "application/octet-stream" (3583 bytes)
-
-Download attachment "xsa552/xsa552-4.20-2.patch" of type "application/octet-stream" (5518 bytes)
-
-Download attachment "xsa552/xsa552-4.22-1.patch" of type "application/octet-stream" (3583 bytes)
-
-Download attachment "xsa552/xsa552-4.22-2.patch" of type "application/octet-stream" (5512 bytes)
+Download attachment "xsa536.patch" of type "application/octet-stream" (6662 bytes)
