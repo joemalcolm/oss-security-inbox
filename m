@@ -1,52 +1,32 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/33
-Message-ID: <718aad1f-f4df-4107-a845-b06a8c285477@apache.org>
-Date: Tue, 15 Dec 2026 16:52:52 +0000
-From: Mark Thomas <markt@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/15/20
+Message-ID: <39d19544-1dce-cb95-e06d-91e35dc2648f@apache.org>
+Date: Tue, 15 Dec 2026 08:25:48 +0000
+From: Mattias Reichel <matrei@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-135281: Apache Tomcat: AJP response mix-up
+Subject: CVE-2026-113634: Apache Grails Data Hibernate 5 Core, Apache Grails Data Hibernate 7 Core: GORM for Hibernate tenant isolation bypass via collections, load and proxy 
 Content-Type: text/plain; charset=utf-8
 
-Severity: important
+Severity: moderate 
 
 Affected versions:
 
-- Apache Tomcat 11.0.0-M1 through 11.0.29
-- Apache Tomcat 10.1.0-M1 through 10.1.62
-- Apache Tomcat 9.0.0.M1 through 9.0.124
-- Apache Tomcat 8.5.0 through 8.5.100
-- Apache Tomcat through 7.0.109 unaffected
+- Apache Grails Data Hibernate 5 Core through 7.0.17
+- Apache Grails Data Hibernate 5 Core 7.1.0-RC1 through 7.1.7
+- Apache Grails Data Hibernate 5 Core 7.2.0 through 7.2.4
+- Apache Grails Data Hibernate 5 Core 8.0.0-M1 through 8.0.0
+- Apache Grails Data Hibernate 7 Core 8.0.0-M2 through 8.0.0
 
 Description:
 
-Buffer under-read vulnerability in Apache Tomcat meant that a large 
-non-blocking write could result in the response body being split between 
-the current request and the next request received on that connection 
-leading most likely to failure of the second request and possibly 
-leakage of data from the first response to the second.
+Incorrect Authorization (tenant isolation bypass) in GORM for Hibernate DISCRIMINATOR multi-tenancy (grails-data-hibernate5-core and grails-data-hibernate7-core) in Apache Grails 7.0.0 through 7.0.17, 7.1.0-RC1 through 7.1.7, 7.2.0 through 7.2.4, and 8.0.0-M1 through 8.0.0 on all platforms allows a remote attacker who is a user of one tenant to read the instances of other tenants via an id that the application passes to load or proxy, or via a collection of a multi-tenant entity that the tenant filter did not restrict: one that Hibernate loaded lazily in a session where no query had restricted the tenant or after Tenants.withoutId, fetched by join with an instance loaded by id, fetched by join through another association or, on Hibernate 5, by a criteria query on an entity that isn't multi-tenant, or a many-to-many collection.
 
+Users are recommended to upgrade to version 7.0.18, 7.1.8, 7.2.5 or 8.0.1, which fix this issue.
 
-
-This issue affects Apache Tomcat: from 11.0.0-M1 through 11.0.29, from 
-10.1.0-M1 through 10.1.62, from 9.0.0.M1 through 9.0.124.
-
-
-
-The following versions were EOL at the time the CVE was created but are 
-known to be affected: from 8.5.0 through 8.5.100. Older unsupported 
-versions may also be affected.
-
-
-
-Users are recommended to upgrade to version 11.0.30, 10.1.63 and 
-9.0.125, which fixes the issue.
-
-Credit:
-
-Rizwan Bedekar, https://github.com/r-bedekar (finder)
+Earlier GORM for Hibernate releases distributed separately from Apache Grails, from GORM 6.0.0 (Grails 3.2.0) on, are end of life, also affected, and will not receive a fix; users should upgrade to a supported Grails line.
 
 References:
 
-https://lists.apache.org/thread.html/y54j4rdgj7gknsz5jh8r9kkjc758vyqd
-https://tomcat.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-135281
+https://grails.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-113634
+
