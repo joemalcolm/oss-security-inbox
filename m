@@ -1,167 +1,115 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/12
-Message-ID: <9e4059ee-0957-4145-b85b-e113f2df952b@cpansec.org>
-Date: Wed, 16 Dec 2026 22:19:09 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/3
+Message-ID: <20261216172228.84962-1-juanagusnicco@gmail.com>
+Date: Wed, 16 Dec 2026 12:22:28 -0500
+From: Juan Agustin Niccolini <juanagusnicco@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: HTTP-Message-Signature for Perl (3 CVEs)
+Subject: CVE-2026-145930 "Dirty Wrap": Linux privilege escalation on every kernel from v4.20 (2018) to v7.4-rc6
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-154239
-   HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl
-   let one request choose the signature label verified for later
-   requests that share an options hash
+Hello everyone,
 
-CVE-2026-154240
-   HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
-   include unescaped component names from the Signature-Input header in
-   error messages
+I am writing to inform you about CVE-2026-145930, "Dirty Wrap", a
+vulnerability in kTLS (the Linux TLS module) that allows any
+unprivileged user to escalate privileges to root by overwriting the page
+cache of any file they can only read. The exploit linked below was
+confirmed effective in the 6 major distros with their default
+configuration unmodified. All supported stable branches are affected and
+a fix was shipped for each of them on 2026-12-14.
 
-CVE-2026-154241
-   HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
-   accept an expired signature when its label is not the first in the
-   Signature-Input header
+Impact
+------
+Unprivileged user -> host root (6 confirmed distros, list linked below)
+Container -> host root at most, lateral movement between containers at
+least (Ubuntu 22.04, 24.04, and SLES 16.1)
 
+At least Ubuntu 22.04, 24.04 and SLES 16.1 on AWS load the module at
+boot or at login, making it reachable inside containers.
 
-========================================================================
-CVE-2026-154239                                      CPAN Security Group
-========================================================================
+Affected versions
+-----------------
+Introduced in v4.20 (2018-12-23) with commit d829e9c4112b52f4f00195900fd4c685f61365ab
+Fixed in v7.4-rc6 (2026-12-06) with commit 80a141905909ae1f46938180e7fb8c7291363c9a
 
-         CVE ID:  CVE-2026-154239
+The fix is available in stable releases 6.1.195, 6.6.165, 6.12.122,
+6.18.68, and 7.3.9.
 
-   Distribution:  HTTP-Message-Signature
-       Versions:  from 0.1.0 before 0.2.4
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
-       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
+Source: kernel.org CNA - https://lore.kernel.org/linux-cve-announce/2026121619-CVE-2026-145930-41d3@gregkh/T/#u
 
+Note that distribution kernels can be affected outside this range. RHEL
+8.10, for example, ships a 4.18 kernel that has the vulnerable code
+backported, and the exploit works on it.
 
-HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl let
-one request choose the signature label verified for later requests that
-share an options hash
+For the list of cases the exploit was tested on, see
+https://agus.red/DirtyWrap#who
 
-Description
------------
-HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl let
-one request choose the signature label verified for later requests that
-share an options hash.
-
-HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
-
-When the options hash passed to verify or check_signature has no label,
-the first label in the request's Signature-Input header is written into
-it. An application that reuses one hash across requests checks every
-later request against the stored label.
-
-A remote client without a valid signature can set the stored label so
-that validly signed requests from other clients are refused.
-
-Problem types
--------------
-- CWE-488 Exposure of Data Element to Wrong Session
-
-Solutions
----------
-Upgrade to HTTP-Message-Signature v0.2.4 or later.
-
-References
+Mitigation
 ----------
-https://github.com/robrwo/perl-HTTP-Message-Signature/commit/3a267d3b600806010f2f55eced9c3456afd412e3.patch
-https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
+Until a fixed kernel is installed, prevent the vulnerable module from
+loading:
 
+    echo "install tls /bin/false" | sudo tee /etc/modprobe.d/dirtywrap.conf
+    sudo modprobe -r bonding tls
 
-========================================================================
-CVE-2026-154240                                      CPAN Security Group
-========================================================================
+Then check that lsmod | grep -w tls prints nothing.
 
-         CVE ID:  CVE-2026-154240
+Blacklisting tls is not enough. Restricting unprivileged user namespaces
+only works if nothing else loads tls, which is not the case on Ubuntu
+22.04, 24.04 and SLES 16.1 on AWS: they load tls on their own.
 
-   Distribution:  HTTP-Message-Signature
-       Versions:  from 0.0.3 before 0.2.4
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
-       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
-
-
-HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
-include unescaped component names from the Signature-Input header in
-error messages
-
-Description
+Bug summary
 -----------
-HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
-include unescaped component names from the Signature-Input header in
-error messages.
+kTLS builds each record as a ring of memory pieces: buffers that send()
+copies into, and pages that splice() adds without a copy, which can be
+the page cache of a file the caller can only read. The only thing that
+keeps send() from writing into the spliced pages is a cursor left behind
+by the previous call. It was designed for bookkeeping, and nothing
+checks it.
 
-HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
+After a splice the cursor points at the first free slot, which is right
+only if the next send() adds an entry there. If the caller makes
+send()'s memory start exactly where the last entry ends, the kernel
+extends that entry instead. The cursor is left on an empty slot, and the
+copy wraps around the ring and writes the caller's bytes into the
+record's first entry: the spliced file's page cache.
 
-Covered component names are not required to be strings or tokens, so a
-client can send one as a byte sequence containing newlines or other
-control characters. The name appears unescaped in error messages, such
-as the one for an unsupported component, which are raised before the
-signature is checked.
+Summarized from: https://agus.red/DirtyWrap#bug
 
-This is an incomplete fix for CVE-2026-147788, which escaped key ids
-and query parameter names in version 0.2.1.
+Exploitation
+------------
+An unprivileged user or process abuses this bug to overwrite the page
+cache of /bin/su, a program that runs as root, to make it give root
+privileges to anything that runs it next. The exploit is deterministic
+on mainline v6.5 and later and a race condition winnable in a second
+before v6.5.
 
-A remote client without a valid signature can insert misleading text
-into logs that record these errors.
+The exploit is available here: https://agus.red/DirtyWrap#exploit
+And here: https://github.com/agusnicco/DirtyWrap
 
-Problem types
--------------
-- CWE-117 Improper Output Neutralization for Logs
+Credits
+-------
+Discovered by: Kyle Zeng, Eddy Tsalolikhin, and Juan Agustin Niccolini
+Fixed by: Juan Agustin Niccolini
+Exploit developed by: Juan Agustin Niccolini
 
-Solutions
----------
-Upgrade to HTTP-Message-Signature v0.2.4 or later.
+Kyle Zeng was the first to send a public patch for the bug.
 
-References
-----------
-https://github.com/robrwo/perl-HTTP-Message-Signature/commit/a74e5a55be81c7854648ba9eebbd3812ba7668af.patch
-https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
-https://www.cve.org/CVERecord?id=CVE-2026-147788
+Thanks to Willem de Bruijn for reviewing and merging the fix.
 
+Further references
+------------------
+The technical writeup is available here: https://agus.red/DirtyWrap
 
-========================================================================
-CVE-2026-154241                                      CPAN Security Group
-========================================================================
+The fix is available here:
+https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=80a141905909ae1f46938180e7fb8c7291363c9a
 
-         CVE ID:  CVE-2026-154241
+cve.org entry for the CVE:
+https://www.cve.org/CVERecord?id=CVE-2026-145930
 
-   Distribution:  HTTP-Message-Signature
-       Versions:  from 0.2.1 before 0.2.4
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
-       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
+I am happy to answer any questions. You may reply to this email or
+email in private if preferred.
 
-
-HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
-accept an expired signature when its label is not the first in the
-Signature-Input header
-
-Description
------------
-HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
-accept an expired signature when its label is not the first in the
-Signature-Input header.
-
-HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
-
-check_signature reads the expires parameter from the first
-Signature-Input member, not from the member for the label being
-verified. A client can place a member without an expires parameter in
-front of an expired signature, and the expiry test passes.
-
-An attacker holding a captured signed request can replay it after its
-signature has expired.
-
-Problem types
--------------
-- CWE-294 Authentication Bypass by Capture-replay
-
-Solutions
----------
-Upgrade to HTTP-Message-Signature v0.2.4 or later.
-
-References
-----------
-https://github.com/robrwo/perl-HTTP-Message-Signature/commit/7724cc1d4c250224cd8083b0afa8ad2d2ca1a277.patch
-https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
-
+Best,
+Juan Agustin Niccolini
+juanagusnicco@...il.com
+https://agus.red
