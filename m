@@ -1,78 +1,50 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/10
-Message-ID: <CABdrxGDc2ck=-j5hfmj_eWYntqhpJ1r8NxZ58Whaf0_PBs72cQ@mail.gmail.com>
-Date: Wed, 16 Dec 2026 13:45:18 -0800
-From: CJ Cullen <cjcullen@...gle.com>
-To: oss-security@...ts.openwall.com
-Subject: [kubernetes] CVE-2026-153332: @kubernetes/client-node legacy gcp and azure auth providers bypass ExecCredentialPluginPolicy
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/7
+Message-ID: <49da9369-3a0e-4bf1-9895-515adabc973d@ehuk.net>
+Date: Wed, 16 Dec 2026 19:59:08 +0000
+From: Eddie Chapman <eddie@...k.net>
+To: oss-security@...ts.openwall.com, Juan Agustin Niccolini <juanagusnicco@...il.com>
+Subject: Re: CVE-2026-145930 "Dirty Wrap": Linux privilege escalation on every kernel from v4.20 (2018) to v7.4-rc6
 Content-Type: text/plain; charset=utf-8
 
-Hello Kubernetes Community,
+On 16/12/2026 17:22, Juan Agustin Niccolini wrote:
+> Mitigation
+> ----------
+> Until a fixed kernel is installed, prevent the vulnerable module from
+> loading:
+> 
+>      echo "install tls /bin/false" | sudo tee /etc/modprobe.d/dirtywrap.conf
+>      sudo modprobe -r bonding tls
+> 
+> Then check that lsmod | grep -w tls prints nothing.
+> 
+> Blacklisting tls is not enough. Restricting unprivileged user namespaces
+> only works if nothing else loads tls, which is not the case on Ubuntu
+> 22.04, 24.04 and SLES 16.1 on AWS: they load tls on their own.
+To avoid adding temporary mitigations to /etc/modprobe.d/ that I'll 
+probably forget about, I'm doing this on my boxes:
 
-A security issue was discovered in @kubernetes/client-node 2.0.2 where
-the legacy gcp and azure kubeconfig auth providers bypass the opt-in
-ExecCredentialPluginPolicy (DenyAll or Allowlist). Kubeconfigs are
-normally trusted executable input, and default configurations
-(AllowAll) are unaffected.
+# make sure none of these are loaded:
+lsmod | grep -E 'tls|bonding|cxgb4i|cxgb4|cxgb4i|cxgbit|chcr'
 
-This issue has been rated Medium
-(CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:H/I:H/A:H, 6.7), assuming a
-low-privileged user permitted to supply a local kubeconfig to an
-application using a restrictive policy, and assigned CVE-2026-153332.
-CVSS calculator:
-https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:H/I:H/A:H
+KVER=$(uname -r)
 
-Am I vulnerable?
+for THIS in drivers/net/bonding drivers/net/ethernet/chelsio/cxgb4 
+drivers/scsi/cxgbi/cxgb4i drivers/target/iscsi/cxgbit 
+drivers/crypto/chelsio net/tls; do
+if [ -d /lib/modules/${KVER}/kernel/${THIS} ]; then
+rm -frv /lib/modules/${KVER}/kernel/${THIS}/
+fi
+done
 
-Kubernetes clusters and control-plane components are not affected. You
-are affected only if an application uses @kubernetes/client-node
-2.0.2, enables DenyAll or Allowlist, and authenticates with untrusted
-kubeconfigs.
+depmod -ae -F /boot/System.map-${KVER} ${KVER}
 
-Check your version with: npm ls @kubernetes/client-node
+You might have other modules built against your kernel that depend on 
+tls, I don't know what else if anything relies on it other than bonding 
+& the above Chelsio drivers.
 
-Affected Versions
+And of course this all assumes you have tls as a module in the first 
+place as opposed to built in. And that you are happy to permanently 
+delete these from your currently running kernel.
 
-- @kubernetes/client-node 2.0.2
-
-How do I mitigate this vulnerability?
-
-Upgrade to @kubernetes/client-node 2.0.3 or later. Prior to upgrading,
-reject or strip any user where user.authProvider?.name is gcp or azure
-after loading or merging kubeconfigs (for example, via
-KubeConfig.getUsers()). ExecCredentialPluginPolicy only restricts
-local process execution and is not a sandbox.
-
-Fixed Versions
-
-- @kubernetes/client-node 2.0.3
-
-Fix impact: 2.0.3 removes the deprecated gcp and azure auth providers
-(including static access-token support). Matching entries are now
-silently ignored instead of raising an error. Migrate those
-kubeconfigs to exec credential plugins (gke-gcloud-auth-plugin for GKE
-or kubelogin for AKS).
-
-Detection
-
-Inspect loaded kubeconfigs for gcp or azure auth-provider entries with
-unexpected cmd-path or cmd-args fields, and check process logs for
-unexpected child processes from your Node.js process. If you find
-evidence of exploitation, please contact security@...ernetes.io.
-
-Additional Details
-
-- GitHub Security Advisory:
-https://github.com/kubernetes-client/javascript/security/advisories/GHSA-mj42-55pj-7cvp
-- Release 2.0.3:
-https://github.com/kubernetes-client/javascript/releases/tag/2.0.3
-- Tracking issue: https://github.com/kubernetes/kubernetes/issues/145015
-
-Acknowledgements
-
-This vulnerability was reported by Zachariah Mithani (AploSec). The
-issue was fixed and coordinated by Brendan Burns and Colin Ihrig.
-
-Thank You,
-
-CJ Cullen on behalf of the Kubernetes Security Response Committee
+Eddie
