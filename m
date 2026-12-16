@@ -1,115 +1,103 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/3
-Message-ID: <20261216172228.84962-1-juanagusnicco@gmail.com>
-Date: Wed, 16 Dec 2026 12:22:28 -0500
-From: Juan Agustin Niccolini <juanagusnicco@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/8
+Message-ID: <d48b674d-d831-4f4a-abbb-12288f33ef46@gmail.com>
+Date: Wed, 16 Dec 2026 13:01:32 -0800
+From: Goutham Pacha Ravi <gouthampravi@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-145930 "Dirty Wrap": Linux privilege escalation on every kernel from v4.20 (2018) to v7.4-rc6
+Subject: [OSSA-2026-052] OpenStack keystonemiddleware: ReDoS in AppCred access_rules processing (CVE-2026-131922) Errata 2
 Content-Type: text/plain; charset=utf-8
 
-Hello everyone,
+==========================================================================
+OSSA-2026-052: keystonemiddleware ReDoS in AppCred access_rules processing
+==========================================================================
 
-I am writing to inform you about CVE-2026-145930, "Dirty Wrap", a
-vulnerability in kTLS (the Linux TLS module) that allows any
-unprivileged user to escalate privileges to root by overwriting the page
-cache of any file they can only read. The exploit linked below was
-confirmed effective in the 6 major distros with their default
-configuration unmodified. All supported stable branches are affected and
-a fix was shipped for each of them on 2026-12-14.
+:Date: November 17, 2026
+:CVE: CVE-2026-131922
 
-Impact
-------
-Unprivileged user -> host root (6 confirmed distros, list linked below)
-Container -> host root at most, lateral movement between containers at
-least (Ubuntu 22.04, 24.04, and SLES 16.1)
 
-At least Ubuntu 22.04, 24.04 and SLES 16.1 on AWS load the module at
-boot or at login, making it reachable inside containers.
+Affects
+~~~~~~~
+- Keystonemiddleware: <10.13.1, >=11.0.0 <12.1.1, >=13.0.0 <13.0.3
 
-Affected versions
------------------
-Introduced in v4.20 (2018-12-23) with commit d829e9c4112b52f4f00195900fd4c685f61365ab
-Fixed in v7.4-rc6 (2026-12-06) with commit 80a141905909ae1f46938180e7fb8c7291363c9a
 
-The fix is available in stable releases 6.1.195, 6.6.165, 6.12.122,
-6.18.68, and 7.3.9.
+Description
+~~~~~~~~~~~
+Rock Xu reported a vulnerability in keystonemiddleware access rule path 
+matching. By supplying a malicious regular expression when creating an 
+application credential access_rules entry, an authenticated user may 
+consume resources in the consuming process making a service 
+unresponsive. All OpenStack service deployments may be affected.
 
-Source: kernel.org CNA - https://lore.kernel.org/linux-cve-announce/2026121619-CVE-2026-145930-41d3@gregkh/T/#u
 
-Note that distribution kernels can be affected outside this range. RHEL
-8.10, for example, ships a 4.18 kernel that has the vulnerable code
-backported, and the exploit works on it.
 
-For the list of cases the exploit was tested on, see
-https://agus.red/DirtyWrap#who
+Errata
+~~~~~~
+- **Errata 1:** MITRE assigned CVE-2026-131922 for this vulnerability on
+   2026-11-18.
 
-Mitigation
-----------
-Until a fixed kernel is installed, prevent the vulnerable module from
-loading:
+- **Errata 2:** The changes referenced in the original advisory were
+   abandoned and replaced. During public review, Andriy Kurilin from 
+Mirantis
+   identified a second amplification vector. Adjacent wildcards such as
+   '**' can cause polynomial backtracking, in addition to the unescaped
+   regular expression metacharacters described in the original
+   advisory. The team has published newer changes that resolve this
+   new finding as well as the original flaw. Deployments that applied
+   the original patches should switch to the Errata 2 patches. The VMT
+   regrets publishing an advisory whose referenced changes were subsequently
+   abandoned, and is strengthening its processes so that advisories
+   are durable.
 
-    echo "install tls /bin/false" | sudo tee /etc/modprobe.d/dirtywrap.conf
-    sudo modprobe -r bonding tls
 
-Then check that lsmod | grep -w tls prints nothing.
 
-Blacklisting tls is not enough. Restricting unprivileged user namespaces
-only works if nothing else loads tls, which is not the case on Ubuntu
-22.04, 24.04 and SLES 16.1 on AWS: they load tls on their own.
+Patches
+~~~~~~~
+- **Original** https://review.opendev.org/1016061 (2025.1/epoxy 
+(unmaintained))
+- **Errata 2** https://review.opendev.org/1017150 (2025.1/epoxy 
+(unmaintained))
+- **Original** https://review.opendev.org/1016060 (2025.2/flamingo (stable))
+- **Errata 2** https://review.opendev.org/1017121 (2025.2/flamingo (stable))
+- **Original** https://review.opendev.org/1016059 (2026.1/gazpacho (stable))
+- **Errata 2** https://review.opendev.org/1017120 (2026.1/gazpacho (stable))
+- **Original** https://review.opendev.org/1016058 (2026.2/hibiscus (stable))
+- **Errata 2** https://review.opendev.org/1016932 (2026.2/hibiscus (stable))
+- **Original** https://review.opendev.org/1016057 (2027.1/indri 
+(development))
+- **Errata 2** https://review.opendev.org/1016292 (2027.1/indri 
+(development))
 
-Bug summary
------------
-kTLS builds each record as a ring of memory pieces: buffers that send()
-copies into, and pages that splice() adds without a copy, which can be
-the page cache of a file the caller can only read. The only thing that
-keeps send() from writing into the spliced pages is a cursor left behind
-by the previous call. It was designed for bookkeeping, and nothing
-checks it.
-
-After a splice the cursor points at the first free slot, which is right
-only if the next send() adds an entry there. If the caller makes
-send()'s memory start exactly where the last entry ends, the kernel
-extends that entry instead. The cursor is left on an empty slot, and the
-copy wraps around the ring and writes the caller's bytes into the
-record's first entry: the spliced file's page cache.
-
-Summarized from: https://agus.red/DirtyWrap#bug
-
-Exploitation
-------------
-An unprivileged user or process abuses this bug to overwrite the page
-cache of /bin/su, a program that runs as root, to make it give root
-privileges to anything that runs it next. The exploit is deterministic
-on mainline v6.5 and later and a race condition winnable in a second
-before v6.5.
-
-The exploit is available here: https://agus.red/DirtyWrap#exploit
-And here: https://github.com/agusnicco/DirtyWrap
 
 Credits
--------
-Discovered by: Kyle Zeng, Eddy Tsalolikhin, and Juan Agustin Niccolini
-Fixed by: Juan Agustin Niccolini
-Exploit developed by: Juan Agustin Niccolini
+~~~~~~~
+- Rock Xu
 
-Kyle Zeng was the first to send a public patch for the bug.
 
-Thanks to Willem de Bruijn for reviewing and merging the fix.
+References
+~~~~~~~~~~
+- https://launchpad.net/bugs/2167923
+- http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-131922
 
-Further references
-------------------
-The technical writeup is available here: https://agus.red/DirtyWrap
 
-The fix is available here:
-https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=80a141905909ae1f46938180e7fb8c7291363c9a
+Notes
+~~~~~
+- The unmaintained/2025.1 branch is not actively maintained and no
+   longer receives new releases, but a patch is being provided as a
+   convenience.
 
-cve.org entry for the CVE:
-https://www.cve.org/CVERecord?id=CVE-2026-145930
 
-I am happy to answer any questions. You may reply to this email or
-email in private if preferred.
+OSSA History
+~~~~~~~~~~~~
+- 2026-12-16 - Errata 2
+- 2026-11-18 - Errata 1
+- 2026-11-17 - Original Version
 
-Best,
-Juan Agustin Niccolini
-juanagusnicco@...il.com
-https://agus.red
+
+--
+Goutham Pacha Ravi
+OpenStack Vulnerability Management Team
+https://security.openstack.org/vmt.html
+
+Download attachment "OpenPGP_0x0638DAD3B82C3988.asc" of type "application/pgp-keys" (3241 bytes)
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (841 bytes)
