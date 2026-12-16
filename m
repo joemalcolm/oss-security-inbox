@@ -1,24 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/15
-Message-ID: <20ab180f-8ca4-4133-8c12-b6a2c42e6d14@oracle.com>
-Date: Wed, 16 Dec 2026 15:10:52 -0800
-From: Alan Coopersmith <alan.coopersmith@...cle.com>
-To: oss-security@...ts.openwall.com
-Subject: Re: glib Vulnerability Report Question
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/17
+Message-ID: <AMBPR05MB839302239DE326028E47EFBD8E805E2@AMBPR05MB839302.eurprd05.prod.outlook.com>
+Date: Wed, 16 Dec 2026 23:21:41 +0000
+From: Philip Cass <p.cass@...c.ed.ac.uk>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: RE: CVE-2026-145930 "Dirty Wrap": Linux privilege escalation on every kernel from v4.20 (2018) to v7.4-rc6
 Content-Type: text/plain; charset=utf-8
 
-On 12/16/26 12:45, Lidor Ben Shitrit wrote:
-> Hi GNOME team,
+> You might have other modules built against your kernel that depend on tls, I don't know what else if anything relies on it other than bonding & the above Chelsio drivers.
 
-You have mailed the wrong address.  oss-security is not the GNOME team and
-is not affiliated with the GNOME project.   It is a public mailing list
-used to make public disclosures of vulnerabilities in open source software,
-and if you are doing coordinated vulnerability disclosure, is only where you
-mail after the agreed date, not before.
+It's also a requirement for mlx5, for Mellanox NICs.
 
-See https://security.gnome.org/ for the process to report security issues to
-the GNOME project.
+We've gone down the route of denying loading of _every_ module which is not already loaded by the time a system reaches steady-state after boot; alas, "tls" is one of those required modules, for both bonding and mlx5.
 
--- 
-         -Alan Coopersmith-                 alan.coopersmith@...cle.com
-          Oracle Solaris Engineering - https://blogs.oracle.com/solaris
+Regards,
+Phil
+_________________________________________
+Philip Cass
+HPC Systems Specialist - Senior Systems Administrator
+EPCC
+
+ 
+Advanced Computing Facility
+Bush Estate
+Penicuik
+ 
+Tel:                                        +44 (0)131 651 4700
+Email:                                   p.cass@...c.ed.ac.uk 
+
+_________________________________________
+ 
+The University of Edinburgh is a charitable body, registered in Scotland, with registration number SC005336.
+The information contained in this e-mail (including any attachments) is confidential and is intended for the use of the addressee only.  If you have received this message in error, please delete it and notify the originator immediately.
+Please consider the environment before printing this email.
