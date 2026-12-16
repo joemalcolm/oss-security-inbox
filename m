@@ -1,38 +1,76 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/4
-Message-ID: <50e6411d-d8ce-12a7-3a01-b986fca0fd7c@apache.org>
-Date: Wed, 16 Dec 2026 16:59:37 +0000
-From: PJ Fanning <fanningpj@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/11
+Message-ID: <64d33355-f22b-418a-848c-3dad91cab022@gmail.com>
+Date: Wed, 16 Dec 2026 14:05:35 -0800
+From: Goutham Pacha Ravi <gouthampravi@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-152008: Apache Pekko: HTTP Request Smuggling via HTTP/1.1 Request Processing 
+Subject: [OSSA-2026-059] OpenStack Manila: Manila IPv6 access rule injection exposes NFS server root file system (CVE-2026-pending)
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+====================================================================================
+OSSA-2026-059: Manila IPv6 access rule injection exposes NFS server root 
+file system
+====================================================================================
 
-Affected versions:
-
-- Apache Pekko 1.0.0 before 1.4.2
-- Apache Pekko 1.0.0 before 1.4.2
-- Apache Pekko 1.0.0 before 1.4.2
-
-Description:
-
-Inconsistent Interpretation of HTTP Requests ('HTTP Request/Response Smuggling') in the HTTP/1.1 message parser (pekko-http-core) in Apache Pekko HTTP before 1.4.2, and 2.0.0-M1, allows a remote unauthenticated attacker to smuggle a second HTTP request past a front-end proxy via a request containing both a Content-Length header and a malformed Transfer-Encoding header value (for example ",chunked"), which Pekko HTTP did not reject and instead framed by Content-Length.
-
-Users are recommended to upgrade to version 1.4.2 or above, which fixes this issue. Pekko 2.x full releases are not affected (2.0.0-M1 is affected).
+:Date: December 16, 2026
+:CVE:
 
 
+Affects
+~~~~~~~
+- Manila: >=5.0.0 <21.0.4, >=22.0.0 <22.0.3, >=23.0.0 <23.0.2
 
 
-Users who cannot upgrade should configure their front-end proxy to reject requests that contain both Content-Length and Transfer-Encoding headers, or use HTTP/2 between the proxy and Pekko HTTP.
+Description
+~~~~~~~~~~~
+Ozgun Kultekin from wakefield.co reported a vulnerability in Manila's
+validation of IP access rules. By adding an access rule with a crafted
+IPv6 scope identifier to an NFS share, an authenticated project member
+may inject entries into the NFS exports of the machine serving the share
+(the manila-share manager host itself with the LVM driver). This lets
+them export that machine's entire root file system read-write to any
+client, resulting in full root compromise of that machine. Only
+deployments running Python 3.9 or later with the LVM or generic share
+drivers, or out-of-tree drivers that write IP access rules into NFS
+export configuration, are affected.
 
-Credit:
 
-MopMonk-AI (finder)
 
-References:
+Patches
+~~~~~~~
+- https://review.opendev.org/1021078 (2024.1/dalmatian (unmaintained))
+- https://review.opendev.org/1021077 (2025.1/epoxy (unmaintained))
+- https://review.opendev.org/1021076 (2025.2/flamingo)
+- https://review.opendev.org/1021075 (2026.1/gazpacho)
+- https://review.opendev.org/1021074 (2026.2/hibiscus)
+- https://review.opendev.org/1020677 (2027.1/indri (development))
 
-https://github.com/apache/pekko-http/pull/1291
-https://pekko.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-152008
 
+Credits
+~~~~~~~
+- Ozgun Kultekin from wakefield.co
+
+
+References
+~~~~~~~~~~
+- https://launchpad.net/bugs/2175658
+
+
+Notes
+~~~~~
+- Patches for unmaintained branches are provided as a courtesy.
+- A CVE was requested from MITRE on 2026-12-14 and will be added to this
+   advisory by errata once assigned.
+- The fix rejects new IP access rules with an IPv6 scope identifier and
+   sets existing ones to error, but does not remove exports already
+   injected. Operators should check affected hosts for unexpected exports
+   and rotate credentials on any host where one is found.
+
+--
+Goutham Pacha Ravi
+OpenStack Vulnerability Management Team
+https://security.openstack.org/vmt.html
+
+Download attachment "OpenPGP_0x0638DAD3B82C3988.asc" of type "application/pgp-keys" (3241 bytes)
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (841 bytes)
