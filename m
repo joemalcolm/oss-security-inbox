@@ -1,24 +1,21 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/9
-Message-ID: <CAEB2ktCRynZrqZuz_yuaTSfKFW-cWmchG69pGZeSmCjXHeHnkw@mail.gmail.com>
-Date: Wed, 16 Dec 2026 22:45:46 +0200
-From: Lidor Ben Shitrit <lidorbenshitrit@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/16
+Message-ID: <ayMboYu0yXINr6q5@definition.pseudorandom.co.uk>
+Date: Wed, 16 Dec 2026 23:15:45 +0000
+From: Simon McVittie <smcv@...ian.org>
 To: oss-security@...ts.openwall.com
-Subject: glib Vulnerability Report Question
+Subject: Re: glib Vulnerability Report Question
 Content-Type: text/plain; charset=utf-8
 
-Hi GNOME team,
+On Wed, 16 Dec 2026 at 22:45:46 +0200, Lidor Ben Shitrit wrote:
+>I believe I've found a vulnerability
 
-My name is Lidor, I'm a vulnerability researcher.
+oss-security is a public mailing list. Please don't report undisclosed 
+vulnerabilities here.
 
-I believe I've found a vulnerability in glib and would like to report it,
-but I'm having a bit of an issue
-with https://register.gitlab.gnome.org/ ;* would it be possible to report
-it here or would you prefer to provide me with a dedicated email address?*
+If you are having trouble contacting an open source project, I would 
+suggest contacting the *private* security contact points of a Linux 
+distribution that you trust.
 
-
-Thank you!
-
--- 
-.Lidor Ben-Shitrit
-
+Thanks,
+     smcv
