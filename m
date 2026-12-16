@@ -1,35 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/5
-Message-ID: <0e780702-4211-6052-2c6d-a662ab7f9052@apache.org>
-Date: Wed, 16 Dec 2026 16:58:56 +0000
-From: PJ Fanning <fanningpj@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-152014: Apache Pekko: HTTP Request Smuggling via Chunked Transfer-Encoding Processing 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/6
+Message-ID: <87pkv19fso.fsf@josefsson.org>
+Date: Wed, 16 Dec 2026 20:38:47 +0100
+From: Simon Josefsson <simon@...efsson.org>
+To: help-gsasl@....org, oss-security@...ts.openwall.com
+Subject: Re: [SECURITY ADVISORY] GNU SASL SECURID server-side out-of-bounds with malicious input from unauthenticated client
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+All,
 
-Affected versions:
+Below find the CVE-2026-154106 security advisory for GNU SASL.
 
-- Apache Pekko 1.0.0 before 1.4.2
-- Apache Pekko 1.0.0 before 1.4.2
-- Apache Pekko 1.0.0 before 1.4.2
+/Simon
 
-Description:
+Simon Josefsson via "Discussion list for GNU Simple Authentication and
+Security Layer (SASL)" <help-gsasl@....org> writes:
 
-Inconsistent Interpretation of HTTP Requests ('HTTP Request/Response Smuggling') in the HTTP/1.1 message parser (pekko-http-core) in Apache Pekko HTTP before 1.4.2, and 2.0.0-M1, allows a remote unauthenticated attacker to smuggle an HTTP request past a front-end proxy via a chunked request body whose chunk-size line contains a space or tab between the hex digits (for example "5 0"), which Pekko HTTP did not reject and instead read as a single chunk size (0x50, 80 bytes) by skipping the whitespace.
+> * GNU SASL Security Advisory: SECURID server-side out-of-bounds with
+> malicious input from unauthenticated client
+>
+> The Libgsasl SECURID server read out-of-bounds when the client sent
+> maliciously formmated strings which weren't NUL terminated.
+>
+> ** Severity and Vulnerable versions
+>
+> Severity: Low
+>
+> SECURID server code was in the initial version 0.0.0 release and in
+> various variations up until version 2.2.4.  To our knowledge the SECURID
+> server code is rarely enabled in practice.
+>
+> ** Recommendation
+>
+> - Upgrade to GNU SASL version 2.2.5 or later.
+>
+> - Disable SECURID server support.
+>
+> - Apply the patch to your older GNU SASL release.
+>
+> ** Patch
+>
+> The following patch solves the problem:
+>
+> https://codeberg.org/gsasl/gsasl/commit/ff660fa5dd324f75e2bf6b87fb349ecf9d60283c
+>
+> ** Credits
+>
+> This vulnerability was reported by Oscar Uribe <ouribe@...idattacks.com>
+> on 2026-12-15 including analysis and proof of concept.  Patch was
+> developed by Simon Josefsson.
+>
+> GNU SASL version 2.2.5 including the fix was released on 2026-12-15.
+>
+> This advisory was drafted by Simon Josefsson on 2026-12-15.
+>
 
-Users are recommended to upgrade to version 1.4.2 or above, which fixes this issue. Pekko 2.x full releases are not affected (2.0.0-M1 is affected).
-
-Users who cannot upgrade should configure their front-end proxy to re-frame chunked request bodies rather than forwarding them unchanged, or use HTTP/2 between the proxy and Pekko HTTP.
-
-Credit:
-
-MopMonk-AI (finder)
-
-References:
-
-https://github.com/apache/pekko-http/pull/1290
-https://pekko.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-152014
-
+Download attachment "signature.asc" of type "application/pgp-signature" (1288 bytes)
