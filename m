@@ -1,76 +1,167 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/11
-Message-ID: <64d33355-f22b-418a-848c-3dad91cab022@gmail.com>
-Date: Wed, 16 Dec 2026 14:05:35 -0800
-From: Goutham Pacha Ravi <gouthampravi@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/16/12
+Message-ID: <9e4059ee-0957-4145-b85b-e113f2df952b@cpansec.org>
+Date: Wed, 16 Dec 2026 22:19:09 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: [OSSA-2026-059] OpenStack Manila: Manila IPv6 access rule injection exposes NFS server root file system (CVE-2026-pending)
+Subject: HTTP-Message-Signature for Perl (3 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-====================================================================================
-OSSA-2026-059: Manila IPv6 access rule injection exposes NFS server root 
-file system
-====================================================================================
+CVE-2026-154239
+   HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl
+   let one request choose the signature label verified for later
+   requests that share an options hash
 
-:Date: December 16, 2026
-:CVE:
+CVE-2026-154240
+   HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
+   include unescaped component names from the Signature-Input header in
+   error messages
+
+CVE-2026-154241
+   HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
+   accept an expired signature when its label is not the first in the
+   Signature-Input header
 
 
-Affects
-~~~~~~~
-- Manila: >=5.0.0 <21.0.4, >=22.0.0 <22.0.3, >=23.0.0 <23.0.2
+========================================================================
+CVE-2026-154239                                      CPAN Security Group
+========================================================================
 
+         CVE ID:  CVE-2026-154239
+
+   Distribution:  HTTP-Message-Signature
+       Versions:  from 0.1.0 before 0.2.4
+       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
+       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
+
+
+HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl let
+one request choose the signature label verified for later requests that
+share an options hash
 
 Description
-~~~~~~~~~~~
-Ozgun Kultekin from wakefield.co reported a vulnerability in Manila's
-validation of IP access rules. By adding an access rule with a crafted
-IPv6 scope identifier to an NFS share, an authenticated project member
-may inject entries into the NFS exports of the machine serving the share
-(the manila-share manager host itself with the LVM driver). This lets
-them export that machine's entire root file system read-write to any
-client, resulting in full root compromise of that machine. Only
-deployments running Python 3.9 or later with the LVM or generic share
-drivers, or out-of-tree drivers that write IP access rules into NFS
-export configuration, are affected.
+-----------
+HTTP::Message::Signature versions from 0.1.0 before 0.2.4 for Perl let
+one request choose the signature label verified for later requests that
+share an options hash.
 
+HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
 
+When the options hash passed to verify or check_signature has no label,
+the first label in the request's Signature-Input header is written into
+it. An application that reuses one hash across requests checks every
+later request against the stored label.
 
-Patches
-~~~~~~~
-- https://review.opendev.org/1021078 (2024.1/dalmatian (unmaintained))
-- https://review.opendev.org/1021077 (2025.1/epoxy (unmaintained))
-- https://review.opendev.org/1021076 (2025.2/flamingo)
-- https://review.opendev.org/1021075 (2026.1/gazpacho)
-- https://review.opendev.org/1021074 (2026.2/hibiscus)
-- https://review.opendev.org/1020677 (2027.1/indri (development))
+A remote client without a valid signature can set the stored label so
+that validly signed requests from other clients are refused.
 
+Problem types
+-------------
+- CWE-488 Exposure of Data Element to Wrong Session
 
-Credits
-~~~~~~~
-- Ozgun Kultekin from wakefield.co
-
+Solutions
+---------
+Upgrade to HTTP-Message-Signature v0.2.4 or later.
 
 References
-~~~~~~~~~~
-- https://launchpad.net/bugs/2175658
+----------
+https://github.com/robrwo/perl-HTTP-Message-Signature/commit/3a267d3b600806010f2f55eced9c3456afd412e3.patch
+https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
 
 
-Notes
-~~~~~
-- Patches for unmaintained branches are provided as a courtesy.
-- A CVE was requested from MITRE on 2026-12-14 and will be added to this
-   advisory by errata once assigned.
-- The fix rejects new IP access rules with an IPv6 scope identifier and
-   sets existing ones to error, but does not remove exports already
-   injected. Operators should check affected hosts for unexpected exports
-   and rotate credentials on any host where one is found.
+========================================================================
+CVE-2026-154240                                      CPAN Security Group
+========================================================================
 
---
-Goutham Pacha Ravi
-OpenStack Vulnerability Management Team
-https://security.openstack.org/vmt.html
+         CVE ID:  CVE-2026-154240
 
-Download attachment "OpenPGP_0x0638DAD3B82C3988.asc" of type "application/pgp-keys" (3241 bytes)
+   Distribution:  HTTP-Message-Signature
+       Versions:  from 0.0.3 before 0.2.4
+       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
+       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
 
-Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (841 bytes)
+
+HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
+include unescaped component names from the Signature-Input header in
+error messages
+
+Description
+-----------
+HTTP::Message::Signature versions from 0.0.3 before 0.2.4 for Perl
+include unescaped component names from the Signature-Input header in
+error messages.
+
+HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
+
+Covered component names are not required to be strings or tokens, so a
+client can send one as a byte sequence containing newlines or other
+control characters. The name appears unescaped in error messages, such
+as the one for an unsupported component, which are raised before the
+signature is checked.
+
+This is an incomplete fix for CVE-2026-147788, which escaped key ids
+and query parameter names in version 0.2.1.
+
+A remote client without a valid signature can insert misleading text
+into logs that record these errors.
+
+Problem types
+-------------
+- CWE-117 Improper Output Neutralization for Logs
+
+Solutions
+---------
+Upgrade to HTTP-Message-Signature v0.2.4 or later.
+
+References
+----------
+https://github.com/robrwo/perl-HTTP-Message-Signature/commit/a74e5a55be81c7854648ba9eebbd3812ba7668af.patch
+https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
+https://www.cve.org/CVERecord?id=CVE-2026-147788
+
+
+========================================================================
+CVE-2026-154241                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-154241
+
+   Distribution:  HTTP-Message-Signature
+       Versions:  from 0.2.1 before 0.2.4
+       MetaCPAN:  https://metacpan.org/dist/HTTP-Message-Signature
+       VCS Repo: https://github.com/robrwo/perl-HTTP-Message-Signature
+
+
+HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
+accept an expired signature when its label is not the first in the
+Signature-Input header
+
+Description
+-----------
+HTTP::Message::Signature versions from 0.2.1 before 0.2.4 for Perl
+accept an expired signature when its label is not the first in the
+Signature-Input header.
+
+HTTP::Message::Signature verifies HTTP Message Signatures (RFC 9421).
+
+check_signature reads the expires parameter from the first
+Signature-Input member, not from the member for the label being
+verified. A client can place a member without an expires parameter in
+front of an expired signature, and the expiry test passes.
+
+An attacker holding a captured signed request can replay it after its
+signature has expired.
+
+Problem types
+-------------
+- CWE-294 Authentication Bypass by Capture-replay
+
+Solutions
+---------
+Upgrade to HTTP-Message-Signature v0.2.4 or later.
+
+References
+----------
+https://github.com/robrwo/perl-HTTP-Message-Signature/commit/7724cc1d4c250224cd8083b0afa8ad2d2ca1a277.patch
+https://metacpan.org/release/RRWO/HTTP-Message-Signature-v0.2.4/changes
+
