@@ -1,85 +1,72 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/11
-Message-ID: <20261217180913.4e283c3b@atlas-11>
-Date: Thu, 17 Dec 2026 18:09:13 +0000
-From: Denis Ovsienko <denis@...ienko.info>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/8
+Message-ID: <cded609b-7a14-4075-a48f-5f2cd205c519@gmail.com>
+Date: Thu, 17 Dec 2026 07:33:52 -0800
+From: Goutham Pacha Ravi <gouthampravi@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: Fw: [racktables-users] RackTables 0.22.1 fixes CVE-2026-74910, please upgrade
+Subject: [OSSA-2026-060] OpenStack glance_store: glance_store single-tenant Swift SSRF leaks configured application credential (CVE-2026-144710)
 Content-Type: text/plain; charset=utf-8
 
+============================================================================================
+OSSA-2026-060: glance_store single-tenant Swift SSRF leaks configured 
+application credential
+============================================================================================
+
+:Date: December 17, 2026
+:CVE: CVE-2026-144710
 
 
-Begin forwarded message:
-
-Date: Thu, 17 Dec 2026 18:00:39 +0000
-From: Denis Ovsienko <dmarc-noreply@...elists.org>
-To: racktables-users <racktables-users@...elists.org>
-Subject: [racktables-users] RackTables 0.22.1 fixes CVE-2026-74910,
-please upgrade
+Affects
+~~~~~~~
+- Glance_store: >=5.4.0 <5.7.1, ==5.8.0
 
 
-Hello all.
-
-RackTables 0.22.1 has been published.  The main point of this release
-is the fix for CVE-2026-74910, which is a vulnerability that in
-specific web server configurations allows an attacker to inject PHP
-code into RackTables.  The simplest workaround for this vulnerability
-is to remove wwwroot/inc/install.php from the web server after the
-installation.  Please do that now and plan a routine upgrade to release
-0.22.1 even if your web server configuration is not affected.
-
-The initial proof-of-concept exploit was provided by Aleksandar
-Djordjevic through a responsible disclosure.  Subsequent analysis of a
-different (weaponised) exploit of the same vulnerability was performed
-by Julien (JaXX) Banchet - CUSAE SAS.  Based on my analysis of the
-exploits and my knowledge of the software and its potential use cases,
-I have assigned CVSS score 9.9 (critical) to CVE-2026-74910.  This is
-consistent with the standard method of considering the worst-case
-scenario.
-
-Also please note that other vulnerabilities exist in RackTables,
-including XSS and XSRF, and these have not been fixed yet.  I may be
-able to address these other vulnerabilities later if I have time.
-Meanwhile the simplest workarounds for these other vulnerabilities
-would be:
-
-* to disable access to RackTables web interface from untrusted networks,
-* to disable access to RackTables web interface by untrusted users, and
-* to use RackTables web interface from a dedicated separate web browser
-  (not just a different tab or a different window).
-
-Complete details of CVE-2026-74910 are available at [1].  If you have
-not used cve.org before, please mind that it does not display complete
-details about CVEs in the HTML representation.  To see the complete
-details of a CVE, the user needs to look at the source .json file
-(labelled "View JSON" at the time of this writing).  Many other web
-sites that copy data from cve.org tend to copy the HTML representation
-(or a subset thereof) only.  If you need the complete original version
-with all details, it is in the JSON representation only.
-
-Pre-release testing of RackTables 0.22.1 was done using Ubuntu 26.04
-(PHP 8.5.4 and MariaDB 11.8.6).  The complete change log section for
-this release is as follows:
------------------------------------------------------------------
-CVE-2026-74910: Fix an RCE via init_config().
-bugfix: squelch some warnings with PHP 8.0 (GH #280 by Dirk Meyer)
-bugfix: fix warnings from shellcheck 0.9.0 in git-commit
-bugfix: remove assertions that broke on PHP >= 8.0
-bugfix: fix searching for colon-separated WWN addresses (Mantis#2083)
-bugfix: Reuse array_first() and array_last() in PHP >= 8.5.0.
-update: use PHP namespaces for SimpleSAMLphp (GH #284 by Jacob LeMire)
-update: upgrade CodeMirror to 5.65.21
-update: manage database mutexes in a more portable way
------------------------------------------------------------------
-
-Cheers.
-
-1: https://www.cve.org/CVERecord?id=CVE-2026-74910
-
--- 
-    Denis Ovsienko
+Description
+~~~~~~~~~~~
+Abhishek Kekane from Red Hat reported a vulnerability in
+glance_store's single-tenant Swift store driver. By adding an image
+location whose Swift URI points at a host they control, an
+authenticated user may cause Glance to authenticate against the
+attacker's endpoint using the configured Swift application
+credential, resulting in disclosure of a persistent
+service-account credential that can be reused to access Swift (and
+any other APIs the credential authorizes) as the Glance service
+account until it is rotated. Only deployments using the
+single-tenant Swift store (swift_store_multi_tenant = False) with
+application credentials configured, and where untrusted users can
+add image locations, are affected.
 
 
 
--- 
-    Denis Ovsienko
+Patches
+~~~~~~~
+- https://review.opendev.org/1021212 (2026.1/gazpacho)
+- https://review.opendev.org/1021211 (2026.2/hibiscus)
+- https://review.opendev.org/1021210 (2027.1/indri (development))
+
+
+Credits
+~~~~~~~
+- Abhishek Kekane from Red Hat
+
+
+References
+~~~~~~~~~~
+- https://bugs.launchpad.net/glance-store/+bug/2168796
+- http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-144710
+
+
+Notes
+~~~~~
+- Swift application-credential support was added in the 2026.1/gazpacho
+   cycle; older series are not affected.
+
+
+--
+Goutham Pacha Ravi
+OpenStack Vulnerability Management Team
+https://security.openstack.org/vmt.html
+
+Download attachment "OpenPGP_0x0638DAD3B82C3988.asc" of type "application/pgp-keys" (3241 bytes)
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (841 bytes)
