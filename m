@@ -1,36 +1,67 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/5
-Message-ID: <0f57380f-41fa-0062-ea14-5d4143197bee@apache.org>
-Date: Thu, 17 Dec 2026 11:45:20 +0000
-From: Andy Seaborne <andy@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/9
+Message-ID: <abd478e9-f577-46fe-80b9-8ed756d5186a@gmail.com>
+Date: Thu, 17 Dec 2026 07:34:58 -0800
+From: Goutham Pacha Ravi <gouthampravi@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-150752: Apache Jena Fuseki: Possible bypass of guard for admin paths 
+Subject: [OSSA-2026-061] OpenStack Glance: Image ownership can be changed through the JSON-PATCH add operation (CVE-2026-145740)
 Content-Type: text/plain; charset=utf-8
 
-Severity: critical 
+==================================================================================
+OSSA-2026-061: Image ownership can be changed through the JSON-PATCH add 
+operation
+==================================================================================
 
-Affected versions:
-
-- Apache Jena Fuseki through 6.3.0
-
-Description:
-
-A vulnerability in Apache Jena Fuseki allows SERVICE operations to bypass restrictions on administration operations.
+:Date: December 17, 2026
+:CVE: CVE-2026-145740
 
 
+Affects
+~~~~~~~
+- Glance: >=11.0.0 <31.1.1, ==32.0.0, ==33.0.0
 
-This issue affects Apache Jena Fuseki: through 6.3.0.
+
+Description
+~~~~~~~~~~~
+Grzegorz Grasza from Red Hat reported a vulnerability in Glance's
+image update API, later independently reported by Lucas Henry and
+Ozgun Kultekin. The JSON-PATCH "add" operation does not enforce the
+administrator-only restriction on changing an image's owner that
+the "replace" operation enforces. A project member may therefore
+transfer an image they own to another project, counting it against
+that project's quota, or drop the owner entirely, leaving the image
+outside all quotas and, with the default secure-RBAC policies,
+invisible to non-administrative users. Only deployments using the
+Glance v2 API are affected.
 
 
 
-Users are recommended to upgrade to version 6.4.0, which fixes the issue.
+Patches
+~~~~~~~
+- https://review.opendev.org/1021209 (2025.2/flamingo)
+- https://review.opendev.org/1021208 (2026.1/gazpacho)
+- https://review.opendev.org/1021207 (2026.2/hibiscus)
+- https://review.opendev.org/1021206 (2027.1/indri (development))
 
-Credit:
 
-duck4nh (finder)
+Credits
+~~~~~~~
+- Grzegorz Grasza from Red Hat
+- Lucas Henry from OVHcloud
+- Ozgun Kultekin from wakefield.co
 
-References:
 
-https://jena.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-150752
+References
+~~~~~~~~~~
+- https://bugs.launchpad.net/glance/+bug/2173517
+- http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-145740
 
+
+--
+Goutham Pacha Ravi
+OpenStack Vulnerability Management Team
+https://security.openstack.org/vmt.html
+
+Download attachment "OpenPGP_0x0638DAD3B82C3988.asc" of type "application/pgp-keys" (3241 bytes)
+
+Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (841 bytes)
