@@ -1,46 +1,36 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/2
-Message-ID: <20261217104828.00d49873@plasteblaster>
-Date: Thu, 17 Dec 2026 10:48:28 +0100
-From: "Dr. Thomas Orgis" <thomas.orgis@...-hamburg.de>
-To: <oss-security@...ts.openwall.com>
-Subject: Re: CVE-2026-145930 "Dirty Wrap": Linux privilege escalation on every kernel from v4.20 (2018) to v7.4-rc6
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/17/5
+Message-ID: <0f57380f-41fa-0062-ea14-5d4143197bee@apache.org>
+Date: Thu, 17 Dec 2026 11:45:20 +0000
+From: Andy Seaborne <andy@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-150752: Apache Jena Fuseki: Possible bypass of guard for admin paths 
 Content-Type: text/plain; charset=utf-8
 
-Am Wed, 16 Dec 2026 19:59:08 +0000
-schrieb Eddie Chapman <eddie@...k.net>:
+Severity: critical 
 
-> # make sure none of these are loaded:
-> lsmod | grep -E 'tls|bonding|cxgb4i|cxgb4|cxgb4i|cxgbit|chcr'
-> 
-> KVER=$(uname -r)
-> 
-> for THIS in drivers/net/bonding drivers/net/ethernet/chelsio/cxgb4 
-> drivers/scsi/cxgbi/cxgb4i drivers/target/iscsi/cxgbit 
-> drivers/crypto/chelsio net/tls; do
-> if [ -d /lib/modules/${KVER}/kernel/${THIS} ]; then
-> rm -frv /lib/modules/${KVER}/kernel/${THIS}/
-> fi
-> done
-> 
-> depmod -ae -F /boot/System.map-${KVER} ${KVER}
+Affected versions:
 
-Simpler:
+- Apache Jena Fuseki through 6.3.0
 
-sysctl -w kernel.kexec_load_disabled=1
+Description:
 
-At least on a server, once all services are up an running, I see no
-need to allow further module loading. If you plug in some new hardware,
-you need a reboot …
-
-The above has saved our posterior from so many LPEs in the past months
-that I'm not keeping a count.
+A vulnerability in Apache Jena Fuseki allows SERVICE operations to bypass restrictions on administration operations.
 
 
-Alrighty then,
 
-Thomas
+This issue affects Apache Jena Fuseki: through 6.3.0.
 
--- 
-Dr. Thomas Orgis
-HPC @ Universität Hamburg
+
+
+Users are recommended to upgrade to version 6.4.0, which fixes the issue.
+
+Credit:
+
+duck4nh (finder)
+
+References:
+
+https://jena.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-150752
+
