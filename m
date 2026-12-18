@@ -1,66 +1,43 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/8
-Message-ID: <875wwq5gaf.fsf@gentoo.org>
-Date: Fri, 18 Dec 2026 23:18:32 +0000
-From: Sam James <sam@...too.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/5
+Message-ID: <58b9e3ba-a1cf-b016-3aff-faa49b7f6631@apache.org>
+Date: Fri, 18 Dec 2026 20:33:15 +0000
+From: Lucas Capistrant <capistrant@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: Fwd: krb5-1.22.5 is released
+Subject: CVE-2026-111799: Apache Druid: Remote code execution by users with read access via MSQ query context 
 Content-Type: text/plain; charset=utf-8
 
+Severity: important 
 
--------------------- Start of forwarded message --------------------
-Date: Fri, 18 Dec 2026 12:43:31 -0500
-To: kerberos-announce@....edu
-From: "Greg Hudson" <ghudson@....edu>
-Subject: krb5-1.22.5 is released
+Affected versions:
 
-The MIT Kerberos Team announces the availability of MIT Kerberos 5
-Release 1.22.5.  Realm operators who have upgraded to release 1.22.4 
-since Monday should upgrade to 1.22.5 post-haste, as a kadmind denial of 
-service fix in 1.22.4 inadvertently created a serious security regression.
+- Apache Druid 37.0.0 through 38.0.0
 
-Please see below for a list of some major changes
-included, or consult the README file in the source tree for a more
-detailed list of significant changes.
+Description:
 
-RETRIEVING KERBEROS 5 RELEASE 1.22.5
-====================================
+External Control of System or Configuration Setting in the multi-stage query (MSQ) task engine in Apache Druid 37.0.0 through 38.0.0 allows an authenticated user with read access to a datasource to execute arbitrary code as the Druid process user via query context parameters that the task runner applies as JVM options and system properties when launching MSQ worker tasks.
 
-You may retrieve the Kerberos 5 Release 1.22.5 source from the
-following URL:
+Upgrade to Druid 39.0.0 or later if you are running an impacted version and allow clients to set query context parameters freely.
 
-             https://kerberos.org/dist/
+Short term mitigation if you are not able to upgrade immediately:
 
-The homepage for the krb5-1.22.5 release is:
+We recommend you upgrade to Druid 39+, but if you can't upgrade right away, you can temporarily mitigate by turning on query context authorization and allowlist only the context parameters your users need. Add the following to the common runtime properties (at least on Brokers):
 
-             https://web.mit.edu/kerberos/krb5-1.25/
+druid.auth.authorizeQueryContextParams=true
+druid.auth.unsecuredContextKeys=...
 
-Further information about Kerberos 5 may be found at the following
-URL:
+Change the unsecuredContextKeys list to fit your workload. Do not add druid.indexer.runner.javaOpts, druid.indexer.runner.javaOptsArray, or any key starting with druid.indexer.fork.property. With this setting on, a user who supplies a context key that isn't on the list must have WRITE permission on a QUERY_CONTEXT resource matching that key, or the query is rejected.
 
-             https://web.mit.edu/kerberos/
+After you enable it, check that no untrusted user or role has QUERY_CONTEXT permission with a wildcard resource name (for example .*). Such a grant lets that user set any context key, so they would still be exposed.
 
-and at the MIT Kerberos Consortium web site:
+Use the allowlist (unsecuredContextKeys), not druid.auth.securedContextKeys. The secured list only matches exact key names, so it can't block the druid.indexer.fork.property.* prefix.
 
-             https://www.kerberos.org/
 
-Major changes in 1.22.5 (2026-12-18)
-====================================
+Action Item Summary
+  *  Upgrade to Druid 39.0.0 or later
 
-This is a bug fix release.  It follows closely after release 1.22.4 due 
-to a regression in kadmind.
+References:
 
-* Fix a kadmind regression in the 1.22.4 release that allows a
-   password change request to trigger a free of an invalid pointer
-   [CVE-2026-155441].
+https://druid.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-111799
 
-* Change ksu to follow the normal configuration rules for principal
-   authorization to accounts if no .k5login or .k5users file exists in
-   the account home directory.
-_______________________________________________
-kerberos-announce mailing list
-kerberos-announce@....edu
-https://mailman.mit.edu/mailman/listinfo/kerberos-announce
--------------------- End of forwarded message --------------------
-
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
