@@ -1,49 +1,105 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/2
-Message-ID: <7913ec11-147e-ad2e-e919-18329c97c694@apache.org>
-Date: Fri, 18 Dec 2026 08:21:24 +0000
-From: Andrea Cosentino <acosentino@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-148715: Apache Camel Karavan: Karavan: deactivating or deleting a user does not revoke the user's access 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/3
+Message-ID: <20261218185231.GI700221288054524@igalia.com>
+Date: Fri, 18 Dec 2026 18:52:31 +0100
+From: Adrian Perez de Castro <aperez@...lia.com>
+To: webkit-gtk@...ts.webkit.org, webkit-wpe@...ts.webkit.org
+Cc: security@...kit.org, oss-security@...ts.openwall.com
+Subject: WebKitGTK and WPE WebKit Security Advisory WSA-2026-0008
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 3.1: 8.8 (high) CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H
+------------------------------------------------------------------------
+WebKitGTK and WPE WebKit Security Advisory                 WSA-2026-0008
+------------------------------------------------------------------------
 
-Affected versions:
+Date reported           : December 18, 2026
+Advisory ID             : WSA-2026-0008
+WebKitGTK Advisory URL  : https://webkitgtk.org/security/WSA-2026-0008.html
+WPE WebKit Advisory URL : https://wpewebkit.org/security/WSA-2026-0008.html
+CVE identifiers         : CVE-2026-112697, CVE-2026-112702,
+                          CVE-2026-113949, CVE-2026-132500,
+                          CVE-2026-135055, CVE-2026-146739,
+                          CVE-2026-154236.
 
-- Apache Camel Karavan 4.14.2 before 4.22.3
+Several vulnerabilities were discovered in WebKitGTK and WPE WebKit.
 
-Description:
+CVE-2026-112697
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.3.
+    Credit to OpenAI Codex Security - Amy Burnett, 은태 장.
+    Impact: Processing maliciously crafted web content may lead to
+    arbitrary code execution. Description: A use-after-free issue was
+    addressed with improved memory management.
+    WebKit Bugzilla: 322916
 
-Incorrect Authorization vulnerability in Apache Camel Karavan.
+CVE-2026-112702
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
+    Credit to Michael Townley, kaffeindecaf, Tristan Madani (Talence Security),
+    Mooth.ai, Sridhar P, an anonymous researcher.
+    Impact: Processing maliciously crafted web content may lead to an
+    unexpected process termination. Description: A type confusion issue
+    was addressed with improved checks.
+    WebKit Bugzilla: 323098
 
+CVE-2026-113949
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
+    Credit to an anonymous researcher.
+    Impact: Processing maliciously crafted web content may lead to
+    memory corruption. Description: A type confusion issue was addressed
+    with improved state management.
+    WebKit Bugzilla: 323097
 
+CVE-2026-132500
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
+    Credit to Kaixuan Li.
+    Impact: Processing maliciously crafted web content may lead to
+    memory corruption. Description: A use-after-free issue was addressed
+    with improved memory management.
+    WebKit Bugzilla: 324848
 
-Incorrect Authorization vulnerability in Apache Camel Karavan. Setting a Karavan user to inactive, or deleting the user, from the access management page only changed the status recorded on the user. None of the authentication paths read that status: password login, cookie sessions and API tokens. A user who had been deactivated or deleted could therefore still log in with the existing password, keep using sessions opened before the change, and keep using API tokens created before it. The login and session paths kept the roles the account held, and in Karavan an authenticated identity can use the whole platform.
+CVE-2026-135055
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.3.
+    Credit to Mindaugas, UnfactorLabs.
+    A flaw was found in the GLib DMA-BUF path of WebKitGTK and WPE. The
+    UIProcess trusted fds.size() as the DMA-BUF plane count when
+    handling AcceleratedBackingStore::DidCreateDMABufBuffer and copied
+    offsets and strides without verifying that those vectors had the
+    same length. A compromised WebProcess can send mismatched vector
+    lengths, causing an out-of-bounds read in the privileged UIProcess.
+    This can disclose UIProcess memory and crash the UIProcess, and may
+    be used as part of a Web Content sandbox-escape chain.
+    WebKit Bugzilla: 329646
 
+CVE-2026-146739
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
+    Credit to _uqicu.
+    A flaw was found in WebKitGTK. Dragging and dropping 'javascript:'
+    URIs onto a target page causes the script to execute within the
+    security context of the destination origin. Processing maliciously
+    crafted web content may lead to arbitrary JavaScript execution
+    across origins.
+    WebKit Bugzilla: 332955
 
+CVE-2026-154236
+    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
+    Credit to Mohamed Atef Sarhan.
+    A flaw was found in WebKitGTK. Opening local 'file:' documents or
+    cross-origin 'blob:' popups can cause credentialed cross-site
+    requests to improperly include protected cookies, such as
+    SameSite=Strict, SameSite=Lax and __Host- cookies, and allow third-
+    party cookies to be stored despite blocking policies. Processing
+    maliciously crafted web content may lead to Cross-Site Request
+    Forgery (CSRF) or bypass of third-party cookie restrictions.
+    WebKit Bugzilla: 323163
 
-This issue affects Apache Camel Karavan: from 4.14.2 before 4.22.3.
+We recommend updating to the latest stable versions of WebKitGTK and WPE
+WebKit. It is the best way to ensure that you are running safe versions
+of WebKit. Please check our websites for information about the latest
+stable releases.
 
+Further information about WebKitGTK and WPE WebKit security advisories
+can be found at: https://webkitgtk.org/security.html or
+https://wpewebkit.org/security.
 
+The WebKitGTK and WPE WebKit team,
 
-Users are recommended to upgrade to version 4.22.3, which fixes the issue.
-
-Solution:
-
-Users are recommended to upgrade to version 4.22.3, which fixes the issue. Apache Camel Karavan has no maintenance branches, so 4.22.3 is the only release containing the fix.
-
-Credit:
-
-Peter Wilfahrt (reporter)
-Marat Gubaidullin (remediation developer)
-Andrea Cosentino (coordinator)
-
-References:
-
-https://camel.apache.org/security/CVE-2026-148715.html
-https://github.com/apache/camel-karavan/commit/6c812137763d7274a73063b862acb021de2a57fe
-https://camel.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-148715
-
+Download attachment "signature.asc" of type "application/pgp-signature" (196 bytes)
