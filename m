@@ -1,105 +1,38 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/3
-Message-ID: <20261218185231.GI700221288054524@igalia.com>
-Date: Fri, 18 Dec 2026 18:52:31 +0100
-From: Adrian Perez de Castro <aperez@...lia.com>
-To: webkit-gtk@...ts.webkit.org, webkit-wpe@...ts.webkit.org
-Cc: security@...kit.org, oss-security@...ts.openwall.com
-Subject: WebKitGTK and WPE WebKit Security Advisory WSA-2026-0008
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/4
+Message-ID: <ayWbRIeYKE+rQx9R@256bit.org>
+Date: Fri, 18 Dec 2026 21:44:52 +0100
+From: Christian Brabandt <cb@...bit.org>
+To: oss-security@...ts.openwall.com, Yee Cheng Chin <ychin.macvim@...il.com>, "T.J. Townsend" <tj@...k.me>, Ken Takata <ktakata65536@...il.com>, Jiaqi Zhou <zeertzjq@...look.com>, Dominique Pelle <dominique.pelle@...il.com>, mattn.jp@...il.com, sthen@...nbsd.org, adamw@...ebsd.org, James McCoy <jamessan@...essan.com>, Yegappan Lakshmanan <yegappanl@...il.com>, Doug Kearns <dougkearns@...il.com>, glepnir <glephunter@...il.com>, Daniel Horecki <morr@...r.pl>, Zdenek Dohnal <zdohnal@...hat.com>, Foxe Chen <chen.foxe@...il.com>
+Subject: [vim-security] security advisories for Vim
 Content-Type: text/plain; charset=utf-8
 
-------------------------------------------------------------------------
-WebKitGTK and WPE WebKit Security Advisory                 WSA-2026-0008
-------------------------------------------------------------------------
+Hi,
 
-Date reported           : December 18, 2026
-Advisory ID             : WSA-2026-0008
-WebKitGTK Advisory URL  : https://webkitgtk.org/security/WSA-2026-0008.html
-WPE WebKit Advisory URL : https://wpewebkit.org/security/WSA-2026-0008.html
-CVE identifiers         : CVE-2026-112697, CVE-2026-112702,
-                          CVE-2026-113949, CVE-2026-132500,
-                          CVE-2026-135055, CVE-2026-146739,
-                          CVE-2026-154236.
+The following vulnerabilities have been fixed in Vim patches 9.2.1540 - 9.2.1545,
+all of those are of MEDIUM severity.
 
-Several vulnerabilities were discovered in WebKitGTK and WPE WebKit.
+9.2.1540: CVE-2026-154491  Ex command execution via newline in tags file names in C omni-completion
+  https://github.com/vim/vim/security/advisories/GHSA-hrrc-wp6p-3mc7
 
-CVE-2026-112697
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.3.
-    Credit to OpenAI Codex Security - Amy Burnett, 은태 장.
-    Impact: Processing maliciously crafted web content may lead to
-    arbitrary code execution. Description: A use-after-free issue was
-    addressed with improved memory management.
-    WebKit Bugzilla: 322916
+9.2.1541: CVE-2026-155334  out-of-bounds read in terminal OSC string handling
+  https://github.com/vim/vim/security/advisories/GHSA-2x85-p3fc-4wmv
 
-CVE-2026-112702
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
-    Credit to Michael Townley, kaffeindecaf, Tristan Madani (Talence Security),
-    Mooth.ai, Sridhar P, an anonymous researcher.
-    Impact: Processing maliciously crafted web content may lead to an
-    unexpected process termination. Description: A type confusion issue
-    was addressed with improved checks.
-    WebKit Bugzilla: 323098
+9.2.1542: CVE-2026-155335  out-of-bounds read via shared node reference in spell file
+  https://github.com/vim/vim/security/advisories/GHSA-f3v7-jmv2-27hx
 
-CVE-2026-113949
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
-    Credit to an anonymous researcher.
-    Impact: Processing maliciously crafted web content may lead to
-    memory corruption. Description: A type confusion issue was addressed
-    with improved state management.
-    WebKit Bugzilla: 323097
+9.2.1543: CVE-2026-155336  out-of-bounds read and untrusted pointer dereference via spell file prefix tree
+  https://github.com/vim/vim/security/advisories/GHSA-p5j4-cw3q-3rm2
 
-CVE-2026-132500
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
-    Credit to Kaixuan Li.
-    Impact: Processing maliciously crafted web content may lead to
-    memory corruption. Description: A use-after-free issue was addressed
-    with improved memory management.
-    WebKit Bugzilla: 324848
+9.2.1544: CVE-2026-155337  command injection via directory names in netrw menus
+  https://github.com/vim/vim/security/advisories/GHSA-32ch-fj3c-5m5h
 
-CVE-2026-135055
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.3.
-    Credit to Mindaugas, UnfactorLabs.
-    A flaw was found in the GLib DMA-BUF path of WebKitGTK and WPE. The
-    UIProcess trusted fds.size() as the DMA-BUF plane count when
-    handling AcceleratedBackingStore::DidCreateDMABufBuffer and copied
-    offsets and strides without verifying that those vectors had the
-    same length. A compromised WebProcess can send mismatched vector
-    lengths, causing an out-of-bounds read in the privileged UIProcess.
-    This can disclose UIProcess memory and crash the UIProcess, and may
-    be used as part of a Web Content sandbox-escape chain.
-    WebKit Bugzilla: 329646
+9.2.1545: CVE-2026-155333: command execution via directory name in Hare filetype detection
+  https://github.com/vim/vim/security/advisories/GHSA-vm8h-xq7x-9f6x
 
-CVE-2026-146739
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
-    Credit to _uqicu.
-    A flaw was found in WebKitGTK. Dragging and dropping 'javascript:'
-    URIs onto a target page causes the script to execute within the
-    security context of the destination origin. Processing maliciously
-    crafted web content may lead to arbitrary JavaScript execution
-    across origins.
-    WebKit Bugzilla: 332955
-
-CVE-2026-154236
-    Versions affected: WebKitGTK and WPE WebKit before 2.54.4.
-    Credit to Mohamed Atef Sarhan.
-    A flaw was found in WebKitGTK. Opening local 'file:' documents or
-    cross-origin 'blob:' popups can cause credentialed cross-site
-    requests to improperly include protected cookies, such as
-    SameSite=Strict, SameSite=Lax and __Host- cookies, and allow third-
-    party cookies to be stored despite blocking policies. Processing
-    maliciously crafted web content may lead to Cross-Site Request
-    Forgery (CSRF) or bypass of third-party cookie restrictions.
-    WebKit Bugzilla: 323163
-
-We recommend updating to the latest stable versions of WebKitGTK and WPE
-WebKit. It is the best way to ensure that you are running safe versions
-of WebKit. Please check our websites for information about the latest
-stable releases.
-
-Further information about WebKitGTK and WPE WebKit security advisories
-can be found at: https://webkitgtk.org/security.html or
-https://wpewebkit.org/security.
-
-The WebKitGTK and WPE WebKit team,
-
-Download attachment "signature.asc" of type "application/pgp-signature" (196 bytes)
+Best,
+Christian
+-- 
+Viele Menschen warten ihr Leben lang auf die Gelegenheit, auf ihre Art
+gut zu sein.
+		-- Friedrich Wilhelm Nietzsche
