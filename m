@@ -1,166 +1,145 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/9
-Message-ID: <87wlp641p6.fsf@gentoo.org>
-Date: Fri, 18 Dec 2026 23:19:01 +0000
-From: Sam James <sam@...too.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/18/6
+Message-ID: <CAHhJDrd8zW3i=g=XFzYVFLrjiwBXeMiSBgXYR3Q+Sqrzy8-20A@mail.gmail.com>
+Date: Sat, 19 Dec 2026 00:28:14 +0300
+From: Mohammed al-Ramadany <me@...jective.work>
 To: oss-security@...ts.openwall.com
-Subject: Fwd: [ANN] Prosody 13.0.9 security release
+Subject: MediaTek mt_wifi AP driver: WPA2/WPA3 authentication bypasses in GL.iNet's fixed firmware and in MediaTek's own source
 Content-Type: text/plain; charset=utf-8
 
+Hi,
 
--------------------- Start of forwarded message --------------------
-From: Matthew Wild <mwild1@...il.com>
-Date: Fri, 18 Dec 2026 15:45:01 +0000
-Subject: [ANN] Prosody 13.0.9 security release
-To: prosody-announce@...glegroups.com
+This follows my post of 12 December about mt_wifi, MediaTek's
+proprietary Wi-Fi access point driver ("MediaTek mt_wifi AP driver:
+WPA2/WPA3 authentication bypass, SAE key recovery, pre-auth DoS, and
+more").
 
-Hi folks,
+On 18 December GL.iNet released firmware 4.11.5 with fixes. Its driver
+is still mt_wifi 7.6.7.1. Most of the changes match a patch that a
+community OpenWrt fork (hanwckf's immortalwrt-mt798x) published the
+day after the first write-up.
 
-We are pleased to announce the release of Prosody 13.0.9.
+I ran the tests again against my own GL.iNet GL-MT6000 on 4.11.5, over
+the air from a device that does not know the Wi-Fi password, and the
+rest in emulation. Most of the published attacks no longer work. The
+issues below do. For each one I say whether it is also in MediaTek's
+own source (7.6.6.1, 7.6.7.2 and 7.6.7.3, by reading; I did not build
+or run those) or only in GL.iNet's build. Unless noted, the results
+are from the router. This is published without prior coordination.
 
-This is a security release for our stable 13.0 branch. We apologise for
-the Friday release, yet again close to upcoming holidays, but as
-previously noted, we believe it is more important to make fixes
-available as soon as practical these days.
+1. Authentication bypass on WPA2 through the AKM list. In MediaTek's
+   source, and not touched by the fix.
 
-The issues fixed in this release are overall much less severe than in
-our previous 13.0.8 release, however we still urge everyone to upgrade as soon
-as possible. We have not exhaustively examined every issue to determine
-potential impact.
+   WPACheckAKM() accepts an association request as soon as one AKM in
+   its RSN element is an AKM the network offers. Every AKM on the list
+   that the driver knows stays set on the station entry. Later code
+   skips copying the PMK for a station marked SAE, OWE or DPP, and
+   runs the OWE code for any station marked OWE.
 
-This release includes some fixes for DANE (a DNSSEC-based authentication
-method for s2s which is disabled by default). If you have DANE enabled,
-this release makes DANE validation stricter, to prevent potential
-downgrade attacks. We don’t expect any issues, but theoretically some
-previously-reachable servers could become unreachable, e.g. if their
-nameservers return errors in response to TLSA record lookups.
+   So on a network that offers WPA2-PSK (WPA2 only, or mixed
+   WPA2/WPA3) the request lists PSK and one more AKM. It takes two
+   frames and the 4-way handshake, from any address. Nothing has to be
+   guessed, no legitimate client is needed, and neither OWE nor DPP
+   has to be enabled on the network.
 
-A bug was found and fixed in SQL storage, which prevented per-account
-MAM configuration from applying. These preferences are candidates for
-being deprecated these days - we recommend that if your client supports
-MAM configuration, you should always set it to “always”. However if you
-have rules stored in the database which were previously inactive due to
-this bug, they will begin applying after the upgrade to 13.0.9, and this
-could surprise people.
+   a. PSK + DPP. The handshake runs with a PMK of 32 zero bytes. In
+      MediaTek's source this needs DPP support compiled in, as it is
+      in GL.iNet's build.
 
-Another change in this release which has the potential for breaking
-things is that we now opportunistically bump the default
-tls_profile_version to 5.8, so that post-quantum algorithms (PQC) will
-be negotiated by default. When we first introduced this option in 13.0.7
-we said that the default value would be pinned to 5.7 for the lifetime
-of the stable branch (our trunk builds have used version 6.0 as the
-default for some time). However, recent speculation suggests that using
-PQC may be necessary to avoid conventional but weaker algorithms. TLS
-profile version 5.8 supports PQC, but it requires OpenSSL 3.5+ or
-Prosody will fail to accept connections. Most systems have OpenSSL 3.5
-these days, but some older systems may not. If you are unsure, simply
-run prosodyctl check config and it will tell you if your setup is
-lacking PQC.
+   b. PSK + OWE with a valid Diffie-Hellman element. The AP runs a
+      complete OWE exchange on the password network and takes the PMK
+      from it. Needs OWE support compiled in.
 
-The bump to TLS profile 5.8 also drops DHE support, although practically
-all clients and servers should support ECDHE by now.
+   c. PSK + OWE without a Diffie-Hellman element. Only in 4.11.5.
+      This was the reboot in 7a of the previous post. The fix adds a
+      NULL test to build_owe_dh_ie() that returns 0, the association
+      is accepted anyway, and the handshake runs with a zero PMK.
 
-As noted previously, if you want to always receive the latest TLS
-profile and care less about compatibility, you can set
-tls_profile_version = "latest". Conversely, if you want to preserve the
-behaviour of 13.0.8 and earlier, set tls_profile_version = "5.7" to keep
-PQC disabled.
+   On my WPA3-only network the same lists were refused.
 
-A summary of changes since the previous release:
+2. Pre-authentication denial of service.
 
-Security
+   a. Endless loop in the kernel. In MediaTek's source (OWE support
+      compiled in). The OWE code computes y from the x coordinate in
+      the Diffie-Hellman element with
 
--   mod_mam: Fix stripping of stanza-id in all outbound copies of a
-    stanza
--   DANE: Fail connections if TLSA lookup is bogus or fails
--   MUC: Don’t allow self-registration into members-only MUCs when
-    unaffiliated registration enabled
--   mod_external_services: Enforce external_service_access option on
-    credential fetch
--   net.resolvers.service: Keep separate state per basic resolution
--   util.stanza: Correctly serialize reserved xml-names namespace
--   util.stanza: Reject 0x14-0x1F control characters in built stanzas
--   util.stanza: Forbid U+FFFE and U+FFFF in character data of
-    constructed stanzas
--   mod_user_account_management: Reject empty password change
--   net.http.server: send_file: Close file and abort response on
-    failures
--   MUC: Prevent responder modification of original id attribute in
-    relayed iqs
--   mod_http_file_share: Strict validation of file size/type, and store
-    only the validated forms
--   mod_limits: Bucket IPv6 addresses correctly
--   mod_auth_ldap: Add empty password check for bind mode
+        while (peer_pub_point->y == NULL)
+            ecc_point_find_by_x(..., peer_pub_point->x,
+                                &peer_pub_point->y, TRUE);
 
-Fixes and improvements
+      and for an x that is not on the curve y stays NULL. One
+      association request as in 1b with x = 7 on P-256: the router
+      stopped answering, did not recover in five minutes and needed a
+      power cycle. Beacons continued. Run once.
 
--   util.startup: Bump tls_profile_version to 5.8 if OpenSSL supports it
--   net.resolvers.basic: Fix combining A+AAAA records of unequal lengths
--   util.sqlite3: Don’t truncate return list from transactions
--   util.ringbuffer: Fix writing past Lua stack for large ranges
--   mod_smacks: Keep hibernation watchdog when resumption fails (thanks
-    isaxmpplady)
--   mod_s2s: Advertise the post-auth stanza size limit in bidi handshake
+   b. NULL pointer dereference in WPABuildPairMsg1(). Only in 4.11.5.
+      The request of 1c with the MFPC bit set in the RSN capabilities
+      reboots the router (mixed WPA2/WPA3 network; WPA2 only in
+      emulation).
 
-Minor changes
+3. WPA3: reuse of a stale SAE login, again. Only in 4.11.5.
 
--   certmanager: Skip and warn about certs that fail to load during
-    scanning
--   prosody,-ctl: Add lua-any metadata expressing Lua version preference
--   prosodyctl: Hide plugin installer commands when LuaRocks not
-    installed
--   prosodyctl: Show message on attempt to use plugin installer without
-    LuaRocks installed
--   prosodyctl: Mark indices for command order
--   util.pubsub: Forbid creation of node with empty name
--   util.prosodyctl.check: Warn if configured TLS profile or OpenSSL
-    doesn’t support PQC
--   rostermanager: Fix empty roster version assignment (off-by-one)
--   util.prosodyctl.shell: Fix prosodyctl shell exit code on unexpected
-    disconnect
--   util.adminstream: Bypass default 10KB limit
--   util.json: Don’t raise error on unexpected types in __hash/__array
--   util.datamanager: Don’t overwrite files we can’t open when appending
--   MUC: Fix cache logic
--   mod_cron: Add error handler to runner
--   mod_legacyauth: Fix module name
--   mod_component: Fix field name
--   mod_admin_adhoc: Fix shutdown command
--   mod_cloud_notify: Pass triggered watchdog to mod_smacks callback
--   mod_admin_shell: Delay shutdown to allow sending success response to
-    admin
--   mod_admin_shell: Fix printing of role names in user:role()
--   mod_admin_shell: Don’t pretty-print stanzas in runners, fixing
-    debug:async()
--   MUC: Don’t respond to error stanzas sent to non-occupants (thanks
-    Martin)
--   mod_register_limits: Fix compatibility with register_blacklist
-    option
--   mod_storage_sql: Fix map_store:set_keys() when removing non-string
-    keys
--   mod_storage_sql: Fix map store get() converting false to nil for
-    non-string keys
--   mod_storage_sql: Fix returning k/v pairs with ‘false’ values
--   moduleapi: Don’t break in-flight iqs on id conflict
--   mod_presence: Don’t send roster push for outbound subscribed when
-    item hasn’t changed
--   mod_storage_sql: Don’t return “” user from users()
--   mod_roster: Purge roster from cache after account deletion
--   mod_s2s: Don’t allow certificate validators to skip s2s_secure_auth
-    policy checks
+   The fix deletes a client's SAE record when the client leaves, but
+   only the first record with that address. An SAE commit sent with
+   the client's address while the client's own 4-way handshake is in
+   progress creates a second, unfinished record, and the attacker can
+   arrange for it to sit in a lower slot than the client's own. When
+   the client leaves, that one is deleted and the accepted one stays.
+   Association from the client's address then completes with a zero
+   PMK, as in item 2 of the previous post.
 
-# Download
+   The client has to leave within about 12 seconds. With item 4 both
+   the login and the departure can be forced: against a phone that
+   was already connected (WPA3 only, PMF required), it took 23
+   seconds from the first frame to a session.
 
-As usual, download instructions for many platforms can be found on our
-download page: https://prosody.im/download
+4. Client disconnection that bypasses PMF. In MediaTek's source, with
+   no build option involved, and not touched by the fix.
 
-If you have any questions, comments or other issues with this release,
-let us know! https://prosody.im/discuss
+   One association request with a connected client's address, sent to
+   another BSS of the same AP, deletes that client's station entry.
+   There is no SA Query. I ran it with the second BSS on the same
+   radio; across bands I have it in emulation only. 4.11.5 does fix
+   the two Authentication frame forms of 6a for PMF clients
+   (emulation).
 
--- 
-You received this message because you are subscribed to the Google Groups "Prosody announcements" group.
-To unsubscribe from this group and stop receiving emails from it, send an email to prosody-announce+unsubscribe@...glegroups.com.
-To view this discussion, visit https://groups.google.com/d/msgid/prosody-announce/CAJt9-x5GR9JNuRQLvr0emdsj_4NXMuiN1bhY-MQb2%3DfYHRYaFQ%40mail.gmail.com.
--------------------- End of forwarded message --------------------
+5. What 4.11.5 fixes. Items 1, 3, 7b and 8 of the previous post, and
+   both random number generators (item 4) are replaced by the
+   kernel's. I checked these in emulation or by reading the binary.
+   Item 2 is refused in its published form.
 
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+   Four of the memory safety bugs still crash the 4.11.5 driver in
+   emulation with the same inputs, and a fifth still overflows its
+   field. MediaTek's 7.6.7.3 fixes four of the five.
+
+6. hostapd and OpenWrt. My advice was, and is, to move to OpenWrt and
+   mt76, so this belongs here: hostapd has a client disconnection of
+   the same kind as item 4.
+
+   a. Two BSSes on the same radio. ap_sta_add() ends with a call to
+      ap_sta_remove_in_other_bss(), which disconnects a station with
+      the same address on every other BSS of the interface. It does
+      not look at PMF or at whether the newcomer has authenticated.
+      One Open System Authentication frame with the client's address,
+      sent to the second BSS, removed a PMF client. In hostapd since
+      2010 (commit 53f3d6f3e616) and in current master.
+
+   b. BSSes on different radios. Fixed in hostapd in 2023 (commit
+      e978072baaca, "any STA can cause denial of service to connected
+      stations in PMF case"). OpenWrt reverts that commit, because it
+      broke roaming with mt7915 and other drivers. With the revert,
+      an Authentication frame plus an Association Request removed the
+      client.
+
+   I have this from the code and from a test harness around hostapd
+   (master and an OpenWrt-patched build), not from a router. The
+   other BSS was WPA2-PSK in these runs. In (a), an SAE-only BSS
+   refused the frame and the client stayed. It is a disconnection
+   only. None of the logins above apply to hostapd.
+
+Write-up:
+  https://subjective.work/blog/piskuit/en.html
+PoCs:
+  https://git.sr.ht/~paravoid/mtpoc
+
+Mohammed
