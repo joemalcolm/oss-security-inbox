@@ -1,31 +1,1237 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/19/1
-Message-ID: <f4047a8b-672e-1f30-0ce4-3025b7134c5e@apache.org>
-Date: Sat, 19 Dec 2026 00:18:33 +0000
-From: Xiang Fu <xiangfu@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/20/1
+Message-ID: <ayeq8gGT9cWZiHAQ@donburi.himad.notcom.org>
+Date: Sun, 20 Dec 2026 12:19:10 +0200
+From: Valtteri Vuorikoski <vuori@...com.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-140125: Apache Pinot: Row-level security bypass in single-stage GAPFILL on offline and real-time physical tables 
+Subject: Apache Traffic Server: Multiple vulnerabilities fixed in 9.2.17 and 10.2.2
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+The following message was posted to the Traffic Server mailing lists on Dec
+15, but looks like it wasn't here yet.
 
-Affected versions:
+----- Forwarded message from Masakazu Kitajo via users <users@...fficserver.apache.org> -----
 
-- Apache Pinot 1.4.0 through 1.5.1
+Date: Tue, 15 Dec 2026 17:00:01 -0700
+From: Masakazu Kitajo via users <users@...fficserver.apache.org>
+To: announce@...fficserver.apache.org, users@...fficserver.apache.org
+Cc: security@...fficserver.apache.org, Masakazu Kitajo <maskit@...che.org>
+Subject: [SECURITY] Multiple vulnerabilities fixed in Apache Traffic Server
+ 9.2.17 and 10.2.2
 
-Description:
+[SECURITY] Multiple vulnerabilities fixed in Apache Traffic Server 9.2.17 and 10.2.2
 
-Apache Pinot 1.4.0 through 1.5.1 does not enforce configured row-level filters for single-stage GAPFILL queries against offline and real-time physical tables. When broker row-level security is enabled and a row filter applies to the caller and table, an authenticated user with query access to that table can read data from rows the filter should exclude.
+The following 39 vulnerabilities affecting Apache Traffic Server have been fixed in versions 9.2.17 and 10.2.2:
 
-Upgrade to Apache Pinot 1.6.0, which applies the row filter to the query executed by the servers.
+============================================================
 
-Credit:
+The Apache Traffic Server experimental stek_share plugin can overflow memory when an authenticated Raft peer sends a log entry or snapshot with an oversized length prefix.
 
-Javier García Herrera (finder)
+CVE:
+CVE-2026-150534 - stek_share plugin copies a peer-supplied length into a fixed 48-byte key buffer
 
-References:
+Severity:
+important
+CVSS v3.1: 8.8 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H
+CVSS v4.0: 8.7 CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
 
-https://github.com/apache/pinot/pull/18529
-https://pinot.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-140125
+Reported By:
+Apache Community
+The ASF
 
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.2.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150534
+
+============================================================
+
+Apache Traffic Server treats a header name that collides with a well-known header's FNV-1a hash and length as that header, allowing request smuggling.
+
+CVE:
+CVE-2026-150536 - Header names that collide with a well-known header's hash are treated as that header, enabling request smuggling
+
+Severity:
+important
+CVSS v3.1: 9.3 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:H/A:N
+CVSS v4.0: 9.2 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:L/SI:H/SA:N
+
+Reported By:
+Apache Community
+Alex Williams (Pellera Technologies)
+VulnCheck (coordinator)
+The ASF
+Irregular (GitHub: @Tomer-PL)
+An anonymous researcher
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150536
+
+============================================================
+
+Apache Traffic Server skips IP-based remap ACL rules, allowing access to protected resources, when proxy.config.acl.subjects selects PLUGIN and no plugin has set a verified client address.
+
+CVE:
+CVE-2026-150543 - Remap ACLs fail open when the PLUGIN subject has no verified client address
+
+Severity:
+important
+CVSS v3.1: 10.0 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:N
+CVSS v4.0: 7.8 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+Abraxas Labs
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150543
+
+============================================================
+
+Apache Traffic Server treats a request with two Transfer-Encoding: chunked field lines as bodyless, so the body is parsed as further requests on the same connection.
+
+CVE:
+CVE-2026-150577 - Duplicated Transfer-Encoding: chunked header lines enable request smuggling
+
+Severity:
+important
+CVSS v3.1: 10.0 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:N
+CVSS v4.0: 7.8 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N
+
+Reported By:
+Masaori Koshiba
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.2.15 to 9.2.16
+ATS 10.1.4 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150577
+
+============================================================
+
+Apache Traffic Server's ip_allow method ACLs can be bypassed: denied methods sent in lower or mixed case, nonstandard methods under deny-only or deny-all rules, and well-known non-method tokens sent as the method can reach the origin despite the configured deny or allow list.
+
+CVE:
+CVE-2026-150582 - ip_allow method ACLs can be bypassed with case variants, nonstandard methods and non-method tokens
+
+Severity:
+important
+CVSS v3.1: 8.6 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:N
+CVSS v4.0: 7.7 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:H/SA:N
+
+Reported By:
+Abraxas Labs
+Vulness Security Team
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150582
+
+============================================================
+
+The Apache Traffic Server lua plugin can read past a URL buffer in ts.fetch, resume a coroutine without the Lua VM lock in ts.host_lookup, and pass logged strings as a printf format in ts.log.object_write.
+
+CVE:
+CVE-2026-150522 - lua plugin has an out-of-bounds read, a VM locking race and a format-string flaw
+
+Severity:
+moderate
+CVSS v3.1: 7.7 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:H
+CVSS v4.0: 8.4 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150522
+
+============================================================
+
+The Apache Traffic Server experimental wasm plugin can free a borrowed server certificate, enter a shared guest VM without its lock from a body transform, and dereference a null SSL handle on plaintext connections.
+
+CVE:
+CVE-2026-150523 - wasm plugin has a use-after-free, a VM locking race and a null dereference
+
+Severity:
+moderate
+CVSS v3.1: 8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H
+CVSS v4.0: 9.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150523
+
+============================================================
+
+The Apache Traffic Server ESI plugin trusts unchecked length prefixes and performs misaligned stores when it packs and unpacks cached ESI parse nodes, which can cause out-of-bounds reads or crash the process.
+
+CVE:
+CVE-2026-150524 - ESI plugin mishandles packed parse nodes read from the cache
+
+Severity:
+moderate
+CVSS v3.1: 8.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:H
+CVSS v4.0: 8.4 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:H/SC:N/SI:L/SA:N
+
+Reported By:
+Apache Community
+The ASF
+TainAn Bill
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150524
+
+============================================================
+
+The Apache Traffic Server authproxy plugin serves protected content without authorization when the request is an internal transaction, such as a plugin subrequest.
+
+CVE:
+CVE-2026-150525 - authproxy plugin skips authorization for internal requests
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150525
+
+============================================================
+
+The Apache Traffic Server authproxy plugin lets an authenticated client forge the identity headers it forwards to the origin.
+
+CVE:
+CVE-2026-150526 - authproxy plugin forwards client-supplied identity headers to the origin
+
+Severity:
+moderate
+CVSS v3.1: 8.2 CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N
+CVSS v4.0: 5.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N
+
+Reported By:
+Abraxas Labs
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150526
+
+============================================================
+
+The Apache Traffic Server cachekey plugin lets a client cause cache key collisions across hosts and paths by sending a Host header with percent-encoded delimiters when the canonical prefix is in use.
+
+CVE:
+CVE-2026-150527 - cachekey canonical prefix appends the host unencoded, allowing cache key collisions
+
+Severity:
+moderate
+CVSS v3.1: 6.8 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:N/I:H/A:N
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:L/SI:H/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+Bryan Call
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150527
+
+============================================================
+
+Apache Traffic Server's Cripts framework can crash traffic_server when a cript reads remap objects after remap, writes a path segment past the end, or assigns one header to another.
+
+CVE:
+CVE-2026-150528 - Cripts framework crashes traffic_server on a stale remap pointer, an out-of-range path write and a header assignment
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Abraxas Labs
+Masaori Koshiba
+Leif Hedstrom
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150528
+
+============================================================
+
+Apache Traffic Server's Cripts framework aborts traffic_server when a cript edits a path segment after reading the path, because the stored path size wraps.
+
+CVE:
+CVE-2026-150529 - Cripts path segment edit underflows the stored path size and aborts traffic_server
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Masaori Koshiba
+Leif Hedstrom
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150529
+
+============================================================
+
+Apache Traffic Server writes the PROXY protocol v2 AUTHORITY TLV to the access log without escaping, which allows forged or split log records.
+
+CVE:
+CVE-2026-63717 - Access log field for the PROXY protocol authority allows CR/LF log injection
+
+Severity:
+moderate
+CVSS v3.1: 3.7 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N
+CVSS v4.0: 6.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Add Content
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.1.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-63717
+
+============================================================
+
+Apache Traffic Server writes the client TLS SNI to the access log without escaping, which allows forged or split log records.
+
+CVE:
+CVE-2026-150530 - Access log field for the client TLS SNI allows CR/LF log injection
+
+Severity:
+moderate
+CVSS v3.1: 3.7 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N
+CVSS v4.0: 6.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Masakazu Kitajo
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150530
+
+============================================================
+
+Apache Traffic Server's host and IP address parsing can exhaust a worker thread's stack with an oversized Host when header size limits are raised, and reads past the end of an address string when parsing its port.
+
+CVE:
+CVE-2026-63715 - Host and address parsing sizes stack buffers from input length and reads past the port text
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Feng Ning (Innora Security Research)
+Apache Community
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-63715
+
+============================================================
+
+Apache Traffic Server can overflow a stack buffer when caching an oversized OCSP response with OCSP stapling enabled.
+
+CVE:
+CVE-2026-150531 - OCSP stapling writes the responder reply into a fixed stack buffer before checking its size
+
+Severity:
+moderate
+CVSS v3.1: 8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H
+CVSS v4.0: 9.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+SecBuddyF (with Hy4 @HY-CyberTeam) of Tencent (@KeenSecurityLab)
+The ASF
+Vulness Security Team
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150531
+
+============================================================
+
+The Apache Traffic Server prefetch plugin, with --cmcd-nor enabled, writes past a stack buffer when a client sends a CMCD nor value of a single quote.
+
+CVE:
+CVE-2026-150532 - prefetch plugin CMCD nor handling allows an unbounded stack write
+
+Severity:
+moderate
+CVSS v3.1: 8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H
+CVSS v4.0: 9.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+Alex Williams (Pellera Technologies)
+VulnCheck (coordinator)
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150532
+
+============================================================
+
+The Apache Traffic Server experimental txn_box plugin crashes on a request whose query string has a pair that no query-filter case matches.
+
+CVE:
+CVE-2026-150533 - txn_box query-filter dereferences a null case when no comparison matches a query pair
+
+Severity:
+moderate
+CVSS v3.1: 7.5 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150533
+
+============================================================
+
+The Apache Traffic Server uri_signing plugin chooses the token verification key from the unverified issuer claim, which lets a holder of one configured issuer's key forge tokens for another.
+
+CVE:
+CVE-2026-150535 - uri_signing selects the verification key from the unverified JWT issuer and does not pin the algorithm
+
+Severity:
+moderate
+CVSS v3.1: 7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:L/SA:N
+
+Reported By:
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150535
+
+============================================================
+
+Apache Traffic Server accepts an origin certificate whose DNS subjectAltName does not match the origin name if its Common Name matches.
+
+CVE:
+CVE-2026-150537 - Outbound TLS verification falls back to the Common Name when a non-matching DNS SAN is present
+
+Severity:
+moderate
+CVSS v3.1: 7.4 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N
+CVSS v4.0: 9.1 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Brian Lee (Georgia Tech SSLab)
+Youngjoon Kim
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150537
+
+============================================================
+
+Apache Traffic Server lets a local client of the JSON-RPC socket stall the single-threaded RPC server with a crafted regular expression in an admin_lookup_records request.
+
+CVE:
+CVE-2026-150538 - admin_lookup_records runs an unbounded caller-supplied regex against every record name
+
+Severity:
+moderate
+CVSS v3.1: 4.0 CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L
+CVSS v4.0: 6.9 CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150538
+
+============================================================
+
+Apache Traffic Server can crash when a pooled server session migrates between threads, because EventIO dereferences an event loop that has already been cleared.
+
+CVE:
+CVE-2026-150539 - Server session migration can dereference a cleared EventIO event loop
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150539
+
+============================================================
+
+Apache Traffic Server can crash when it follows an origin redirect for a POST request with proxy.config.http.redirect_use_orig_cache_key enabled.
+
+CVE:
+CVE-2026-150540 - redirect_use_orig_cache_key crashes the proxy on a followed redirect of a POST
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150540
+
+============================================================
+
+The Apache Traffic Server cache_range_requests plugin lets a remote client crash the proxy with a malformed X-Crr-Ident request header.
+
+CVE:
+CVE-2026-150541 - cache_range_requests aborts the proxy on a malformed X-Crr-Ident header
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+Irregular (GitHub: @Tomer-PL)
+Vulness Security Team
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150541
+
+============================================================
+
+Apache Traffic Server can apply an outbound address or port that a plugin set for one request to later requests on the same HTTP/1 keep-alive client connection.
+
+CVE:
+CVE-2026-150542 - Per-transaction outbound address overrides carry over to later requests on a keep-alive session
+
+Severity:
+moderate
+CVSS v3.1: 4.8 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N
+CVSS v4.0: 6.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.1 or later versions
+10.2.x users should upgrade to 10.2.1 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150542
+
+============================================================
+
+Apache Traffic Server can use freed memory when a client aborts a request whose origin connection is being opened with outbound PROXY protocol enabled.
+
+CVE:
+CVE-2026-150544 - Outbound PROXY protocol uses a freed client transaction after the client aborts
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150544
+
+============================================================
+
+Apache Traffic Server lets an HTTP/2 client send DATA beyond the advertised connection window when proxy.config.http2.initial_window_size_in is set below 65,535.
+
+CVE:
+CVE-2026-150545 - HTTP/2 skips the connection flow-control check while shrinking its receive window
+
+Severity:
+moderate
+CVSS v3.1: 5.3 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Omkhar Arasaratnam
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.2.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150545
+
+============================================================
+
+The Apache Traffic Server ESI plugin lets ESI markup read a client's non-Cookie request headers through HTTP_HEADER variables and send them to another host in an include URL.
+
+CVE:
+CVE-2026-150546 - ESI HTTP_HEADER variables expose client request headers to ESI markup
+
+Severity:
+moderate
+CVSS v3.1: 3.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N
+CVSS v4.0: 2.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150546
+
+============================================================
+
+The Apache Traffic Server experimental mp4 plugin overflows a stack buffer on 9.x, and reads past it into the rewritten request URL on 10.x, when a client sends a query string longer than about 1 KB.
+
+CVE:
+CVE-2026-150547 - mp4 plugin overflows or over-reads a stack buffer when rewriting a long query
+
+Severity:
+moderate
+CVSS v3.1: 8.2 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:H
+CVSS v4.0: 8.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:H/SC:L/SI:N/SA:N
+
+Reported By:
+Apache Community
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150547
+
+============================================================
+
+The Apache Traffic Server experimental ja4_fingerprint plugin reads up to about 255 bytes past a TLS ClientHello buffer during the handshake, before any authentication.
+
+CVE:
+CVE-2026-150548 - ja4_fingerprint reads past the ClientHello ALPN extension using an attacker-supplied length
+
+Severity:
+moderate
+CVSS v3.1: 6.5 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:L/SC:N/SI:N/SA:N
+
+Reported By:
+Apache Community
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.1.0 to 10.1.5
+ATS 10.2.0
+
+Mitigation:
+10.1.x users should upgrade to 10.2.1 or later versions
+10.2.x users should upgrade to 10.2.1 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150548
+
+============================================================
+
+The Apache Traffic Server experimental stale_response plugin lets an unauthenticated client overflow a stack buffer in the proxy with a long X-CCExtensions-Intercept request header.
+
+CVE:
+CVE-2026-150549 - stale_response decodes a client header into a 4-byte stack variable with no bound
+
+Severity:
+moderate
+CVSS v3.1: 8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H
+CVSS v4.0: 9.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Alex Williams (Pellera Technologies)
+VulnCheck (coordinator)
+The ASF
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150549
+
+============================================================
+
+The Apache Traffic Server experimental rate_limit plugin lets remote clients grow memory without bound when an ip-rep section omits size.
+
+CVE:
+CVE-2026-150550 - rate_limit IP reputation tables grow without bound when size is not set
+
+Severity:
+moderate
+CVSS v3.1: 5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H
+CVSS v4.0: 8.2 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N
+
+Reported By:
+Bryan Call
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150550
+
+============================================================
+
+Apache Traffic Server verifies a client certificate against the global CA store instead of the per-SNI verify_client_ca_certs store when a plugin pauses the TLS certificate hook and the SNI uses a named ssl_multicert entry.
+
+CVE:
+CVE-2026-150551 - A paused TLS certificate hook makes client certificate verification use the global CA instead of the per-SNI CA
+
+Severity:
+moderate
+CVSS v3.1: 6.8 CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:N
+CVSS v4.0: 7.6 CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Mo Chen
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150551
+
+============================================================
+
+The Apache Traffic Server regex_remap plugin lets a client redirect a request to an arbitrary host when a substitution places a capture directly after the origin host or port.
+
+CVE:
+CVE-2026-150578 - regex_remap lets a client-controlled capture change the origin host through URL userinfo
+
+Severity:
+moderate
+CVSS v3.1: 7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:N
+
+Reported By:
+Abraxas Labs
+Yashashree Gund
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150578
+
+============================================================
+
+Apache Traffic Server's default redirect.actions policy treats some addresses that reach the local host or internal networks as routable, including 0.0.0.0/8 and IPv4-mapped IPv6 addresses such as ::ffff:127.0.0.1, so redirect following can reach internal services.
+
+CVE:
+CVE-2026-150579 - Redirect address classification treats some local and internal addresses as routable
+
+Severity:
+moderate
+CVSS v3.1: 7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:L/SA:N
+
+Reported By:
+Abraxas Labs
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 9.0.0 to 9.2.16
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+9.x users should upgrade to 9.2.17 or later versions
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150579
+
+============================================================
+
+Apache Traffic Server's Cripts header iterator skips the header after one that is erased during iteration, so a cript that strips a class of headers lets the second of two adjacent matching headers through.
+
+CVE:
+CVE-2026-150581 - Cripts header erase during iteration skips the next header, letting header filters fail open
+
+Severity:
+moderate
+CVSS v3.1: 5.3 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N
+CVSS v4.0: 6.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Masaori Koshiba
+Leif Hedstrom
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.0.0 to 10.1.5
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.1.x users should upgrade to 10.2.2 or later versions
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150581
+
+============================================================
+
+The Apache Traffic Server ESI plugin can route an ordinary http include to a unix-domain-socket origin that a map_with_recv_port http+unix rule reserves for requests arriving on a unix-socket listener.
+
+CVE:
+CVE-2026-150583 - ESI includes can be routed to unix-domain-socket origins through recv-port remap rules
+
+Severity:
+moderate
+CVSS v3.1: 7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N
+CVSS v4.0: 6.9 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:L/SA:N
+
+Reported By:
+Abraxas Labs
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150583
+
+============================================================
+
+Apache Traffic Server built against OpenSSL 3.2 or later negotiates TLS certificate compression with origins and mTLS clients even when the certificate compression algorithm settings are empty, which the documentation describes as disabled.
+
+CVE:
+CVE-2026-150580 - An empty certificate compression setting leaves OpenSSL certificate compression enabled
+
+Severity:
+low
+CVSS v3.1: 3.7 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N
+CVSS v4.0: 6.3 CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N
+
+Reported By:
+Bryan Call
+
+Vendor:
+The ASF
+
+Version Affected:
+ATS 10.2.0 to 10.2.1
+
+Mitigation:
+10.2.x users should upgrade to 10.2.2 or later versions
+
+Reference:
+https://www.cve.org/CVERecord?id=CVE-2026-150580
+
+============================================================
+
+Users of all affected versions should upgrade to 9.2.17 or 10.2.2 as soon as possible.
+
+We would like to thank all reporters credited above, and the Apache
+Traffic Server community, for identifying and helping resolve these
+issues.
+
+Regards,
+Masakazu Kitajo
+Apache Traffic Server PMC
+
+
+----- End forwarded message -----
