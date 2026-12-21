@@ -1,10 +1,10 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/13
-Message-ID: <f23b01db-e247-b090-ee51-ff4837e26370@apache.org>
-Date: Mon, 21 Dec 2026 20:35:12 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/9
+Message-ID: <5f620860-f8a7-0795-2a23-caff2acaee9e@apache.org>
+Date: Mon, 21 Dec 2026 20:33:42 +0000
 From: Szymon Janc <janc@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-125421: Apache NimBLE: Memory leak in Multiple Handle Value Notification handling in NimBLE host 
+Subject: CVE-2026-107760: Apache NimBLE: Out-of-bounds read in extended advertising PDU handling in NimBLE controller 
 Content-Type: text/plain; charset=utf-8
 
 Severity: moderate 
@@ -15,17 +15,23 @@ Affected versions:
 
 Description:
 
-Missing Release of Memory after Effective Lifetime vulnerability in Apache NimBLE host ATT server.
+Out-of-bounds Read vulnerability in Apache NimBLE controller when processing received extended advertising PDUs.
 
-The host leaked a buffer for every malformed ATT Multiple Handle Value Notification. A connected, unauthenticated peer could exhaust the shared buffer pool, stopping communication on all connections (denial of service). This issue requires support for Multiple Handle Value Notifications (BLE_ATT_SVR_NOTIFY_MULTI, enabled by default with BLE_VERSION 52 or newer).
+The controller did not check that the extended header length of a received extended advertising PDU covers all header fields indicated as present. A specially crafted PDU sent by a nearby unauthenticated device could cause the controller to read beyond the received data. When active scanning is used, some of those bytes could be transmitted over the air in a scan request. This issue requires extended advertising support to be enabled and the device to be scanning.
 
 This issue affects Apache NimBLE: through 1.10.0.
 
 Users are recommended to upgrade to version 1.11.0, which fixes the issue.
 
+Credit:
+
+Tristan Madani (reporter)
+K-ANOY (reporter)
+
 References:
 
-https://github.com/apache/mynewt-nimble/commit/d44c8018aee8d4c8e345cbc269eaec459953367f
+https://github.com/apache/mynewt-nimble/commit/c01acb720986ebc71b7336e40d6b96768d742fad
+https://github.com/apache/mynewt-nimble/issues/2353
 https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-125421
+https://www.cve.org/CVERecord?id=CVE-2026-107760
 
