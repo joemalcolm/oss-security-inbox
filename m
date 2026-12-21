@@ -1,37 +1,37 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/2
-Message-ID: <b4124553-049e-2c58-d30a-ee57373ff637@apache.org>
-Date: Mon, 21 Dec 2026 20:30:49 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/17
+Message-ID: <d9654756-74d0-4350-b9d9-72b865bb0b98@apache.org>
+Date: Mon, 21 Dec 2026 20:36:48 +0000
 From: Szymon Janc <janc@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-107233: Apache Mynewt: Improper input validation in mcumgr device management request handling 
+Subject: CVE-2026-151692: Apache NimBLE: Improper input validation in link layer control procedures in NimBLE controller 
 Content-Type: text/plain; charset=utf-8
 
 Severity: important 
 
 Affected versions:
 
-- Apache Mynewt through 1.15.0
+- Apache NimBLE through 1.10.0
 
 Description:
 
-Improper Input Validation vulnerability in Apache Mynewt mcumgr device management subsystem.
+Improper Input Validation vulnerability in Apache NimBLE controller in the central role.
 
-The CBOR attribute decoder (cborattr) used by mcumgr did not limit the nesting depth of skipped values, did not check that string arrays fit in the destination buffer, could leave decoded strings unterminated or uninitialized, and accepted negative values for unsigned attributes. In addition, the shell command execution handler used uninitialized arguments for requests without arguments, and the serial (UART) transport asserted on back-to-back request lines and could overflow a stack buffer when sending some responses. Specially crafted management requests could lead to memory corruption, stack exhaustion, disclosure of device memory through the echo, statistics, file system and image upload commands, or a device reset (denial of service). Some of these issues require shell command execution over the management protocol (SHELL_BRIDGE) or the serial transport (SMP_UART) to be enabled.
+The controller answered an LL_PAUSE_ENC_RSP PDU that it did not request and, during key refresh, accepted other PDUs after LL_PAUSE_ENC_RSP was received, which could schedule an encryption restart while no encryption procedure was in progress. It also stored the parameters of a received LL_CONNECTION_PARAM_REQ before validating them, so a request rejected later could change a connection update that was already queued, including setting the connection interval to 0. A connected peer could trigger an assertion or make the link layer stop progressing, resulting in a device reset or hang (denial of service). No pairing is required. This issue requires the controller to be used in the central role.
 
-This issue affects Apache Mynewt: through 1.15.0.
+This issue affects Apache NimBLE: through 1.10.0.
 
-Users are recommended to upgrade to version 1.16.0, which fixes the issue.
+Users are recommended to upgrade to version 1.11.0, which fixes the issue.
+
+Credit:
+
+Nevio Albaceli (reporter)
 
 References:
 
-https://github.com/apache/mynewt-core/commit/5a318392aacad77bf43906946db403538adcaa62
-https://github.com/apache/mynewt-core/commit/579e3af0ebfe57248d0936583b2a9acd3df6b980
-https://github.com/apache/mynewt-core/commit/3d34c6085c51702762a61487ec5c478dea715e91
-https://github.com/apache/mynewt-core/commit/c544f4562a3087fc9b596eb70afd3e9f1724c72a
-https://github.com/apache/mynewt-core/commit/531a6145cfbbc474db38aa7697921d493bc671af
-https://github.com/apache/mynewt-core/commit/f86369b509beafce6aeb00f6470ea67a6cbddfba
-https://github.com/apache/mynewt-core/commit/371617e6a4858675b70a32b18da11328f0f4d584
+https://github.com/apache/mynewt-nimble/commit/fa378fb9616a772fc86919ff7f6c7d49e42e319b
+https://github.com/apache/mynewt-nimble/commit/607a6763e152e07e8997aef3ae40c78320c359ed
+https://github.com/apache/mynewt-nimble/commit/007bd2d18117000c476c6f18406d1164d134c596
 https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-107233
+https://www.cve.org/CVERecord?id=CVE-2026-151692
 
