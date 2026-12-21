@@ -1,10 +1,10 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/17
-Message-ID: <d9654756-74d0-4350-b9d9-72b865bb0b98@apache.org>
-Date: Mon, 21 Dec 2026 20:36:48 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/15
+Message-ID: <ca9697e8-aa47-ef79-2e0b-d88e90aa650b@apache.org>
+Date: Mon, 21 Dec 2026 20:36:00 +0000
 From: Szymon Janc <janc@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-151692: Apache NimBLE: Improper input validation in link layer control procedures in NimBLE controller 
+Subject: CVE-2026-125425: Apache NimBLE: Out-of-bounds access and memory leak in Bluetooth Mesh provisioning in NimBLE 
 Content-Type: text/plain; charset=utf-8
 
 Severity: important 
@@ -15,9 +15,9 @@ Affected versions:
 
 Description:
 
-Improper Input Validation vulnerability in Apache NimBLE controller in the central role.
+Improper Input Validation vulnerability in Apache NimBLE Bluetooth Mesh provisioning.
 
-The controller answered an LL_PAUSE_ENC_RSP PDU that it did not request and, during key refresh, accepted other PDUs after LL_PAUSE_ENC_RSP was received, which could schedule an encryption restart while no encryption procedure was in progress. It also stored the parameters of a received LL_CONNECTION_PARAM_REQ before validating them, so a request rejected later could change a connection update that was already queued, including setting the connection interval to 0. A connected peer could trigger an assertion or make the link layer stop progressing, resulting in a device reset or hang (denial of service). No pairing is required. This issue requires the controller to be used in the central role.
+The Total Length field of a received PB-ADV Transaction Start PDU was not validated against the receive buffer size, the received segment and the number of segments, a PB-ADV Transaction Continuation PDU with segment index 0 was accepted before Transaction Start was received, and buffers allocated for sending provisioning PDUs were never freed. A nearby unauthenticated device could make an unprovisioned device read beyond the PB-ADV receive buffer or write before it, use the provisioning acknowledgement as an oracle to disclose adjacent memory contents, or exhaust the shared buffer pool by repeatedly opening a provisioning link and sending malformed PDUs, resulting in memory corruption or denial of service. This issue requires Bluetooth Mesh provisioning to be enabled and the device to be unprovisioned.
 
 This issue affects Apache NimBLE: through 1.10.0.
 
@@ -25,13 +25,14 @@ Users are recommended to upgrade to version 1.11.0, which fixes the issue.
 
 Credit:
 
-Nevio Albaceli (reporter)
+Seyed Behnam Andarzian (reporter)
+Dickson Wu (reporter)
 
 References:
 
-https://github.com/apache/mynewt-nimble/commit/fa378fb9616a772fc86919ff7f6c7d49e42e319b
-https://github.com/apache/mynewt-nimble/commit/607a6763e152e07e8997aef3ae40c78320c359ed
-https://github.com/apache/mynewt-nimble/commit/007bd2d18117000c476c6f18406d1164d134c596
+https://github.com/apache/mynewt-nimble/commit/839b66a2466347372e79dd7ee932823003f48be3
+https://github.com/apache/mynewt-nimble/commit/34a74689dacced3c928484fb66ef79acefa4102d
+https://github.com/apache/mynewt-nimble/commit/702b8d66b9a692e6274e5fab2145e7aa22b7033c
 https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-151692
+https://www.cve.org/CVERecord?id=CVE-2026-125425
 
