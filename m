@@ -1,39 +1,38 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/10
-Message-ID: <53326ec5-cefe-2169-6516-bce874217cd4@apache.org>
-Date: Mon, 21 Dec 2026 20:34:05 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/6
+Message-ID: <b533a210-dc98-c36f-fdef-9117398c4865@apache.org>
+Date: Mon, 21 Dec 2026 20:32:37 +0000
 From: Szymon Janc <janc@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-125416: Apache NimBLE: Improper input validation in L2CAP credit based channels in NimBLE host 
+Subject: CVE-2026-125426: Apache Mynewt: Improper input validation in USB mass storage drivers 
 Content-Type: text/plain; charset=utf-8
 
 Severity: important 
 
 Affected versions:
 
-- Apache NimBLE through 1.10.0
+- Apache Mynewt through 1.15.0
 
 Description:
 
-Improper Input Validation vulnerability in Apache NimBLE host L2CAP credit based channels.
+Improper Input Validation vulnerability in Apache Mynewt TinyUSB mass storage drivers (msc_flash and msc_fat_view).
 
-The host did not validate channel identifiers received in an L2CAP Credit Based Reconfigure Request, did not check the channel when handling a Reconfigure Response, did not enforce credits on credit based channels, did not check that a buffer for the received SDU was available, and checked the length of SDU continuation frames incorrectly. A connected, unauthenticated peer could make the host overwrite the ATT MTU of a fixed channel and call a NULL callback, dereference a NULL pointer or receive data beyond the channel MTU, resulting in a device crash or buffer exhaustion (denial of service). This issue requires L2CAP connection oriented channels (BLE_L2CAP_COC_MAX_NUM) or enhanced credit based flow control (BLE_L2CAP_ENHANCED_COC, also enabled with EATT) to be enabled.
+The mass storage flash driver did not check the logical block address of READ10 and WRITE10 commands against the exported flash area, computed flash addresses with 32-bit arithmetic, and erased whole flash sectors, including flash outside of the exported area, when writing a single block. The FAT view driver parsed long file name entries, FAT chains and root directory entries written by the host without checking the size of fixed size buffers, and did not handle transfers that were not a multiple of the sector size. A USB host could read, erase and overwrite any part of the flash, including the bootloader and firmware images, write past buffers on the stack and in static memory, or make the device hang or reset. This issue requires one of the USB mass storage drivers to be enabled and the attacker to have access to the device USB port.
 
-This issue affects Apache NimBLE: through 1.10.0.
+This issue affects Apache Mynewt: through 1.15.0.
 
-Users are recommended to upgrade to version 1.11.0, which fixes the issue.
-
-Credit:
-
-Alexandru-Ionut Jipa (reporter)
+Users are recommended to upgrade to version 1.16.0, which fixes the issue.
 
 References:
 
-https://github.com/apache/mynewt-nimble/commit/6f8ad274a8f6686486b0431d3dcb6c8cd286fa70
-https://github.com/apache/mynewt-nimble/commit/debcb8598bccc64edad9d241919ac546baea616e
-https://github.com/apache/mynewt-nimble/commit/32aee3eec292583d5599bf5cf10ecd36c0d66a87
-https://github.com/apache/mynewt-nimble/commit/0f50420b8e7a814a379b31c36e4895b1939c29e2
-https://github.com/apache/mynewt-nimble/commit/950ce53552e7da04fde24cac3bdfbe1e508640d2
+https://github.com/apache/mynewt-core/commit/d5746e99b239619bf734edc3ed063e200a207fff
+https://github.com/apache/mynewt-core/commit/c82d3ba3e2a56f88e44cf7a128ec878b539fe88d
+https://github.com/apache/mynewt-core/commit/49a4e49ab774bc135a26bdd8993afc181f14d89b
+https://github.com/apache/mynewt-core/commit/97f2bcf723de765476a480c1501e445c026d7090
+https://github.com/apache/mynewt-core/commit/baae56f502ed6b61fadd9618c8f1142080737eec
+https://github.com/apache/mynewt-core/commit/2fbd99fe27a102789e371de81fdc86a5491bfd61
+https://github.com/apache/mynewt-core/commit/0b38b1cda2441f190073213d28ab9d9dfa066c6a
+https://github.com/apache/mynewt-core/commit/fcd955de9872cc6dd580de8fd856208692182023
 https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-125416
+https://www.cve.org/CVERecord?id=CVE-2026-125426
 
