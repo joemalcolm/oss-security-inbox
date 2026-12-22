@@ -1,26 +1,52 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/31
-Message-ID: <1e588170-19a8-92ed-3b97-145c62d08669@apache.org>
-Date: Tue, 22 Dec 2026 11:26:08 +0000
-From: Jan Lehnardt <jan@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-147198: Apache CouchDB: Authenticated configuration denylist bypass via the log file leads to OS command execution 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/21
+Message-ID: <87zetxjplt.fsf@athena.silentflame.com>
+Date: Tue, 22 Dec 2026 15:34:54 +0000
+From: Sean Whitton <spwhitton@...hitton.name>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Cc: Harsh Banshpal <banshpalharsh@...il.com>, Eli Zaretskii <eliz@....org>, Dmitry Gutov <dgutov@...dex.ru>, Vincent Belaïche <vincent.b.1@...mail.fr>
+Subject: Two Emacs arbitrary code execution vulnerabilities
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
-    CVSS 4.0: 6.1 (medium) CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:U/S:N/AU:N/R:I/V:C/RE:H/U:Red
+Harsh Banshpal discovered two arbitrary code execution vulnerabilities
+in Emacs.
 
-Affected versions:
+(1) CVE-2026-155801
 
-- Apache CouchDB through 3.5.3
+    Arbitrary code execution if the user opens a specially crafted SES
+    (Simple Emacs Spreadsheet) file.
+    The file does not need to have any particular extension.
+    This is the same class of problems as CVE-2026-149590.
 
-Description:
+    Probably affects Emacs 25.2 and newer (not rigorously confirmed).
 
-Improper input validation in HTTP layer in Apache CouchDB 3.5.3 and below on all platforms allows a server admin to issue arbitrary operating system commands as the CouchDB user.
-Users are recommended to upgrade to version 3.5.4, which fixes this issue.
+(2) CVE-2026-155802
 
-References:
+    Arbitrary code execution upon user invoking Emacs's
+    jump-to-definition command, M-. (Alt+.) or Ctrl+click on an
+    indentifier.  When a TAGS file already exists but does not include
+    entries for every file in the repository, etags-regen-mode is
+    enabled, and the user invokes jump-to-definition, Emacs tries to
+    invoke a shell command to update the presumed-stale TAGS file.
+    Emacs passes the names of the files not mentioned in TAGS to this
+    command as arguments, and shell metacharacters are not escaped.
+    Thus, an attacker-controlled file name in the repository leads to
+    arbitrary code execution.
 
-https://couchdb.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-147198
+    This is similar to CVE-2026-149590 although it relies on the user
+    invoking the jump-to-definition command, not merely visiting a file
+    in the repository.  The user does not need to have etags-regen-mode
+    already enabled because the attacker can use file-local variables to
+    enable it.
 
+    Affects Emacs 30.1 and newer.
+
+Patches attached, and will be included in the upcoming 31.2 release of
+Emacs.
+
+-- 
+Sean Whitton
+
+View attachment "0002-SES-Reject-non-standard-cell-names-in-untrusted-file.patch" of type "text/x-patch" (3562 bytes)
+
+View attachment "0001-etags-regen.el-Quote-the-list-entries-before-concate.patch" of type "text/x-patch" (1147 bytes)
