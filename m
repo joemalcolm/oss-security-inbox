@@ -1,37 +1,48 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/8
-Message-ID: <a39b6927-c350-58aa-db42-4430fd12321b@apache.org>
-Date: Mon, 21 Dec 2026 20:33:22 +0000
-From: Szymon Janc <janc@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-107749: Apache NimBLE: Reachable assertion in periodic advertising synchronization in NimBLE controller 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/1
+Message-ID:  <SY9P300MB881477ADD6FAD8D50E25A346C9EE58A@SY9P300MB881477.AUSP300.PROD.OUTLOOK.COM>
+Date: Tue, 22 Dec 2026 06:51:21 +0000
+From: Peter Gutmann <pgut001@...auckland.ac.nz>
+To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
+Subject: Some thoughts on the state of CVEs, and vulns in general
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Notes from recent discussions with various IT security folks from across the
+industry, some details blurred a bit to avoid identifying anyone/thing:
 
-Affected versions:
+- CVE times have gone negative.  That is, by the time you get the CVE the
+vulnerability has already been under active exploit for several days.
 
-- Apache NimBLE through 1.10.0
+- Security companies are responding to this by building exploit engines trying
+to front-run the CVEs, buying abliterated models on the black market and
+running them on no-questions-asked infrastructure where you pay in Bitcoin
+because they keep hitting guardrails on services from the usual suspects.
 
-Description:
+- Attackers are using AI to scrape an organisation's web presence and doing
+something like sentiment analysis to locate the systems that are the most
+worthwhile and lucrative to attack.
 
-Reachable Assertion vulnerability in Apache NimBLE controller when synchronizing to periodic advertising.
+- Security vendors increased charges by 500% to try and stem the flood but it
+didn't help, and resorted to telling (potential) customers to disconnect
+systems from the internet or power down servers until they could get to them.
 
-The controller did not validate the channel map received in SyncInfo, either in an extended advertising PDU or in a Periodic Advertising Sync Transfer from a connected device, and stored the channel map received in a Channel Map Update Indication in periodic advertising data before validating it. It also left a chained PDU scheduled when the additional controller data of a periodic advertising PDU was invalid. A specially crafted PDU could trigger an assertion, resulting in a device reset (denial of service). If assertions are disabled, the controller may instead listen on an incorrect channel or corrupt its scheduler state. This issue requires periodic advertising support to be enabled and the device to be synchronizing or synchronized to a periodic advertising train, or accepting periodic advertising sync transfer.
+- Incident response firms are issuing refunds to their customers because they
+can't support them.
 
-This issue affects Apache NimBLE: through 1.10.0.
+- Staff were averaging 3 hours sleep a night until they restructured work
+schedules to build in recovery days.
 
-Users are recommended to upgrade to version 1.11.0, which fixes the issue.
+- A psychologist reports that the number of new clients they've taken on from
+the cyber field is high, and rising.
 
-Credit:
+Takeaways:
 
-Nevio Albaceli (reporter)
+- The concept of withholding info that'll be in CVEs has become pointless
+because the bad guys have it long before you do.  There's no 90-days grace any
+more, just "hope we can slip in before the attackers do".
 
-References:
+- Trying to put the genie back in the bottle by restricting commercial models
+is a lost cause, both the black and white hats are resorting to abliterated
+models run on no-questions-asked infrastructure to get the job done.
 
-https://github.com/apache/mynewt-nimble/commit/51c6a967fb5aec2a87a41a6f6d86b464286b981a
-https://github.com/apache/mynewt-nimble/commit/23c8766fea1295961b71796329fafc5f477a148f
-https://github.com/apache/mynewt-nimble/commit/dc80c7a01c936043ee9fc8255354ad289d92263c
-https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-107749
-
+Peter.
