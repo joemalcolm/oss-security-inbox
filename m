@@ -1,14 +1,14 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/28
-Message-ID: <0dc26d11-dd2d-a949-f594-53f6115fa221@apache.org>
-Date: Tue, 22 Dec 2026 11:26:01 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/26
+Message-ID: <85b244c2-d379-4181-6b76-d279716231b3@apache.org>
+Date: Tue, 22 Dec 2026 11:25:55 +0000
 From: Jan Lehnardt <jan@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-147195: Apache CouchDB: Low-privilege atom-table exhaustion via replication socket_options/ibrowse_options 
+Subject: CVE-2026-147182: Apache CouchDB: Potential Credential and Document Disclosure 
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
-    CVSS 4.0: 8.2 (high) CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H/S:N/AU:N/R:A/V:D/RE:L/U:Red
+Severity: moderate 
+    CVSS 4.0: 1.9 (low) CVSS:4.0/AV:N/AC:H/AT:P/PR:H/UI:P/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:U/S:N/AU:Y/R:U/V:D/RE:L/U:Amber
 
 Affected versions:
 
@@ -16,11 +16,11 @@ Affected versions:
 
 Description:
 
-Improper input validation in HTTP layer in Apache CouchDB 3.5.3 and below on all platforms allows an unauthenticated attacker to cause a denial of service for authenticated users via memory exhaustion.
+Unconditional use of config input in replicator in Apache CouchDB 3.5.3 and below on all platforms allows an authenticated attacker who can control DNS resolution to cause data exfiltration via replication.
 Users are recommended to upgrade to version 3.5.4, which fixes this issue.
 
 References:
 
 https://couchdb.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-147195
+https://www.cve.org/CVERecord?id=CVE-2026-147182
 
