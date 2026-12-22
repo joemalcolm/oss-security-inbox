@@ -1,31 +1,26 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/5
-Message-ID: <c6db3105-ee53-ad6e-da13-c9256afdbf5b@apache.org>
-Date: Mon, 21 Dec 2026 20:32:15 +0000
-From: Szymon Janc <janc@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/32
+Message-ID: <f71c1d1e-3513-1646-9e1b-9e47f2627df7@apache.org>
+Date: Tue, 22 Dec 2026 11:26:11 +0000
+From: Jan Lehnardt <jan@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-125413: Apache Mynewt: Out-of-bounds read and reachable assertion in lwIP socket receive 
+Subject: CVE-2026-147205: Apache CouchDB: Gzip request bodies inflate to the 4 GB default limit 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
+Severity: important 
+    CVSS 4.0: 6.6 (medium) CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/E:U/S:N/AU:Y/R:A/V:D/RE:L/U:Red
 
 Affected versions:
 
-- Apache Mynewt through 1.15.0
+- Apache CouchDB through 3.5.3
 
 Description:
 
-Out-of-bounds Read vulnerability in Apache Mynewt lwIP socket adaptation layer (lwip_mn).
-
-The TCP and UDP receive handlers copied chained packet buffers using the length of the first buffer for every element of the chain, reading beyond shorter buffers and exposing heap memory in data delivered to the application. The TCP receive handler also asserted when no buffers were available for received data. A remote network peer could cause disclosure of device memory or a device reset (denial of service). This issue requires the lwIP network stack to be used.
-
-This issue affects Apache Mynewt: through 1.15.0.
-
-Users are recommended to upgrade to version 1.16.0, which fixes the issue.
+Improper application of resource allocation limiting HTTP layer in Apache CouchDB 3.5.3 and below on all platforms allows an unauthenticated attacker to cause a denial of service via gzip compression.
+Users are recommended to upgrade to version 3.5.4, which fixes this issue.
 
 References:
 
-https://github.com/apache/mynewt-core/commit/309fa118a2c7e09b1dd3d27ca19f565980e51a7d
-https://mynewt.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-125413
+https://couchdb.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-147205
 
