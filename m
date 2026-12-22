@@ -1,191 +1,104 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/22
-Message-ID: <CAAwz41QSy+5McdPdGpjQ+GDLxEdgaU7vE3C+uQ3B2Y9XxpTA_A@mail.gmail.com>
-Date: Tue, 22 Dec 2026 18:06:08 +0400
-From: Norbert Pócs <norbertp@...nssl.org>
-To: oss-security@...ts.openwall.com, openssl-users <openssl-users@...nssl.org>
-Subject: OpenSSL: 3 Low severity fixes merged publicly: X.509, EVP (base64 encoding) and DTLS
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/18
+Message-ID: <b90faf99-ffad-4268-a42a-63f06c78b469@apache.org>
+Date: Tue, 22 Dec 2026 10:18:16 +0100
+From: Francesco Chicchiriccò <ilgrosso@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: Apache Syncope 4.2.0 / 4.1.5: 24 CVEs fixed (combined announcement)
 Content-Type: text/plain; charset=utf-8
 
-OpenSSL Security Advisory [22nd December 2026]
-==============================================
+Apache Syncope 4.2.0 and 4.1.5 were released on 18 December 2026:
+https://syncope.apache.org/downloads
 
-The issues listed below have been fixed in the public openssl/openssl
-repository on GitHub. Releases containing these fixes are scheduled
-for 26th January 2027.
+They fix the 24 vulnerabilities listed below.
+All of them affect Apache Syncope 3.0.0-M0 through 3.0.16; 4.0.0-M0 through 4.0.9; 4.1.0-M0 through 4.1.4, and users are recommended to upgrade to 4.1.5 / 4.2.0. Each was announced on 21 December 2026 on announce@...che.org and on the Apache Syncope user and dev lists; this message replaces the 24 separate postings to this list.
 
-Excessive Memory Allocation in DTLS Handshake Message Reassembly
-(CVE-2026-95690)
-=================================================================================
+Each entry gives the ASF rating, the title and a link to the full announcement (description, mitigation and credit).
+The CVE records are at https://www.cve.org/CVERecord?id=<CVE id>.
 
-Severity: Low
+CVE-2026-126689  important  Blind reset/activation token oracle via unescaped LIKE
+   https://lists.apache.org/thread/j36sjpk3b0d9bt48kp00m1426wblsj94
 
-Issue summary: Receiving crafted out-of-sequence DTLS handshake fragments may
-cause OpenSSL to allocate a full message-length reassembly buffer for each
-buffered message, so a small amount of wire data consumes a large amount of
-memory.
+CVE-2026-127107  moderate   Remote Code Execution via Flowable delegate expression
+   https://lists.apache.org/thread/2spjtdbx3otgx0cnf2hc160c55509f5b
 
-Impact summary: A remote attacker can send a few small crafted DTLS handshake
-fragments to make a DTLS server or client allocate well over a megabyte of
-memory per connection, which may lead to memory exhaustion and Denial of
-Service if many connections are made.
+CVE-2026-135064  moderate   Remote code execution via unrestricted UEL expressions in Flowable BPMN
+   https://lists.apache.org/thread/6lb0x1p8qp0r68f9dm9vrw36tks2h7o7
 
-CWE: CWE-770: Allocation of Resources Without Limits or Throttling
+CVE-2026-135104  moderate   Cypher Injection via Improper escaping on Neo4j Persistence
+   https://lists.apache.org/thread/mxwxw5pl1tmskq1x5wpt5jt6yr8q70od
 
-Description: DTLS handshake messages can arrive out of order and fragmented,
-so OpenSSL buffers fragments of up to ten out-of-sequence messages until
-reassembly is possible. When the first fragment of a new message arrives,
-OpenSSL allocates a buffer sized to the full message length declared in the
-fragment header, plus a reassembly bitmap, instead of storing only the bytes
-actually received. The declared length is capped by the maximum certificate
-list size, 128KB by default, and that cap applies to every handshake message
-type rather than only to Certificate messages.
+CVE-2026-135903  important  Unauthorized Realm migration via self-update
+   https://lists.apache.org/thread/26h3zvtdgm9krrjzlhtvtj14s21g32bg
 
-Only DTLS endpoints reach this code. TLS, QUIC and applications that do not
-use DTLS are unaffected. An attacker sends fragments that declare a large
-message length but carry almost no data, using up to ten distinct message
-sequence numbers.
+CVE-2026-136896  important  Persistent Role revocation bypass in JWT authentication
+   https://lists.apache.org/thread/n5tb0jndd7gvb0gonzxvz5gw39vcfphn
 
-A single connection can then hold roughly 1.4MB of buffers from about 156
-bytes on the wire. Because the number of buffered messages is capped, memory
-exhaustion requires many connections or many peers, which is why the severity
-is Low.
+CVE-2026-137654  moderate   SCIM: JEXL evaluation of PATCH value-path filters causes denial of service
+   https://lists.apache.org/thread/91o4qs4dfncbx3p6wx0xf2q108m6oryc
 
-FIPS impact: no
-The affected code is outside the FIPS module boundary.
+CVE-2026-137900  important  Groovy sandbox escape via thread creation
+   https://lists.apache.org/thread/m0xvhn8km2dsxqxvyrzroqmml3vzqz3z
 
-OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
+CVE-2026-138704  important  Unauthorized disclosure of schema secret keys and realm attributes
+   https://lists.apache.org/thread/ycro8wc55hgnofv7dxdsy6pkkodd0mkn
 
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
+CVE-2026-139813  moderate   Sensitive information exposure in audit records
+   https://lists.apache.org/thread/pyftcnghcdqpj3h71hj0rrywpwpnft00
 
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
-OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
-OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
+CVE-2026-141352  important  User resource passwords exposed through propagation task data
+   https://lists.apache.org/thread/60smlbgn1mn6omy3lgtv5otqs7p69cst
 
-This issue was reported on 25 August 2026 by Yuqi Qiu (Nankai University AOSP
-Lab), Xiang Li (Nankai University AOSP Lab) and on 17 September 2026 by Joel
-Sing.
-The fix has been developed by Ryan Hooper.
+CVE-2026-143863  moderate   Delegated administrators can take over client applications and connectors from other realms
+   https://lists.apache.org/thread/63znrj9lc3v4mx99ldrw5zrszjs36rtt
 
-Integer Overflow in EVP_EncodeBlock() with Very Large Input Lengths
-(CVE-2026-121481)
-=====================================================================================
+CVE-2026-143950  important  Delegated administrators can escalate user privileges across realms
+   https://lists.apache.org/thread/ck0927lyl0wsr0swdzdg7mgom6n7lb0t
 
-Severity: Low
+CVE-2026-146426  important  Role creation with an existing key bypasses authorization
+   https://lists.apache.org/thread/k7ff18f98b8s6sssc9k05bn5tjkqw55p
 
-Issue summary: Calling EVP_EncodeBlock() with an input length close to INT_MAX
-may overflow the calculation of the encoded output size and write past the end
-of the caller-supplied output buffer.
+CVE-2026-146684  moderate   Missing authorization on SRA route list and read endpoints
+   https://lists.apache.org/thread/htoqmmstyporq65j2s52jxyqkqf0vytx
 
-Impact summary: No path by which an attacker can trigger this has been
-identified. An application that passes an input length near INT_MAX to
-EVP_EncodeBlock() could suffer a heap buffer overflow, crashing or corrupting
-its own memory, but it must itself supply such a length.
+CVE-2026-149407  important  Improper isolation in ConnId CMD bundle enables Remote Code Execution
+   https://lists.apache.org/thread/jy2o8tkp6qcq3wdsb5tjll7mprtpl8cj
 
-CWE: CWE-190: Integer Overflow or Wraparound
+CVE-2026-152139  important  Authentication bypass via unvalidated Microsoft Entra JWT audience and validity claims
+   https://lists.apache.org/thread/o1cx9pyt58vb3x8krzy9by77x5onqr8p
 
-Description: EVP_EncodeBlock() base64-encodes a buffer of a caller-supplied
-length into an output buffer that the caller allocates. The caller is expected
-to reserve 4*((len+2)/3)+1 bytes. For input lengths close to INT_MAX, the
-arithmetic that computes the encoded length overflows a signed integer, so the
-function writes more data than the documented output size. The result is a
-heap buffer overflow in the calling process.
+CVE-2026-152153  moderate   Incorrect authorization and premature commit in Flowable User Request forms
+   https://lists.apache.org/thread/864dnhxo9f5d82s0dcvq2l5777nfph56
 
-Reaching this requires an application to pass an input length near INT_MAX to
-EVP_EncodeBlock(). OpenSSL's TLS, QUIC and CMS implementations never encode
-buffers of that size, and the command line tools cannot practically be made to
-do so: the limits on reading a proxy password from a file and on bignum sizes
-prevent it. An application that accepts an attacker-controlled length and
-forwards it to EVP_EncodeBlock() without its own bound check is exposed.
+CVE-2026-152231  moderate   RCE via Groovy sandbox bypass in implementation management
+   https://lists.apache.org/thread/swfh054tf7hphhybq4qkbo6yfggt7y87
 
-The severity is Low because no attacker-controlled path to the overflow is
-known. The caller must already hold a buffer of about two gigabytes before the
-defect can be reached.
+CVE-2026-152296  important  Missing realm authorization check in delegation management allows privilege escalation
+   https://lists.apache.org/thread/3m4wxxymjqcsk00bw4pfqtpkpltw4365
 
-FIPS impact: no
-The affected code is outside the FIPS module boundary.
+CVE-2026-152657  moderate   OIDCC4UI shared client allows cross-request callback URL modification
+   https://lists.apache.org/thread/y8cp6pm5gwy5kqc2kmd2tplbgqyppb13
 
-OpenSSL 4.1 and 4.0 are vulnerable to this issue.
+CVE-2026-152665  moderate   OIDCC4UI Login CSRF due to missing state parameter validation
+   https://lists.apache.org/thread/9f1skv323g6zq3vgb2v9lnxgkpccmyy7
 
-OpenSSL 3.5, 3.0, 1.1.1 and 1.0.2 are not affected by this issue.
+CVE-2026-154895  moderate   Cross-realm resource reassignment via connector change by delegated administrator
+   https://lists.apache.org/thread/xmf8szk77ro4qzw9rrdzpcv8nyrpm0b8
 
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.1.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.4.
+CVE-2026-154960  important  WA MFA bypass through AuthProfile self-service modification
+   https://lists.apache.org/thread/kfo7t6b4z0cvxbcwf12b10p9zr78wxd5
 
-This issue was reported on 2 November 2026 by Nicky Mouha.
-The fix has been developed by Nicky Mouha.
+Note: several advisories require additional post-upgrade action; see the individual announcements for details (for example, purging propagation tasks for CVE-2026-141352, rotating exposed schema secret keys for CVE-2026-138704, purging audit records and changing passwords for CVE-2026-139813, and removing the ConnId CMD bundle JAR for CVE-2026-149407).
 
-Quadratic RFC 3779 Path Validation Cost on Non-Canonical IPAddrBlocks
-Extensions (CVE-2026-120664)
-==================================================================================================
+Francesco Chicchiriccò, for the Apache Syncope PMC
 
-Severity: Low
+-- 
+Francesco Chicchiriccò
 
-Issue summary: Verifying a certificate chain whose leaf carries an invalid
-RFC 3779 IPAddrBlocks extension, one that lists the same address family many
-times, may cause X.509 path validation to perform a disproportionately large
-amount of work if the application's verify callback accepts verification
-errors.
+Tirasa - Open Source Excellence
+http://www.tirasa.net/
 
-Impact summary: An application whose verify callback accepts all
-verification errors, a configuration that is not recommended for production
-use, can be made to spend up to about a minute of CPU time verifying one
-certificate chain of under 100 KiB, causing Denial of Service. The chain is
-rejected in the end.
-
-CWE: CWE-407: Inefficient Algorithmic Complexity
-
-Description: RFC 3779 requires an IPAddrBlocks extension to be in canonical
-form, and X509_verify_cert() reports a certificate whose extension is not as
-X509_V_ERR_INVALID_EXTENSION. If the verify callback accepts that error, path
-validation goes on to check the invalid extension against each issuer anyway.
-A leaf that repeats an address family D times makes each of those checks D
-times as expensive, and if the callback also accepts every
-X509_V_ERR_UNNESTED_RESOURCE error, the cost grows with the number of issuers.
-
-Reaching this requires a certificate carrying such an invalid extension that
-is either signed by a trusted CA, or presented in an untrusted chain that the
-callback also accepts. The latter in practice means a callback that returns 1
-for all errors and leaves the decision until after verification, as shown in
-SSL_CTX_set_verify(3). This configuration is not recommended for production
-use: X509_verify_cert(3) describes a callback that waives every error as
-almost always wrong outside of diagnostics. In TLS the cost is bounded by the
-certificate list size limit and the verify depth; about a minute assumes the
-default depth of 100. No memory is corrupted or disclosed, and the chain is
-rejected.
-
-FIPS impact: no
-The affected code is outside the FIPS module boundary.
-
-OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
-
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
-
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
-OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
-OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
-
-This issue was reported on 19 October 2026 by Anthropic's OSS Scanner.
-The fix has been developed by Bob Beck.
-
-General Advisory Notes
-======================
-
-URL for this Security
-Advisory:https://openssl-library.org/news/secadv/20261222.txt
-
-Note: the online version of the advisory may be updated with additional
-details over time.
-
-Only currently supported releases have been analysed. OpenSSL 3.1, 3.2, 3.3,
-3.4, and 3.6 are out of support and have not been analysed.
-
-For details of OpenSSL severity classifications please
-see:https://openssl-library.org/policies/general/security-policy/
+Member at The Apache Software Foundation
+Syncope, CXF, OpenJPA
+https://about.me/ilgrosso
 
