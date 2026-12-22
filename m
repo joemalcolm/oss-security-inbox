@@ -1,26 +1,36 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/27
-Message-ID: <39518c28-663d-91df-03f7-ba3371d7b1a9@apache.org>
-Date: Tue, 22 Dec 2026 11:25:59 +0000
-From: Jan Lehnardt <jan@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-147194: Apache CouchDB: Replicator member become owner of other member’s replication job document 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/19
+Message-ID: <aypEsmH5UdDhGjUQ@doggett>
+Date: Tue, 22 Dec 2026 10:36:50 +0100
+From: Peter Bex <peter@...e-magic.net>
+To: Open Source Security <oss-security@...ts.openwall.com>, cve-assign@...re.org
+Subject: CVE request for denial of service in intarweb (HTTP library for CHICKEN)
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
-    CVSS 4.0: 0.6 (low) CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N/E:U/S:N/AU:Y/R:U/V:D/RE:L/U:Amber
+Hello all,
 
-Affected versions:
+I would like to request a CVE for a denial of service vulnerability in
+intarweb, the HTTP library for CHICKEN Scheme.
 
-- Apache CouchDB through 3.5.3
+When parsing a HTTP header, the "http-line-limit" parameter is meant to
+avoid parsing overlong lines into memory.  However, when parsing a
+quoted value, this limit would be applied only after fully consuming the
+quoted part of the header.
 
-Description:
+This means that an attacker would be able to intentionally bypass the
+http-line-limit parameter setting by simply quoting the header.  The
+line would be rejected, but the memory would already have been consumed
+at that point.
 
-Improper authorization check in the _replicator database in Apache CouchDB 3.5.3 and below on all platforms allows an authenticated attacker to change the owner of a replication job they do not own.
-Users are recommended to upgrade to version 3.5.4, which fixes this issue.
+This bug has been fixed in intarweb 2.2.0 for CHICKEN 5 and intarweb
+3.1.0 for CHICKEN 6.  Earlier 2.x and 3.x versions are vulnerable.
+We suggest anyone using intarweb to upgrade to the new version as soon
+as possible.
 
-References:
+This bug was reported by Indra Setiawan.
 
-https://couchdb.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-147194
+For the official announcement, see
+https://lists.nongnu.org/archive/html/chicken-users/2026-12/msg00040.html
 
+Cheers,
+Peter Bex
