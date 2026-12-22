@@ -1,36 +1,26 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/19
-Message-ID: <aypEsmH5UdDhGjUQ@doggett>
-Date: Tue, 22 Dec 2026 10:36:50 +0100
-From: Peter Bex <peter@...e-magic.net>
-To: Open Source Security <oss-security@...ts.openwall.com>, cve-assign@...re.org
-Subject: CVE request for denial of service in intarweb (HTTP library for CHICKEN)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/24
+Message-ID: <09334cc7-3172-1c8d-ff6b-c8ddd1048c8d@apache.org>
+Date: Tue, 22 Dec 2026 11:25:49 +0000
+From: Jan Lehnardt <jan@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-121605: Apache CouchDB: CRLF Header Injection 
 Content-Type: text/plain; charset=utf-8
 
-Hello all,
+Severity: low 
+    CVSS 4.0: 0.5 (low) CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:A/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:U/S:N/AU:N/R:U/V:D/RE:L/U:Amber
 
-I would like to request a CVE for a denial of service vulnerability in
-intarweb, the HTTP library for CHICKEN Scheme.
+Affected versions:
 
-When parsing a HTTP header, the "http-line-limit" parameter is meant to
-avoid parsing overlong lines into memory.  However, when parsing a
-quoted value, this limit would be applied only after fully consuming the
-quoted part of the header.
+- Apache CouchDB through 3.5.3
 
-This means that an attacker would be able to intentionally bypass the
-http-line-limit parameter setting by simply quoting the header.  The
-line would be rejected, but the memory would already have been consumed
-at that point.
+Description:
 
-This bug has been fixed in intarweb 2.2.0 for CHICKEN 5 and intarweb
-3.1.0 for CHICKEN 6.  Earlier 2.x and 3.x versions are vulnerable.
-We suggest anyone using intarweb to upgrade to the new version as soon
-as possible.
+Improper input validation in HTTP layer in Apache CouchDB 3.5.3 and below on all platforms allows an unauthenticated attacker to cause a denial of service for authenticated users via session login.
+Users are recommended to upgrade to version 3.5.4, which fixes this issue.
 
-This bug was reported by Indra Setiawan.
+References:
 
-For the official announcement, see
-https://lists.nongnu.org/archive/html/chicken-users/2026-12/msg00040.html
+https://couchdb.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-121605
 
-Cheers,
-Peter Bex
