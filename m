@@ -1,52 +1,46 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/21
-Message-ID: <87zetxjplt.fsf@athena.silentflame.com>
-Date: Tue, 22 Dec 2026 15:34:54 +0000
-From: Sean Whitton <spwhitton@...hitton.name>
-To: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>
-Cc: Harsh Banshpal <banshpalharsh@...il.com>, Eli Zaretskii <eliz@....org>, Dmitry Gutov <dgutov@...dex.ru>, Vincent Belaïche <vincent.b.1@...mail.fr>
-Subject: Two Emacs arbitrary code execution vulnerabilities
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/22/20
+Message-ID: <aypIVFRFfcvNY3Wm@doggett>
+Date: Tue, 22 Dec 2026 10:52:20 +0100
+From: Peter Bex <peter@...e-magic.net>
+To: Open Source Security <oss-security@...ts.openwall.com>
+Subject: CVE request for request smuggling vulnerability in Spiffy (HTTP server for CHICKEN)
 Content-Type: text/plain; charset=utf-8
 
-Harsh Banshpal discovered two arbitrary code execution vulnerabilities
-in Emacs.
+Hello all,
 
-(1) CVE-2026-155801
+I would like to request a CVE for a request smuggling vulnerability in
+Spiffy, the HTTP server for CHICKEN Scheme.
 
-    Arbitrary code execution if the user opens a specially crafted SES
-    (Simple Emacs Spreadsheet) file.
-    The file does not need to have any particular extension.
-    This is the same class of problems as CVE-2026-149590.
+This is potentially an issue when using Spiffy behind a reverse proxy.
+When using Spiffy directly, requests are parsed incorrectly, but one
+cannot smuggle requests to different users.
 
-    Probably affects Emacs 25.2 and newer (not rigorously confirmed).
+When Spiffy handles a request with a body (such as a POST), the handler
+procedure supplied by the user (or the built-in default handler) is
+supposed to consume the request body.  If a response is sent *without*
+reading the body, *and* the request is kept alive, the start of the body
+is then incorrectly parsed as the next request's HTTP line.
 
-(2) CVE-2026-155802
+Even the default handlers do this wrong when an unexpected body is sent
+along with a request type that does not typically include a body.
+So, for instance, when a handler uses send-static-file, send-response or
+send-status, or when using one of the default handlers such as
+handle-directory, handle-file or handle-not-found (explicitly or
+implicitly), the request body will not be consumed.
 
-    Arbitrary code execution upon user invoking Emacs's
-    jump-to-definition command, M-. (Alt+.) or Ctrl+click on an
-    indentifier.  When a TAGS file already exists but does not include
-    entries for every file in the repository, etags-regen-mode is
-    enabled, and the user invokes jump-to-definition, Emacs tries to
-    invoke a shell command to update the presumed-stale TAGS file.
-    Emacs passes the names of the files not mentioned in TAGS to this
-    command as arguments, and shell metacharacters are not escaped.
-    Thus, an attacker-controlled file name in the repository leads to
-    arbitrary code execution.
+This is exacerbated by the fact that when responding to HTTP/1.0
+requests, the response is crafted as a HTTP/1.1 response, which means
+the request is more likely to be incorrectly kept alive, even if it does
+not respond with a Connection: keep-alive header.
 
-    This is similar to CVE-2026-149590 although it relies on the user
-    invoking the jump-to-definition command, not merely visiting a file
-    in the repository.  The user does not need to have etags-regen-mode
-    already enabled because the attacker can use file-local variables to
-    enable it.
+This bug is fixed in Spiffy 6.6 (for both CHICKEN 5 and CHICKEN 6).
+All earlier versions are affected.
 
-    Affects Emacs 30.1 and newer.
+This bug was reported by Indra Setiawan.
 
-Patches attached, and will be included in the upcoming 31.2 release of
-Emacs.
+For the official announcement, see
+https://lists.nongnu.org/archive/html/chicken-users/2026-12/msg00041.html
 
--- 
-Sean Whitton
-
-View attachment "0002-SES-Reject-non-standard-cell-names-in-untrusted-file.patch" of type "text/x-patch" (3562 bytes)
-
-View attachment "0001-etags-regen.el-Quote-the-list-entries-before-concate.patch" of type "text/x-patch" (1147 bytes)
+Cheers,
+Peter Bex
