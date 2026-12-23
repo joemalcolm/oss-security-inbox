@@ -1,43 +1,57 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/5
-Message-ID: <5a021df7-35de-ad15-2145-0e2abde049b6@apache.org>
-Date: Wed, 23 Dec 2026 05:12:20 +0000
-From: Abhishek Choudhary <shreemaanabhishek@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/3
+Message-ID: <1642f067-d849-4034-a6f7-0a4fd07d42f8@cpansec.org>
+Date: Wed, 23 Dec 2026 19:20:42 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-156463: Apache APISIX Ingress Controller: Secret disclosure via Ingress and Gateway API resources 
+Subject: CVE-2026-158426: Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy file to set the path it is saved to via a filename key in from_json
 Content-Type: text/plain; charset=utf-8
 
-Severity: 
-    CVSS 4.0: 8.5 (high) CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:H
 
-Affected versions:
+========================================================================
+CVE-2026-158426                                      CPAN Security Group
+========================================================================
 
-- Apache APISIX Ingress Controller 2.0.0 through 2.2.0
+         CVE ID:  CVE-2026-158426
 
-Description:
-
-Improper Neutralization of Special Elements in Output Used by a Downstream Component ('Injection') vulnerability in Apache APISIX Ingress Controller.
-
-
-
-A user who can create Ingress or route resources in a watched namespace can obtain the gateway's secrets, including the Admin API key, leading to full control of the gateway.
+   Distribution:  Dist-AutomationPolicy
+       Versions:  before 0.2.3
+       MetaCPAN:  https://metacpan.org/dist/Dist-AutomationPolicy
+       VCS Repo: https://github.com/robrwo/perl-Dist-AutomationPolicy
 
 
+Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy
+file to set the path it is saved to via a filename key in from_json
 
-This issue affects Apache APISIX Ingress Controller: from 2.0.0 through 2.2.0, when used with Apache APISIX 3.17.0 through 3.21.0.
+Description
+-----------
+Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy
+file to set the path it is saved to via a filename key in from_json.
 
+Dist::AutomationPolicy generates and parses distribution automation
+policies.
 
+The whole validated document is passed to the constructor, and the
+schema allows keys that are not part of the policy format. A filename
+key therefore sets the filename attribute, the path relative to the
+project root where the policy is saved. That path can lead outside the
+project root.
 
-Users are recommended to upgrade to version 2.3.0, which fixes the issue.
+A program that reads a policy from an untrusted source and saves it to
+the path in the filename attribute creates or overwrites a file at a
+location the policy's author chose.
 
-Credit:
+Problem types
+-------------
+- CWE-915 Improperly Controlled Modification of Dynamically-Determined
+   Object Attributes
 
-ozgun kultekin, wakefield (wakefield.co) (reporter)
-shreemaan-abhishek (coordinator)
-shreemaan-abhishek (remediation developer)
+Solutions
+---------
+Upgrade to Dist-AutomationPolicy v0.2.3 or later.
 
-References:
-
-https://apisix.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-156463
+References
+----------
+https://github.com/robrwo/perl-Dist-AutomationPolicy/commit/5edcadd342777495013d7e6b2408c25b04a85d80.patch
+https://metacpan.org/release/RRWO/Dist-AutomationPolicy-v0.2.3/changes
 
