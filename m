@@ -1,136 +1,169 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/4
-Message-ID: <9df89f77d01ce0f54ad82d2b7a81dcf1@cpansec.org>
-Date: Wed, 23 Dec 2026 16:14:39 -0400
-From: Timothy Legge <timlegge@...nsec.org>
-To: Oss Security <oss-security@...ts.openwall.com>
-Subject: Lemonldap-NG-Common for Perl (2 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/1
+Message-ID: <CADk+mPBWph6LPvbBFfKsEHLVB2WZUAn=9dFWf0rVN1ZbaBtGDw@mail.gmail.com>
+Date: Wed, 23 Dec 2026 08:02:04 -0800
+From: rgerhards@...scon.com
+To: oss-security@...ts.openwall.com
+Subject: rsyslog: TLS (OpenSSL driver): wildcard permitted peers match other certificate subject fields, letting non-permitted peers connect (GHSA-cgw2-vc9c-p4g9)
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-156973
-   Lemonldap::NG::Common versions from 2.0.7 before 2.16.11, from 2.17.0
-   before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow bypass of
-   access rules that use varIsInUri because the expected path is matched
-   anywhere in the request URI
+Hello,
 
-CVE-2026-156983
-   Lemonldap::NG::Common versions from 2.0.0 before 2.16.11, from 2.17.0
-   before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow cross-site
-   scripting because sendError does not escape error messages in HTML
-   error pages
+rsyslog has published the following security advisory(ies).
 
+Fix: https://github.com/rsyslog/rsyslog/commit/90227d14985a6c1f7a6ae4a3e0e834b7aa2911e9
 
-========================================================================
-CVE-2026-156973                                      CPAN Security Group
-========================================================================
+GHSA-cgw2-vc9c-p4g9: TLS (OpenSSL driver): wildcard permitted peers
+match other certificate subject fields, letting non-permitted peers
+connect
+Advisory: https://github.com/rsyslog/rsyslog/security/advisories/GHSA-cgw2-vc9c-p4g9
 
-         CVE ID:  CVE-2026-156973
+### Summary
 
-   Distribution:  Lemonldap-NG-Common
-       Versions:  from 2.0.7 before 2.16.11
-                  from 2.17.0 before 2.21.7
-                  from 2.22.0 before 2.24.0
-       MetaCPAN:  https://metacpan.org/dist/Lemonldap-NG-Common
-       VCS Repo:  https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng
+With the OpenSSL network stream driver (`StreamDriver.Name="ossl"`)
+and `StreamDriver.AuthMode="x509/name"`, rsyslog compared wildcard
+`PermittedPeer` entries such as `*.example.net` not only with the
+certificate's host names but also with its complete subject text. A
+certificate from a trusted CA whose subject merely ends in the
+permitted domain in another field (for example an e-mail address,
+organizational unit or locality) was accepted although none of its
+names is permitted. `StreamDriver.PrioritizeSAN="on"` did not prevent
+this. The GnuTLS driver is not affected; it had a related flaw that
+was fixed in GHSA-2j6x-gq6h-q426.
 
+### Impact
 
-Lemonldap::NG::Common versions from 2.0.7 before 2.16.11, from 2.17.0
-before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow bypass of
-access rules that use varIsInUri because the expected path is matched
-anywhere in the request URI
+A TLS peer that holds a certificate from a CA the rsyslog instance
+trusts, but whose name is not in the permitted-peer list, can be
+accepted as a permitted peer. On a TLS receiver (imtcp, imdtls) it can
+then send log records that are accepted as coming from an authorized
+sender, so forged entries end up in the logs. On a TLS sender (omfwd)
+a server with such a certificate would be accepted as the configured
+destination. Certificates from untrusted CAs are still rejected.
+Severity: Moderate.
 
-Description
------------
-Lemonldap::NG::Common versions from 2.0.7 before 2.16.11, from 2.17.0
-before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow bypass of
-access rules that use varIsInUri because the expected path is matched
-anywhere in the request URI.
+### Worst case
 
-varIsInUri is meant for rules such as "each user can only access a path
-that contains their login". It searches for the expected path anywhere
-in the request URI, query string included, so a request for another
-user's path that carries the caller's own path in the query string
-satisfies the rule.
+- **Maximum impact:** forged log records from a peer that the
+permitted-peer list should reject, or (sender side) logs delivered to
+a server that should be rejected.
+- **Checked and ruled out:** No memory corruption and no crash in the
+affected code (ASan build). Certificate chain validation is unchanged,
+so a certificate that does not chain to a trusted CA is still refused.
+No effect on fingerprint (`x509/fingerprint`) or `x509/certvalid`
+modes.
+- **Not checked:** The sender side (omfwd) was confirmed by code
+review only, not by a test run. wolfSSL builds of the OpenSSL driver
+were not tested.
 
-Example:
+### Who is affected
 
-   # user dwho reaches the path reserved for rtyler
-   GET /check-auth/rtyler/?x=/check-auth/dwho
+- **Default configuration:** not affected. No TLS listener or sender
+is configured by default, and the GnuTLS driver is the usual default
+TLS driver.
+- **Required for exposure:** the OpenSSL driver
+(`StreamDriver.Name="ossl"` or `DefaultNetstreamDriver="ossl"`),
+`StreamDriver.AuthMode="x509/name"`, at least one `PermittedPeer`
+entry containing `*`, and a CA that issues certificates to parties who
+should not be permitted (for example user, device or e-mail
+certificates from a company CA).
+- **Settings that do NOT protect:** `StreamDriver.PrioritizeSAN="on"`
+does not help: the subject text was compared before the subject
+alternative names. Requiring client certificates does not help: the
+attacker has a valid certificate from the trusted CA. Strict
+certificate validation does not help for the same reason.
+- **Not affected:** the GnuTLS (`gtls`) and mbed TLS drivers;
+permitted-peer entries without `*`; `x509/fingerprint`,
+`x509/certvalid` and `anon` modes.
+- **How to check:** `grep -rniE 'ossl|PermittedPeer|AuthMode'
+/etc/rsyslog.conf /etc/rsyslog.d/`. You are exposed only if the same
+input or action uses `ossl`, `x509/name` and a `PermittedPeer` value
+containing `*`.
 
-An authenticated user can access the resources of other users.
+### Workarounds / mitigations
 
-Problem types
--------------
-- CWE-625 Permissive Regular Expression
+- **List exact peer names instead of wildcards.** Replace
+`*.example.net` with the explicit host names of the permitted peers.
+  *Why it works:* entries without `*` are compared exactly and never
+match a whole subject text.
+  *Limit:* none for this issue.
+  *Side effect:* every new peer must be added to the list.
+  *Checked:* tested by us.
+- **Use the GnuTLS driver.** Set `StreamDriver.Name="gtls"` for the
+affected inputs and actions.
+  *Why it works:* the GnuTLS driver does not compare wildcard entries
+with the subject text.
+  *Limit:* requires the fix for GHSA-2j6x-gq6h-q426 (8.2612.0 or later).
+  *Side effect:* OpenSSL-only options (for example some cipher or CRL
+settings) have to be translated to their GnuTLS equivalents.
+  *Checked:* tested by us.
+- **Use a dedicated CA for syslog peers.** Trust only a CA that issues
+certificates to log peers.
+  *Why it works:* the attacker then cannot obtain a certificate from a
+trusted CA.
+  *Limit:* peers holding certificates from that CA can still pass a
+wildcard check with other subject fields.
+  *Side effect:* a separate CA has to be operated.
+  *Checked:* not tested.
 
-Solutions
----------
-Upgrade to Lemonldap-NG-Common 2.16.11, 2.21.7 or 2.24.0 or later. The
-2.16.11 release is not on CPAN; it is available from
-https://lemonldap-ng.org/download.html.
+### Exploitation status
 
-References
-----------
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/issues/3891
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/merge_requests/1230
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.24.0
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.21.7
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.16.11
+- **Known exploited:** No.
+- **Publicly disclosed before the fix:** No.
+- **Found by:** internal audit, confirmed independently by a scanner
+and two external reports.
 
+### Detection
 
-========================================================================
-CVE-2026-156983                                      CPAN Security Group
-========================================================================
+No reliable indicators. Accepted connections are not logged with the
+matched permitted-peer entry. With debug logging, the line
+`net_ossl_chkpeername: checking - peername '/...'` shows the subject
+text of each peer; a subject whose host names are outside the
+permitted list but that was "permitted to talk" indicates this issue.
 
-         CVE ID:  CVE-2026-156983
+### Patches
 
-   Distribution:  Lemonldap-NG-Common
-       Versions:  from 2.0.0 before 2.16.11
-                  from 2.17.0 before 2.21.7
-                  from 2.22.0 before 2.24.0
-       MetaCPAN:  https://metacpan.org/dist/Lemonldap-NG-Common
-       VCS Repo:  https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng
+Fixed in 8.2612.22 (daily stable). Versions up to and including
+8.2612.21 are affected; the behaviour is present in every release we
+checked back to 8.1901.0.
 
+After the update, wildcard entries are matched only against the
+subject alternative names and the common name. Configurations whose
+wildcard entries matched only through other subject fields (for
+example `*.com` matching `DC=example.com`) will reject those peers;
+entries that list a complete subject exactly keep working.
 
-Lemonldap::NG::Common versions from 2.0.0 before 2.16.11, from 2.17.0
-before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow cross-site
-scripting because sendError does not escape error messages in HTML
-error pages
+### References / Credits
 
-Description
------------
-Lemonldap::NG::Common versions from 2.0.0 before 2.16.11, from 2.17.0
-before 2.21.7, from 2.22.0 before 2.24.0 for Perl allow cross-site
-scripting because sendError does not escape error messages in HTML
-error pages.
+- Fix: https://github.com/rsyslog/rsyslog/pull/8311
+- Related: GHSA-2j6x-gq6h-q426 (same class in the GnuTLS driver)
 
-sendError writes the error message into the HTML error page unescaped,
-and the page is sent without a Content-Security-Policy header. The SAML
-logout relay pages of the portal include the value of the relay
-parameter in their error message.
+Found independently by:
+- Rainer Gerhards of Adiscon using Claude Code (Claude Mythos 5.2,
+reasoning effort high), first known report 2026-11-16
+- Anthropic (Claude OSS Scan, ANT-2026-PJCGIZ1C), first known report 2026-11-23
+- Tyler Graves (@NotACop38) using Hermes Agent (claude-opus-5-5),
+first known report 2026-12-19
+- carfeii using Claude Code (claude-opus-5-5), first known report 2026-12-21
 
-Example:
+Analysis: Rainer Gerhards of Adiscon.
 
-   /saml/relaySingleLogoutPOST?relay=<script>...</script>
+### Revision history
 
-An attacker can run scripts on the origin of the portal with a crafted
-link when the SAML issuer is enabled, which it is not by default.
+- 2026-12-23: Initial publication.
 
-Problem types
--------------
-- CWE-79 Improper Neutralization of Input During Web Page Generation
+### Contact
 
-Solutions
----------
-Upgrade to Lemonldap-NG-Common 2.16.11, 2.21.7 or 2.24.0 or later. The
-2.16.11 release is not on CPAN; it is available from
-https://lemonldap-ng.org/download.html.
+Questions about this advisory and new vulnerability reports: see
+SECURITY.md in rsyslog/rsyslog (GitHub private vulnerability reporting
+or security@...scon.com). Please do not post exploit details in public
+issues.
 
-References
-----------
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/issues/3890
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/merge_requests/1222
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.24.0
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.21.7
-https://gitlab.ow2.org/lemonldap-ng/lemonldap-ng/-/releases/v2.16.11
+Affected: rsyslog <= 8.2612.21
+Fixed in: daily stable 8.2612.22
+Severity: Medium, CVSS 3.1 5.9 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N)
+Credits: @NotACop38
 
+Regards,
+the rsyslog security team
+(sent automatically by the rsyslog release system)
