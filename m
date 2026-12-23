@@ -1,22 +1,33 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/9
-Message-ID: <ayvk9ncjDBoPz9WC@doggett>
-Date: Wed, 23 Dec 2026 16:12:54 +0100
-From: Peter Bex <peter@...e-magic.net>
-To: Florian Weimer <fweimer@...hat.com>
-Cc: Open Source Security <oss-security@...ts.openwall.com>
-Subject: Re: CVE request for denial of service in intarweb (HTTP library for CHICKEN)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/7
+Message-ID: <lhuqzf8m8ub.fsf@oldenburg.str.redhat.com>
+Date: Wed, 23 Dec 2026 14:21:00 +0100
+From: Florian Weimer <fweimer@...hat.com>
+To: Sean Whitton <spwhitton@...hitton.name>
+Cc: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>, Harsh Banshpal <banshpalharsh@...il.com>,  Eli Zaretskii <eliz@....org>, Dmitry Gutov <dgutov@...dex.ru>,  Vincent Belaïche <vincent.b.1@...mail.fr>
+Subject: Re: Two Emacs arbitrary code execution vulnerabilities
 Content-Type: text/plain; charset=utf-8
 
-On Wed, Dec 23, 2026 at 02:18:36PM +0100, Florian Weimer wrote:
-> These requests should now use MITRE's web form, per
-> <https://oss-security.openwall.org/wiki/mailing-lists/oss-security>.
+* Sean Whitton:
 
-Thank you, I wasn't aware of this change!
+> Harsh Banshpal discovered two arbitrary code execution vulnerabilities
+> in Emacs.
+>
+> (1) CVE-2026-155801
+>
+>     Arbitrary code execution if the user opens a specially crafted SES
+>     (Simple Emacs Spreadsheet) file.
+>     The file does not need to have any particular extension.
+>     This is the same class of problems as CVE-2026-149590.
+>
+>     Probably affects Emacs 25.2 and newer (not rigorously confirmed).
 
-> (Not sure if the cve-assign@ alias you used still works.)
+I assume the issue here is format detection based on mode lines that
+makes it impossible to tell by the file extension that something strange
+is going on?
 
-It doesn't, I got an automated reply.
+Would it make sense to restrict auto-loading for mode lines by default?
 
-Cheers,
-Peter
+Thanks,
+Florian
+
