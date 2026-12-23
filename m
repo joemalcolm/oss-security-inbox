@@ -1,177 +1,108 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/2
-Message-ID: <ebaa867c-7bb4-4ce9-bd96-2ca596e11102@cpansec.org>
-Date: Wed, 23 Dec 2026 00:28:26 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/1
+Message-ID: <15701603-624d-4139-a1db-67b7e30913e8@cpansec.org>
+Date: Wed, 23 Dec 2026 00:12:58 +0000
 From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: CHI for Perl (5 CVEs)
+Subject: CryptX versions before 0.092_001 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-140322
-   CHI::Driver::File versions before 0.62 for Perl can return another
-   key's cached value when forked processes write to the cache
-   concurrently
 
-CVE-2026-140323
-   CHI::Driver versions before 0.62 for Perl leave cache entries valid
-   after expire when the key is a reference, contains wide characters or
-   is too long
+CVE-2026-151777
+   CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+   RSA public key modulus with all-ones low digits in Crypt::PK::RSA
+   verify_message
 
-CVE-2026-140324
-   CHI::Driver::Memory versions before 0.62 for Perl allow memory
-   exhaustion via lookups of missing keys in a size-limited cache
-
-CVE-2026-140325
-   CHI::Driver::File versions before 0.62 for Perl allow local users to
-   read or plant cached values via a shared default directory
-
-CVE-2026-140326
-   CHI::Driver versions before 0.63 for Perl allow different keys to
-   share a cache entry via inconsistent UTF-8 encoding in transform_key
+CVE-2026-156512
+   CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+   oversized RSA modulus in a DER, PEM or certificate key in
+   Crypt::PK::RSA import_key
 
 
 ========================================================================
-CVE-2026-140322                                      CPAN Security Group
+CVE-2026-151777                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-140322
+         CVE ID:  CVE-2026-151777
 
-   Distribution:  CHI
-       Versions:  before 0.62
-       MetaCPAN:  https://metacpan.org/dist/CHI
-       VCS Repo:  https://github.com/jonswar/perl-chi
+   Distribution:  CryptX
+       Versions:  before 0.092_001
+       MetaCPAN:  https://metacpan.org/dist/CryptX
+       VCS Repo:  https://github.com/DCIT/perl-CryptX
 
 
-CHI::Driver::File versions before 0.62 for Perl can return another
-key's cached value when forked processes write to the cache
-concurrently
+CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+RSA public key modulus with all-ones low digits in Crypt::PK::RSA
+verify_message
 
 Description
 -----------
-CHI::Driver::File versions before 0.62 for Perl can return another
-key's cached value when forked processes write to the cache
-concurrently.
+CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+RSA public key modulus with all-ones low digits in Crypt::PK::RSA
+verify_message.
 
-CHI::Driver::File is the file-based cache driver for the CHI caching
-interface.
+Crypt::PK::RSA provides RSA public key cryptography.
 
-Each value is written to a temporary file and then renamed into place.
-The temporary name comes from a UUID and a counter held in memory, and
-a process that has already written to a File cache passes both on when
-it forks, so its children generate the same sequence of names. Two
-children storing different keys in the same directory at the same time
-can write to one temporary file, which is then renamed to only one of
-the keys. Neither set() call reports an error.
+The bundled libtommath picks a reduction method for modular
+exponentiation from the form of the modulus. The method meant for a
+modulus just below a power of two is picked whenever at least half of
+the modulus digits are all ones, wherever they sit. When they are the
+low digits, each pass of that reduction removes about one bit, so a
+reduction takes about as many multiplications as the modulus has bits.
+Nothing checks the form of an imported modulus.
 
-In a preforking application, a user can be served another user's cached
-data, such as a session or an authorization result.
+An attacker who can supply an RSA public key, even one with a 4096-bit
+modulus, can make each signature verification with it take seconds of
+CPU time.
 
 Problem types
 -------------
-- CWE-362 Concurrent Execution using Shared Resource with Improper
-   Synchronization
-
-Workarounds
------------
-For deployments that cannot upgrade to CHI 0.62, do not write to or
-clear a File cache before forking worker processes.
+- CWE-407 Inefficient Algorithmic Complexity
+- CWE-1395 Dependency on Vulnerable Third-Party Component
 
 Solutions
 ---------
-Upgrade to CHI 0.62 or later.
+Upgrade to CryptX 0.093 or later.
 
 References
 ----------
-https://github.com/jonswar/perl-chi/commit/0c8ed4cb03abb76711d2b7f077274e5010bed95e.patch
-https://metacpan.org/release/ASB/CHI-0.62/changes
+https://github.com/DCIT/perl-CryptX/commit/2e10f81c31e9286847ed868c63925102f1a0a133.patch
+https://github.com/DCIT/perl-CryptX/security/advisories/GHSA-6m3v-rfwh-943h
+https://github.com/libtom/libtommath/pull/628
+https://metacpan.org/release/MIK/CryptX-0.093/changes
 
 
 ========================================================================
-CVE-2026-140323                                      CPAN Security Group
+CVE-2026-156512                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-140323
+         CVE ID:  CVE-2026-156512
 
-   Distribution:  CHI
-       Versions:  before 0.62
-       MetaCPAN:  https://metacpan.org/dist/CHI
-       VCS Repo:  https://github.com/jonswar/perl-chi
+   Distribution:  CryptX
+       Versions:  before 0.092_001
+       MetaCPAN:  https://metacpan.org/dist/CryptX
+       VCS Repo:  https://github.com/DCIT/perl-CryptX
 
 
-CHI::Driver versions before 0.62 for Perl leave cache entries valid
-after expire when the key is a reference, contains wide characters or
-is too long
+CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+oversized RSA modulus in a DER, PEM or certificate key in
+Crypt::PK::RSA import_key
 
 Description
 -----------
-CHI::Driver versions before 0.62 for Perl leave cache entries valid
-after expire when the key is a reference, contains wide characters or
-is too long.
+CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
+oversized RSA modulus in a DER, PEM or certificate key in
+Crypt::PK::RSA import_key.
 
-CHI::Driver is the base class for all CHI cache drivers.
+Crypt::PK::RSA provides RSA public key cryptography.
 
-Entries are stored under a transformed key: references are serialized,
-strings with characters above 0xFF are encoded as UTF-8, and keys
-longer than max_key_length (248 for the File driver) are digested.
-expire() finds the entry by its transformed key but writes the new
-expiration time back under the original key, so the stored entry is
-unchanged. By default a failed write is only logged. The busy_lock
-option of get() has the same fault. The RawMemory driver is not
-affected, because it updates the stored object directly.
+A key given as a hash of hex strings or a JWK has its modulus limited
+to 1024 bytes. A key imported from DER, PEM or an X.509 certificate has
+no limit on its modulus. It is accepted, and each later public key
+operation takes time that grows with the modulus size.
 
-An application that revokes a cached session or permission with
-expire() continues to accept it until its original expiration time.
-
-Problem types
--------------
-- CWE-672 Operation on a Resource after Expiration or Release
-
-Workarounds
------------
-For deployments that cannot upgrade to CHI 0.62, use remove() instead
-of expire() to invalidate entries.
-
-Solutions
----------
-Upgrade to CHI 0.62 or later.
-
-References
-----------
-https://github.com/jonswar/perl-chi/commit/d25d57a10831b18b0f3a3f29c9117f351119f01a.patch
-https://metacpan.org/release/ASB/CHI-0.62/changes
-
-
-========================================================================
-CVE-2026-140324                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-140324
-
-   Distribution:  CHI
-       Versions:  before 0.62
-       MetaCPAN:  https://metacpan.org/dist/CHI
-       VCS Repo:  https://github.com/jonswar/perl-chi
-
-
-CHI::Driver::Memory versions before 0.62 for Perl allow memory
-exhaustion via lookups of missing keys in a size-limited cache
-
-Description
------------
-CHI::Driver::Memory versions before 0.62 for Perl allow memory
-exhaustion via lookups of missing keys in a size-limited cache.
-
-CHI::Driver::Memory is the in-process memory cache driver for the CHI
-caching interface.
-
-When max_size or is_size_aware is set, fetch() records a last-used time
-for every key looked up, whether or not the key is in the cache. The
-record holds the full key, does not count towards max_size, and is not
-deleted by clear(). The RawMemory driver inherits the same code.
-
-An attacker who can choose the keys that an application looks up, such
-as session identifiers or URLs, can grow the memory of the process
-without limit.
+An attacker who can supply an RSA public key in one of these formats
+can make each signature verification with it take seconds of CPU time.
 
 Problem types
 -------------
@@ -179,116 +110,11 @@ Problem types
 
 Solutions
 ---------
-Upgrade to CHI 0.62 or later.
+Upgrade to CryptX 0.093 or later.
 
 References
 ----------
-https://github.com/jonswar/perl-chi/commit/0a0cfc752e8e9a405aeda5fecf0bd9564fa1eabf.patch
-https://metacpan.org/release/ASB/CHI-0.62/changes
-
-
-========================================================================
-CVE-2026-140325                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-140325
-
-   Distribution:  CHI
-       Versions:  before 0.62
-       MetaCPAN:  https://metacpan.org/dist/CHI
-       VCS Repo:  https://github.com/jonswar/perl-chi
-
-
-CHI::Driver::File versions before 0.62 for Perl allow local users to
-read or plant cached values via a shared default directory
-
-Description
------------
-CHI::Driver::File versions before 0.62 for Perl allow local users to
-read or plant cached values via a shared default directory.
-
-CHI::Driver::File is the file-based cache driver for the CHI caching
-interface.
-
-When root_dir is not set, the cache is kept in chi-driver-file under
-the system temporary directory, the same path for every user.
-Directories and files are created with modes 0775 and 0666 before the
-umask is applied, and an existing directory is used without checking
-who owns it.
-
-A local user can read the values cached by another user's application
-where the umask permits it. A local user who creates the directory
-first can also choose the values that the application reads from its
-cache.
-
-Problem types
--------------
-- CWE-379 Creation of Temporary File in Directory with Insecure
-   Permissions
-
-Workarounds
------------
-For deployments that cannot upgrade to CHI 0.62, set root_dir to a
-directory that only the application's user can access.
-
-Solutions
----------
-Upgrade to CHI 0.62 or later.
-
-References
-----------
-https://github.com/jonswar/perl-chi/commit/eac12a3fd95a17c061a36a437f645481d0c6f506.patch
-https://metacpan.org/release/ASB/CHI-0.62/changes
-
-
-========================================================================
-CVE-2026-140326                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-140326
-
-   Distribution:  CHI
-       Versions:  before 0.63
-       MetaCPAN:  https://metacpan.org/dist/CHI
-       VCS Repo:  https://github.com/jonswar/perl-chi
-
-
-CHI::Driver versions before 0.63 for Perl allow different keys to share
-a cache entry via inconsistent UTF-8 encoding in transform_key
-
-Description
------------
-CHI::Driver versions before 0.63 for Perl allow different keys to share
-a cache entry via inconsistent UTF-8 encoding in transform_key.
-
-CHI::Driver is the base class for all CHI cache drivers.
-
-A key is encoded as UTF-8 only when it contains a character above 0xFF,
-and any other string is used unchanged. A key with such a character
-therefore maps to the same entry as the Latin-1 string made of its
-UTF-8 bytes. For example, U+0121 and the two-character string U+00C4
-U+00A1 are the same key.
-
-Where keys are built from user-chosen strings such as account names, an
-attacker who picks a colliding name can read or overwrite another
-user's cached data.
-
-Problem types
--------------
-- CWE-176 Improper Handling of Unicode Encoding
-
-Workarounds
------------
-For deployments that cannot upgrade to CHI 0.63, encode every key as
-UTF-8 before passing it to CHI.
-
-Solutions
----------
-Upgrade to CHI 0.63 or later. Clear persistent caches or switch to a
-new namespace before upgrading.
-
-References
-----------
-https://github.com/jonswar/perl-chi/commit/8c988a9da5a62db9c64c9cd9ef57f751560ec941.patch
-https://metacpan.org/release/ASB/CHI-0.63/changes
+https://github.com/DCIT/perl-CryptX/commit/547897d754f0561ac073c7c72d92d03af96bddd8.patch
+https://github.com/DCIT/perl-CryptX/security/advisories/GHSA-9cj3-4h27-hvjx
+https://metacpan.org/release/MIK/CryptX-0.093/changes
 
