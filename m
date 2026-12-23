@@ -1,74 +1,135 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/6
-Message-ID: <CANgsvg3MDQBhqoQN4HxK1KfU4G0BZ7yVwF9os=YxNmb2D+nnNg@mail.gmail.com>
-Date: Thu, 24 Dec 2026 05:38:59 +0700
-From: John CodeRealityLabs <info@...erealitylabs.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/10
+Message-ID: <CADk+mPCd-VdPo0+0TfgCx9Br3RrAa7LfoMABxp7c2pMvPgwGdw@mail.gmail.com>
+Date: Wed, 23 Dec 2026 06:33:03 -0800
+From: rgerhards@...scon.com
 To: oss-security@...ts.openwall.com
-Subject: BenchProctor 2026.12.23: Scorer 3.0.0, broken-check vulnerable cases, and C/C++ sanitizer verification
+Subject: librelp: librelp 2.0.0: a failed TLS handshake can crash an OpenSSL listener when DNS lookups are enabled (GHSA-cw63-pvgg-6rvr (CVE-2026-151663))
 Content-Type: text/plain; charset=utf-8
 
 Hello,
 
-This is a follow-up to the November 16 announcement of BenchProctor, an
-Apache-2.0 SAST benchmark corpus with deterministic SARIF 2.1.0 scorers.
-Release 2026.12.23 is now published at:
+librelp has published the following security advisory(ies).
 
-https://github.com/TheAuditorTool/BenchProctor
+Fix: https://github.com/rsyslog/librelp/commit/475acb6b936d4bf08a63761ba2b1103a0e056f2e
 
-Release 2026.12.23 replaces 2026.12.15 (archived whole in
-archive/2026.12.15.zip) and represents a substantial expansion over
-2026.11.16: 34,370 standalone cases (17,185 vulnerable, 17,185 safe) across
-11 languages, 21 framework targets, 46 API-generation folders (legacy, LTS,
-modern), and 33 weakness classes at 35 cases per side, plus 416 two-service
-applications across 6 service graphs in 5 languages (5,991 labeled flows:
-1,660 vulnerable, 4,331 safe), including C++ memory-safety backends.
+GHSA-cw63-pvgg-6rvr (CVE-2026-151663): librelp 2.0.0: a failed TLS
+handshake can crash an OpenSSL listener when DNS lookups are enabled
+Advisory: https://github.com/rsyslog/librelp/security/advisories/GHSA-cw63-pvgg-6rvr
 
-Key changes in 2026.12.23:
+### Summary
 
-1. Scorer 3.0.0
-Both standard-library Python scorers remain unchanged from 2026.12.15 (same
-files and SHA-256 hashes):
-score_standalone.py:
-49e8cfde2dc2124bfd9a9c929b52175a99961c2d66138432796d1386b80bff2c
-score_apps.py:
-c02a3b32da91d67677f9350b3dd329a828c0cb47ad3003653e2118146717d586
-Scoring measures category-averaged and flat TPR, FPR, Youden's J, CWE
-family matching, and naming precision. Per SARIF 2.1.0, results without a
-kind field count as findings regardless of level.
+In librelp 2.0.0, a listener that uses TLS with the OpenSSL library
+and has reverse DNS lookups enabled crashes when the TLS handshake of
+a new connection fails. Anyone who can connect to the port can cause
+this, for example by sending data that is not TLS. In rsyslog this
+affects the RELP input imrelp and ends the whole rsyslogd process.
 
-2. Vulnerable cases with broken or misapplied checks, and 1:1 pairing
-Every vulnerable standalone case now pairs with a safe case on the exact
-same source, path, and sink (17,185 of 17,185). Across the vulnerable set,
-2,676 cases run a bypassable check (such as an open-ended pattern,
-incomplete filter, or late cap), 6,602 run a valid check on a different
-request value while the tainted value reaches the sink, and 7,907 run no
-check. All invented identifiers now draw from a single neutral pool across
-both sides, resolving the 2026.12.15 identifier leakage documented in
-Changelog.md (no invented name appears in 5 or more files of one side of a
-class and zero of the other). Leave-one-out Youden's J for a sink-only rule
-is negative across all injection classes (-1.00 to -0.25 standalone; -1.00
-to -0.16 in applications).
+### Impact
 
-3. C/C++ sanitizer verification and ground-truth audit
-All 3,920 C and C++ standalone cases (modern and legacy) were built with
-AddressSanitizer, UndefinedBehaviorSanitizer, and LeakSanitizer and
-executed against extreme inputs, with C cases also run through GCC
--fanalyzer. Zero safe cases triggered a sanitizer report. Dynamic sanitizer
-floors across the 70 vulnerable cases per memory class: 70/70 divide by
-zero and null dereference, 69/70 use after free, 59/70 memory leak, 54/70
-double free, 52/70 heap overflow and format string, 48/70 buffer overflow
-and buffer over-read, 47/70 integer overflow, and 22/70 uninitialized
-variable (Clang 18 static analyzer flagged 70/70 vulnerable C++
-uninitialized-variable cases and 0/70 safe). Six open-source scanners
-(bandit, gosec, Psalm, Semgrep, opengrep, and Bearer) were also run over
-the release, with 13,861 cross-class findings on safe cases screened.
+A network peer without a certificate or any other credentials can stop
+the process that uses librelp. For rsyslog this means that all log
+reception and processing on that host stops until rsyslogd is
+restarted, and the attack can be repeated. Severity: High.
 
-Full defect accounting for 2026.12.15 (including the 19 safe standalone
-cases and 6 safe application flows that were exploitable) is recorded in
-Changelog.md. Reporting procedures and contributor verification are
-documented in Contributing.md and Credits.md. Ground-truth disputes, scorer
-misses, and false-label reports from analyzer maintainers are welcome.
+### Worst case
 
-John
-BenchProctor maintainer, Code Reality Labs
+- **Maximum impact:** the process crashes, and repeated connections
+keep it from staying up. Messages held only in memory are lost;
+senders that use RELP keep unacknowledged messages and send them
+again.
+- **Checked and ruled out:** The crash is a read through a null
+pointer inside OpenSSL (address sanitizer build), not a write to
+memory an attacker can choose, so we see no path to code execution or
+to disclosure of data. Certificate checks are not bypassed.
+- **Not checked:** Platforms other than Linux; LibreSSL builds.
 
+### Who is affected
+
+- **Default configuration:** not affected. rsyslog opens no RELP
+listener by default, and librelp uses GnuTLS unless OpenSSL is
+selected or it was built without GnuTLS.
+- **Required for exposure:** librelp 2.0.0, a TLS listener (imrelp
+with `tls="on"`), the OpenSSL library (imrelp module parameter
+`tls.tlslib="openssl"`), OpenSSL older than 3.2, and DNS lookups
+enabled (the rsyslog default).
+- **Settings that do NOT protect:** Client certificates, permitted
+peers and any `tls.authmode` do not help, because the crash happens
+when the handshake fails. SELinux and AppArmor do not prevent it. An
+automatic restart by systemd shortens the outage but does not stop
+repeated attacks.
+- **Not affected:** librelp releases before 2.0.0, listeners that use
+GnuTLS, listeners without TLS, and RELP clients (rsyslog omrelp). With
+OpenSSL 3.2 or newer the same call returns an error instead of
+crashing.
+- **How to check:** Look up the installed librelp version with your
+package manager (for example `dpkg -l 'librelp*'` or `rpm -q
+librelp`), then run `grep -rnE "imrelp|tls.tlslib|net.enableDNS"
+/etc/rsyslog.conf /etc/rsyslog.d/`. Distribution packages with an
+older version number are affected as well if they contain a backport
+of the fix for CVE-2026-146711 without this one.
+
+### Workarounds / mitigations
+
+- **Disable DNS lookups.** Set `global(net.enableDNS="off")` in the
+rsyslog configuration and restart rsyslogd.
+  *Why it works:* without lookups the TLS handshake runs on the
+earlier code path, which handles the failure correctly.
+  *Limit:* none known for this issue.
+  *Side effect:* messages carry the numeric address of the sender
+instead of its host name.
+  *Checked:* tested by us.
+- **Use GnuTLS.** Set `tls.tlslib="gnutls"` on the imrelp module and
+restart rsyslogd.
+  *Why it works:* the GnuTLS code path does not use the freed object.
+  *Limit:* requires a librelp build with GnuTLS support.
+  *Side effect:* OpenSSL-specific settings such as `tls.tlscfgcmd` no
+longer apply.
+  *Checked:* tested by us.
+- **Restrict access to the RELP port.** Allow only known senders in
+the firewall.
+  *Why it works:* the attacker must be able to connect to the port.
+  *Limit:* every allowed host can still trigger the crash; the defect remains.
+  *Side effect:* new senders must be added to the firewall rules.
+  *Checked:* not tested.
+
+### Exploitation status
+
+- **Known exploited:** No.
+- **Publicly disclosed before the fix:** No.
+- **Found by:** scanner, run by the maintainer on the librelp source code.
+
+### Detection
+
+rsyslogd ends with a segmentation fault (SIGSEGV) in the system
+journal, directly after an imrelp error message such as "Server
+handshake failed".
+
+### Patches
+
+Fixed in librelp 2.0.1. Affected is librelp 2.0.0 only. The problem
+was introduced by the fix for CVE-2026-146711 (GHSA-w3p8-4q7g-cj6v).
+
+### References / Credits
+
+CVE-2026-151663. Found by Rainer Gerhards of Adiscon using OpenAI
+Codex (gpt-6-astra, Daybreak, effort medium).
+
+### Revision history
+
+- 2026-12-23: Initial publication.
+
+### Contact
+
+Questions about this advisory and new vulnerability reports: see
+SECURITY.md in rsyslog/librelp (GitHub private vulnerability reporting
+or security@...scon.com). Please do not post exploit details in public
+issues.
+
+Affected: librelp = 2.0.0
+Fixed in: 2.0.1
+Severity: High, CVSS 3.1 7.5 (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H)
+
+Regards,
+the rsyslog security team
+(sent automatically by the rsyslog release system)
