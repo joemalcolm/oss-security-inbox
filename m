@@ -1,57 +1,74 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/3
-Message-ID: <1642f067-d849-4034-a6f7-0a4fd07d42f8@cpansec.org>
-Date: Wed, 23 Dec 2026 19:20:42 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/6
+Message-ID: <CANgsvg3MDQBhqoQN4HxK1KfU4G0BZ7yVwF9os=YxNmb2D+nnNg@mail.gmail.com>
+Date: Thu, 24 Dec 2026 05:38:59 +0700
+From: John CodeRealityLabs <info@...erealitylabs.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-158426: Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy file to set the path it is saved to via a filename key in from_json
+Subject: BenchProctor 2026.12.23: Scorer 3.0.0, broken-check vulnerable cases, and C/C++ sanitizer verification
 Content-Type: text/plain; charset=utf-8
 
+Hello,
 
-========================================================================
-CVE-2026-158426                                      CPAN Security Group
-========================================================================
+This is a follow-up to the November 16 announcement of BenchProctor, an
+Apache-2.0 SAST benchmark corpus with deterministic SARIF 2.1.0 scorers.
+Release 2026.12.23 is now published at:
 
-         CVE ID:  CVE-2026-158426
+https://github.com/TheAuditorTool/BenchProctor
 
-   Distribution:  Dist-AutomationPolicy
-       Versions:  before 0.2.3
-       MetaCPAN:  https://metacpan.org/dist/Dist-AutomationPolicy
-       VCS Repo: https://github.com/robrwo/perl-Dist-AutomationPolicy
+Release 2026.12.23 replaces 2026.12.15 (archived whole in
+archive/2026.12.15.zip) and represents a substantial expansion over
+2026.11.16: 34,370 standalone cases (17,185 vulnerable, 17,185 safe) across
+11 languages, 21 framework targets, 46 API-generation folders (legacy, LTS,
+modern), and 33 weakness classes at 35 cases per side, plus 416 two-service
+applications across 6 service graphs in 5 languages (5,991 labeled flows:
+1,660 vulnerable, 4,331 safe), including C++ memory-safety backends.
 
+Key changes in 2026.12.23:
 
-Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy
-file to set the path it is saved to via a filename key in from_json
+1. Scorer 3.0.0
+Both standard-library Python scorers remain unchanged from 2026.12.15 (same
+files and SHA-256 hashes):
+score_standalone.py:
+49e8cfde2dc2124bfd9a9c929b52175a99961c2d66138432796d1386b80bff2c
+score_apps.py:
+c02a3b32da91d67677f9350b3dd329a828c0cb47ad3003653e2118146717d586
+Scoring measures category-averaged and flat TPR, FPR, Youden's J, CWE
+family matching, and naming precision. Per SARIF 2.1.0, results without a
+kind field count as findings regardless of level.
 
-Description
------------
-Dist::AutomationPolicy versions before 0.2.3 for Perl allow a policy
-file to set the path it is saved to via a filename key in from_json.
+2. Vulnerable cases with broken or misapplied checks, and 1:1 pairing
+Every vulnerable standalone case now pairs with a safe case on the exact
+same source, path, and sink (17,185 of 17,185). Across the vulnerable set,
+2,676 cases run a bypassable check (such as an open-ended pattern,
+incomplete filter, or late cap), 6,602 run a valid check on a different
+request value while the tainted value reaches the sink, and 7,907 run no
+check. All invented identifiers now draw from a single neutral pool across
+both sides, resolving the 2026.12.15 identifier leakage documented in
+Changelog.md (no invented name appears in 5 or more files of one side of a
+class and zero of the other). Leave-one-out Youden's J for a sink-only rule
+is negative across all injection classes (-1.00 to -0.25 standalone; -1.00
+to -0.16 in applications).
 
-Dist::AutomationPolicy generates and parses distribution automation
-policies.
+3. C/C++ sanitizer verification and ground-truth audit
+All 3,920 C and C++ standalone cases (modern and legacy) were built with
+AddressSanitizer, UndefinedBehaviorSanitizer, and LeakSanitizer and
+executed against extreme inputs, with C cases also run through GCC
+-fanalyzer. Zero safe cases triggered a sanitizer report. Dynamic sanitizer
+floors across the 70 vulnerable cases per memory class: 70/70 divide by
+zero and null dereference, 69/70 use after free, 59/70 memory leak, 54/70
+double free, 52/70 heap overflow and format string, 48/70 buffer overflow
+and buffer over-read, 47/70 integer overflow, and 22/70 uninitialized
+variable (Clang 18 static analyzer flagged 70/70 vulnerable C++
+uninitialized-variable cases and 0/70 safe). Six open-source scanners
+(bandit, gosec, Psalm, Semgrep, opengrep, and Bearer) were also run over
+the release, with 13,861 cross-class findings on safe cases screened.
 
-The whole validated document is passed to the constructor, and the
-schema allows keys that are not part of the policy format. A filename
-key therefore sets the filename attribute, the path relative to the
-project root where the policy is saved. That path can lead outside the
-project root.
+Full defect accounting for 2026.12.15 (including the 19 safe standalone
+cases and 6 safe application flows that were exploitable) is recorded in
+Changelog.md. Reporting procedures and contributor verification are
+documented in Contributing.md and Credits.md. Ground-truth disputes, scorer
+misses, and false-label reports from analyzer maintainers are welcome.
 
-A program that reads a policy from an untrusted source and saves it to
-the path in the filename attribute creates or overwrites a file at a
-location the policy's author chose.
-
-Problem types
--------------
-- CWE-915 Improperly Controlled Modification of Dynamically-Determined
-   Object Attributes
-
-Solutions
----------
-Upgrade to Dist-AutomationPolicy v0.2.3 or later.
-
-References
-----------
-https://github.com/robrwo/perl-Dist-AutomationPolicy/commit/5edcadd342777495013d7e6b2408c25b04a85d80.patch
-https://metacpan.org/release/RRWO/Dist-AutomationPolicy-v0.2.3/changes
+John
+BenchProctor maintainer, Code Reality Labs
 
