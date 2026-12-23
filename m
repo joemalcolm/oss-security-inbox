@@ -1,120 +1,45 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/1
-Message-ID: <15701603-624d-4139-a1db-67b7e30913e8@cpansec.org>
-Date: Wed, 23 Dec 2026 00:12:58 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/4
+Message-ID: <ed1fb273-21ff-8e1e-f172-7b5bc254a31c@apache.org>
+Date: Wed, 23 Dec 2026 05:04:04 +0000
+From: Abhishek Choudhary <shreemaanabhishek@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CryptX versions before 0.092_001 for Perl (2 CVEs)
+Subject: CVE-2026-156462: Apache APISIX Ingress Controller: Unauthenticated access to admission webhook validation 
 Content-Type: text/plain; charset=utf-8
 
+Severity: 
+    CVSS 4.0: 8.5 (high) CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:H/SA:H
 
-CVE-2026-151777
-   CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-   RSA public key modulus with all-ones low digits in Crypt::PK::RSA
-   verify_message
+Affected versions:
 
-CVE-2026-156512
-   CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-   oversized RSA modulus in a DER, PEM or certificate key in
-   Crypt::PK::RSA import_key
+- Apache APISIX Ingress Controller 2.1.0 through 2.2.0
 
+Description:
 
-========================================================================
-CVE-2026-151777                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-151777
-
-   Distribution:  CryptX
-       Versions:  before 0.092_001
-       MetaCPAN:  https://metacpan.org/dist/CryptX
-       VCS Repo:  https://github.com/DCIT/perl-CryptX
+Missing Authentication for Critical Function vulnerability in Apache APISIX Ingress Controller.
 
 
-CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-RSA public key modulus with all-ones low digits in Crypt::PK::RSA
-verify_message
 
-Description
------------
-CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-RSA public key modulus with all-ones low digits in Crypt::PK::RSA
-verify_message.
-
-Crypt::PK::RSA provides RSA public key cryptography.
-
-The bundled libtommath picks a reduction method for modular
-exponentiation from the form of the modulus. The method meant for a
-modulus just below a power of two is picked whenever at least half of
-the modulus digits are all ones, wherever they sit. When they are the
-low digits, each pass of that reduction removes about one bit, so a
-reduction takes about as many multiplications as the modulus has bits.
-Nothing checks the form of an imported modulus.
-
-An attacker who can supply an RSA public key, even one with a 4096-bit
-modulus, can make each signature verification with it take seconds of
-CPU time.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-- CWE-1395 Dependency on Vulnerable Third-Party Component
-
-Solutions
----------
-Upgrade to CryptX 0.093 or later.
-
-References
-----------
-https://github.com/DCIT/perl-CryptX/commit/2e10f81c31e9286847ed868c63925102f1a0a133.patch
-https://github.com/DCIT/perl-CryptX/security/advisories/GHSA-6m3v-rfwh-943h
-https://github.com/libtom/libtommath/pull/628
-https://metacpan.org/release/MIK/CryptX-0.093/changes
+Any workload that can reach the webhook over the cluster network can use this to run arbitrary code in the APISIX gateway and obtain Secrets from any namespace, without Kubernetes permissions or the Admin API key.
 
 
-========================================================================
-CVE-2026-156512                                      CPAN Security Group
-========================================================================
 
-         CVE ID:  CVE-2026-156512
+Only deployments with the admission webhook enabled, which is the Helm chart default, are affected. The gateway must be APISIX 3.15.0 or later in standalone mode, or 3.17.0 or later with etcd.
 
-   Distribution:  CryptX
-       Versions:  before 0.092_001
-       MetaCPAN:  https://metacpan.org/dist/CryptX
-       VCS Repo:  https://github.com/DCIT/perl-CryptX
+This issue affects Apache APISIX Ingress Controller: from 2.1.0 through 2.2.0.
 
 
-CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-oversized RSA modulus in a DER, PEM or certificate key in
-Crypt::PK::RSA import_key
 
-Description
------------
-CryptX versions before 0.092_001 for Perl allow CPU exhaustion via an
-oversized RSA modulus in a DER, PEM or certificate key in
-Crypt::PK::RSA import_key.
+Users are recommended to upgrade to version 2.3.0, which fixes the issue. Users who cannot upgrade immediately should disable the webhook or restrict network access to it with a NetworkPolicy.
 
-Crypt::PK::RSA provides RSA public key cryptography.
+Credit:
 
-A key given as a hash of hex strings or a JWK has its modulus limited
-to 1024 bytes. A key imported from DER, PEM or an X.509 certificate has
-no limit on its modulus. It is accepted, and each later public key
-operation takes time that grows with the modulus size.
+ozgun kultekin, wakefield (wakefield.co) (reporter)
+shreemaan-abhishek (coordinator)
+shreemaan-abhishek (remediation developer)
 
-An attacker who can supply an RSA public key in one of these formats
-can make each signature verification with it take seconds of CPU time.
+References:
 
-Problem types
--------------
-- CWE-770 Allocation of Resources Without Limits or Throttling
-
-Solutions
----------
-Upgrade to CryptX 0.093 or later.
-
-References
-----------
-https://github.com/DCIT/perl-CryptX/commit/547897d754f0561ac073c7c72d92d03af96bddd8.patch
-https://github.com/DCIT/perl-CryptX/security/advisories/GHSA-9cj3-4h27-hvjx
-https://metacpan.org/release/MIK/CryptX-0.093/changes
+https://apisix.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-156462
 
