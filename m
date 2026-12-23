@@ -1,354 +1,294 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/3
-Message-ID: <0ec2b8ee-a8c7-469d-bfb6-613f9ac7a391@cpansec.org>
-Date: Wed, 23 Dec 2026 00:48:13 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/23/2
+Message-ID: <ebaa867c-7bb4-4ce9-bd96-2ca596e11102@cpansec.org>
+Date: Wed, 23 Dec 2026 00:28:26 +0000
 From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: Mail-Make versions before 0.24.0 for Perl (7 CVEs)
+Subject: CHI for Perl (5 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-149784
-   Mail::Make versions from 0.23.0 before 0.24.0 for Perl attach local
-   files and internal URLs named in HTML to outgoing mail in
-   html_to_inline and url_to_inline
+CVE-2026-140322
+   CHI::Driver::File versions before 0.62 for Perl can return another
+   key's cached value when forked processes write to the cache
+   concurrently
 
-CVE-2026-149785
-   Mail::Make versions before 0.24.0 for Perl send mail to addresses
-   hidden in a display name in smtpsend
+CVE-2026-140323
+   CHI::Driver versions before 0.62 for Perl leave cache entries valid
+   after expire when the key is a reference, contains wide characters or
+   is too long
 
-CVE-2026-149786
-   Mail::Make versions before 0.24.0 for Perl disclose the Bcc list to
-   all recipients of mail signed or encrypted with smime_sign,
-   smime_encrypt or smime_sign_encrypt
+CVE-2026-140324
+   CHI::Driver::Memory versions before 0.62 for Perl allow memory
+   exhaustion via lookups of missing keys in a size-limited cache
 
-CVE-2026-149787
-   Mail::Make::GPG versions before 0.24.0 for Perl pass recipients
-   starting with a dash to gpg as options when fetching keys with
-   AutoFetch
+CVE-2026-140325
+   CHI::Driver::File versions before 0.62 for Perl allow local users to
+   read or plant cached values via a shared default directory
 
-CVE-2026-149788
-   Mail::Make versions before 0.24.0 for Perl disclose the Bcc list in a
-   nested MIME part when a single-part message is rendered before
-   another part is added
-
-CVE-2026-149789
-   Mail::Make::Entity versions before 0.24.0 for Perl leave an encoded
-   copy of every file attachment in the shared temporary directory
-
-CVE-2026-149790
-   Mail::Make::Entity versions before 0.24.0 for Perl allow an
-   attachment filename to add Content-Type parameters
+CVE-2026-140326
+   CHI::Driver versions before 0.63 for Perl allow different keys to
+   share a cache entry via inconsistent UTF-8 encoding in transform_key
 
 
 ========================================================================
-CVE-2026-149784                                      CPAN Security Group
+CVE-2026-140322                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149784
+         CVE ID:  CVE-2026-140322
 
-   Distribution:  Mail-Make
-       Versions:  from 0.23.0 before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
+   Distribution:  CHI
+       Versions:  before 0.62
+       MetaCPAN:  https://metacpan.org/dist/CHI
+       VCS Repo:  https://github.com/jonswar/perl-chi
 
 
-Mail::Make versions from 0.23.0 before 0.24.0 for Perl attach local
-files and internal URLs named in HTML to outgoing mail in
-html_to_inline and url_to_inline
+CHI::Driver::File versions before 0.62 for Perl can return another
+key's cached value when forked processes write to the cache
+concurrently
 
 Description
 -----------
-Mail::Make versions from 0.23.0 before 0.24.0 for Perl attach local
-files and internal URLs named in HTML to outgoing mail in
-html_to_inline and url_to_inline.
+CHI::Driver::File versions before 0.62 for Perl can return another
+key's cached value when forked processes write to the cache
+concurrently.
 
-Mail::Make is a strict, fluent MIME email builder.
+CHI::Driver::File is the file-based cache driver for the CHI caching
+interface.
 
-html_to_inline and url_to_inline fetch every image and background URL
-in the HTML and attach the content as an inline part. A file:// URL is
-read from local disk, and an http:// or https:// URL is fetched from
-any host, whatever the origin of the page.
+Each value is written to a temporary file and then renamed into place.
+The temporary name comes from a UUID and a counter held in memory, and
+a process that has already written to a File cache passes both on when
+it forks, so its children generate the same sequence of names. Two
+children storing different keys in the same directory at the same time
+can write to one temporary file, which is then renamed to only one of
+the keys. Neither set() call reports an error.
 
-Whoever writes the HTML, such as a page passed to url_to_inline or a
-user-authored template passed to html_to_inline, can embed files
-readable by the application and responses from internal HTTP services
-in the mail.
+In a preforking application, a user can be served another user's cached
+data, such as a session or an authorization result.
 
 Problem types
 -------------
-- CWE-918 Server-Side Request Forgery
-- CWE-73 External Control of File Name or Path
+- CWE-362 Concurrent Execution using Shared Resource with Improper
+   Synchronization
+
+Workarounds
+-----------
+For deployments that cannot upgrade to CHI 0.62, do not write to or
+clear a File cache before forking worker processes.
 
 Solutions
 ---------
-Upgrade to Mail-Make v0.24.0 or later.
+Upgrade to CHI 0.62 or later.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
+https://github.com/jonswar/perl-chi/commit/0c8ed4cb03abb76711d2b7f077274e5010bed95e.patch
+https://metacpan.org/release/ASB/CHI-0.62/changes
 
 
 ========================================================================
-CVE-2026-149785                                      CPAN Security Group
+CVE-2026-140323                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149785
+         CVE ID:  CVE-2026-140323
 
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
+   Distribution:  CHI
+       Versions:  before 0.62
+       MetaCPAN:  https://metacpan.org/dist/CHI
+       VCS Repo:  https://github.com/jonswar/perl-chi
 
 
-Mail::Make versions before 0.24.0 for Perl send mail to addresses
-hidden in a display name in smtpsend
+CHI::Driver versions before 0.62 for Perl leave cache entries valid
+after expire when the key is a reference, contains wide characters or
+is too long
 
 Description
 -----------
-Mail::Make versions before 0.24.0 for Perl send mail to addresses
-hidden in a display name in smtpsend.
+CHI::Driver versions before 0.62 for Perl leave cache entries valid
+after expire when the key is a reference, contains wide characters or
+is too long.
 
-Mail::Make is a strict, fluent MIME email builder.
+CHI::Driver is the base class for all CHI cache drivers.
 
-smtpsend takes the envelope recipients from every <...> in the To, Cc
-and Bcc headers, and the envelope sender from the first <...> in From,
-without parsing the addresses. A header such as "Alice
-<attacker@...mple.com>" <alice@...mple.org> names one mailbox, but
-smtpsend sends the message to both addresses.
+Entries are stored under a transformed key: references are serialized,
+strings with characters above 0xFF are encoded as UTF-8, and keys
+longer than max_key_length (248 for the File driver) are digested.
+expire() finds the entry by its transformed key but writes the new
+expiration time back under the original key, so the stored entry is
+unchanged. By default a failed write is only logged. The busy_lock
+option of get() has the same fault. The RawMemory driver is not
+affected, because it updates the stored object directly.
 
-An attacker who chooses the display name of an address, such as in a
-sign-up or contact form, can receive copies of mail sent to someone
-else and set the envelope sender that receives bounces. Mail clients
-show only the intended recipient.
+An application that revokes a cached session or permission with
+expire() continues to accept it until its original expiration time.
 
 Problem types
 -------------
-- CWE-436 Interpretation Conflict
+- CWE-672 Operation on a Resource after Expiration or Release
+
+Workarounds
+-----------
+For deployments that cannot upgrade to CHI 0.62, use remove() instead
+of expire() to invalidate entries.
 
 Solutions
 ---------
-Upgrade to Mail-Make v0.24.0 or later.
+Upgrade to CHI 0.62 or later.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
+https://github.com/jonswar/perl-chi/commit/d25d57a10831b18b0f3a3f29c9117f351119f01a.patch
+https://metacpan.org/release/ASB/CHI-0.62/changes
 
 
 ========================================================================
-CVE-2026-149786                                      CPAN Security Group
+CVE-2026-140324                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149786
+         CVE ID:  CVE-2026-140324
 
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
+   Distribution:  CHI
+       Versions:  before 0.62
+       MetaCPAN:  https://metacpan.org/dist/CHI
+       VCS Repo:  https://github.com/jonswar/perl-chi
 
 
-Mail::Make versions before 0.24.0 for Perl disclose the Bcc list to all
-recipients of mail signed or encrypted with smime_sign, smime_encrypt
-or smime_sign_encrypt
+CHI::Driver::Memory versions before 0.62 for Perl allow memory
+exhaustion via lookups of missing keys in a size-limited cache
 
 Description
 -----------
-Mail::Make versions before 0.24.0 for Perl disclose the Bcc list to all
-recipients of mail signed or encrypted with smime_sign, smime_encrypt
-or smime_sign_encrypt.
+CHI::Driver::Memory versions before 0.62 for Perl allow memory
+exhaustion via lookups of missing keys in a size-limited cache.
 
-Mail::Make is a strict, fluent MIME email builder.
+CHI::Driver::Memory is the in-process memory cache driver for the CHI
+caching interface.
 
-The S/MIME methods serialise the whole message, Bcc header included,
-before signing or encrypting it. smtpsend removes Bcc before sending,
-but for S/MIME output this changes only a parsed copy of the headers,
-and the original bytes are sent.
+When max_size or is_size_aware is set, fetch() records a last-used time
+for every key looked up, whether or not the key is in the cache. The
+record holds the full key, does not count towards max_size, and is not
+deleted by clear(). The RawMemory driver inherits the same code.
+
+An attacker who can choose the keys that an application looks up, such
+as session identifiers or URLs, can grow the memory of the process
+without limit.
 
 Problem types
 -------------
-- CWE-212 Improper Removal of Sensitive Information Before Storage or
-   Transfer
+- CWE-770 Allocation of Resources Without Limits or Throttling
 
 Solutions
 ---------
-Upgrade to Mail-Make v0.24.0 or later.
+Upgrade to CHI 0.62 or later.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
+https://github.com/jonswar/perl-chi/commit/0a0cfc752e8e9a405aeda5fecf0bd9564fa1eabf.patch
+https://metacpan.org/release/ASB/CHI-0.62/changes
 
 
 ========================================================================
-CVE-2026-149787                                      CPAN Security Group
+CVE-2026-140325                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149787
+         CVE ID:  CVE-2026-140325
 
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
+   Distribution:  CHI
+       Versions:  before 0.62
+       MetaCPAN:  https://metacpan.org/dist/CHI
+       VCS Repo:  https://github.com/jonswar/perl-chi
 
 
-Mail::Make::GPG versions before 0.24.0 for Perl pass recipients
-starting with a dash to gpg as options when fetching keys with
-AutoFetch
+CHI::Driver::File versions before 0.62 for Perl allow local users to
+read or plant cached values via a shared default directory
 
 Description
 -----------
-Mail::Make::GPG versions before 0.24.0 for Perl pass recipients
-starting with a dash to gpg as options when fetching keys with
-AutoFetch.
+CHI::Driver::File versions before 0.62 for Perl allow local users to
+read or plant cached values via a shared default directory.
 
-Mail::Make is a strict, fluent MIME email builder.
+CHI::Driver::File is the file-based cache driver for the CHI caching
+interface.
 
-With AutoFetch and KeyServer set, gpg_encrypt and gpg_sign_encrypt run
-gpg --locate-keys for each recipient, with no -- before the address. A
-value such as --status-file=/path/x@...mple.com is valid local-part
-text and can pass an address check.
+When root_dir is not set, the cache is kept in chi-driver-file under
+the system temporary directory, the same path for every user.
+Directories and files are created with modes 0775 and 0666 before the
+umask is applied, and an existing directory is used without checking
+who owns it.
 
-An attacker who chooses a recipient address can create or truncate
-files the application can write, or send the key lookup to a server of
-their choice.
+A local user can read the values cached by another user's application
+where the umask permits it. A local user who creates the directory
+first can also choose the values that the application reads from its
+cache.
 
 Problem types
 -------------
-- CWE-88 Improper Neutralization of Argument Delimiters in a Command
+- CWE-379 Creation of Temporary File in Directory with Insecure
+   Permissions
+
+Workarounds
+-----------
+For deployments that cannot upgrade to CHI 0.62, set root_dir to a
+directory that only the application's user can access.
 
 Solutions
 ---------
-Upgrade to Mail-Make v0.24.0 or later.
+Upgrade to CHI 0.62 or later.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
+https://github.com/jonswar/perl-chi/commit/eac12a3fd95a17c061a36a437f645481d0c6f506.patch
+https://metacpan.org/release/ASB/CHI-0.62/changes
 
 
 ========================================================================
-CVE-2026-149788                                      CPAN Security Group
+CVE-2026-140326                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149788
+         CVE ID:  CVE-2026-140326
 
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
+   Distribution:  CHI
+       Versions:  before 0.63
+       MetaCPAN:  https://metacpan.org/dist/CHI
+       VCS Repo:  https://github.com/jonswar/perl-chi
 
 
-Mail::Make versions before 0.24.0 for Perl disclose the Bcc list in a
-nested MIME part when a single-part message is rendered before another
-part is added
+CHI::Driver versions before 0.63 for Perl allow different keys to share
+a cache entry via inconsistent UTF-8 encoding in transform_key
 
 Description
 -----------
-Mail::Make versions before 0.24.0 for Perl disclose the Bcc list in a
-nested MIME part when a single-part message is rendered before another
-part is added.
+CHI::Driver versions before 0.63 for Perl allow different keys to share
+a cache entry via inconsistent UTF-8 encoding in transform_key.
 
-Mail::Make is a strict, fluent MIME email builder.
+CHI::Driver is the base class for all CHI cache drivers.
 
-For a message with one part, as_entity uses the stored part as the top
-entity and adds every message header to it, Bcc included. A part added
-later, such as with attach, wraps the stored part in a new multipart
-entity, and smtpsend removes Bcc only from the new top entity.
+A key is encoded as UTF-8 only when it contains a character above 0xFF,
+and any other string is used unchanged. A key with such a character
+therefore maps to the same entry as the Latin-1 string made of its
+UTF-8 bytes. For example, U+0121 and the two-character string U+00C4
+U+00A1 are the same key.
+
+Where keys are built from user-chosen strings such as account names, an
+attacker who picks a colliding name can read or overwrite another
+user's cached data.
 
 Problem types
 -------------
-- CWE-212 Improper Removal of Sensitive Information Before Storage or
-   Transfer
+- CWE-176 Improper Handling of Unicode Encoding
 
-Solutions
----------
-Upgrade to Mail-Make v0.24.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
-
-
-========================================================================
-CVE-2026-149789                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149789
-
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
-
-
-Mail::Make::Entity versions before 0.24.0 for Perl leave an encoded
-copy of every file attachment in the shared temporary directory
-
-Description
+Workarounds
 -----------
-Mail::Make::Entity versions before 0.24.0 for Perl leave an encoded
-copy of every file attachment in the shared temporary directory.
-
-Mail::Make is a strict, fluent MIME email builder.
-
-encode_body writes the base64 or quoted-printable encoding of each
-attachment read from a file to a new temporary file. The file is
-created with mode 0666 less the umask, which is world-readable under
-the common umask 022, and is never removed.
-
-Local users can read the attachments an application sends, after the
-message has been sent.
-
-Problem types
--------------
-- CWE-378 Creation of Temporary File With Insecure Permissions
-- CWE-459 Incomplete Cleanup
+For deployments that cannot upgrade to CHI 0.63, encode every key as
+UTF-8 before passing it to CHI.
 
 Solutions
 ---------
-Upgrade to Mail-Make v0.24.0 or later.
+Upgrade to CHI 0.63 or later. Clear persistent caches or switch to a
+new namespace before upgrading.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
-
-
-========================================================================
-CVE-2026-149790                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-149790
-
-   Distribution:  Mail-Make
-       Versions:  before 0.24.0
-       MetaCPAN:  https://metacpan.org/dist/Mail-Make
-       VCS Repo:  https://gitlab.com/deguest/Mail-Make
-
-
-Mail::Make::Entity versions before 0.24.0 for Perl allow an attachment
-filename to add Content-Type parameters
-
-Description
------------
-Mail::Make::Entity versions before 0.24.0 for Perl allow an attachment
-filename to add Content-Type parameters.
-
-Mail::Make is a strict, fluent MIME email builder.
-
-build copies the filename into the Content-Type name parameter, and a
-value already wrapped in double quotes is written unescaped. The
-filename "invoice.pdf"; name="invoice.exe" produces a second name
-parameter.
-
-An attacker who chooses an attachment filename can add a name or name*
-parameter with a different extension, or a charset parameter.
-
-Problem types
--------------
-- CWE-116 Improper Encoding or Escaping of Output
-
-Solutions
----------
-Upgrade to Mail-Make v0.24.0 or later.
-
-References
-----------
-https://metacpan.org/release/JDEGUEST/Mail-Make-v0.24.0/changes
+https://github.com/jonswar/perl-chi/commit/8c988a9da5a62db9c64c9cd9ef57f751560ec941.patch
+https://metacpan.org/release/ASB/CHI-0.63/changes
 
