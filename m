@@ -1,33 +1,37 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/18
-Message-ID: <e1aa34bc-7296-6ce5-44ca-847175ce40f9@apache.org>
-Date: Thu, 24 Dec 2026 12:57:18 +0000
-From: Arnout Engelen <engelen@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-159126: Apache Commons Lang: ExceptionUtils.getRootCauseStackTrace injection 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/13
+Message-ID: <87ik0jt0f9.fsf@melete.silentflame.com>
+Date: Thu, 24 Dec 2026 10:53:14 +0000
+From: Sean Whitton <spwhitton@...hitton.name>
+To: Florian Weimer <fweimer@...hat.com>
+Cc: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>, Harsh Banshpal <banshpalharsh@...il.com>, Eli Zaretskii <eliz@....org>, Dmitry Gutov <dgutov@...dex.ru>, Vincent Belaïche <vincent.b.1@...mail.fr>
+Subject: Re: Two Emacs arbitrary code execution vulnerabilities
 Content-Type: text/plain; charset=utf-8
 
-Severity: low 
+Florian Weimer [23/Dec  2:21pm +01] wrote:
+> * Sean Whitton:
+>
+>> Harsh Banshpal discovered two arbitrary code execution vulnerabilities
+>> in Emacs.
+>>
+>> (1) CVE-2026-155801
+>>
+>>     Arbitrary code execution if the user opens a specially crafted SES
+>>     (Simple Emacs Spreadsheet) file.
+>>     The file does not need to have any particular extension.
+>>     This is the same class of problems as CVE-2026-149590.
+>>
+>>     Probably affects Emacs 25.2 and newer (not rigorously confirmed).
+>
+> I assume the issue here is format detection based on mode lines that
+> makes it impossible to tell by the file extension that something strange
+> is going on?
+>
+> Would it make sense to restrict auto-loading for mode lines by default?
 
-Affected versions:
+That would be a large loss of functionality, so I think a lot of people
+would toggle it back on.  I wouldn't say the problem is really the
+automatic mode activation, tbh.
 
-- Apache Commons Lang before 3.22.0
-- Apache Commons Lang: all versions
-
-Description:
-
-Improper neutralization of internal special elements vulnerability in Apache Commons Lang. An attacker that could influence the exception message of an exception formatted with ExceptionUtils.getRootCauseStackTrace could trick it into showing invalid frames and dropping valid frames.
-
-
-
-This issue affects Apache Commons Lang: before 3.22.0.
-
-
-
-Users are recommended to upgrade to version 3.22.0 or later, which fix the issue.
-
-References:
-
-https://commons.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-159126
-
+-- 
+Sean Whitton
