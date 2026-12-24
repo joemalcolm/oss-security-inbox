@@ -1,58 +1,50 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/23
-Message-ID: <20261224223608.h1JyGiE4@steffen%sdaoden.eu>
-Date: Thu, 24 Dec 2026 23:36:08 +0100
-From: Steffen Nurpmeso <steffen@...oden.eu>
-To: oss-security@...ts.openwall.com
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/26
+Message-ID: <f5365a96-8727-4dd9-ab70-4aa57a15df45@pipping.org>
+Date: Thu, 24 Dec 2026 23:56:49 +0100
+From: Sebastian Pipping <sebastian@...ping.org>
+To: oss-security@...ts.openwall.com, Michal Zalewski <lcamtuf@...edump.cx>
+Cc: cschaez@...gle.com, team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
 Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-Christoph Anton Mitterer wrote in
- <cd7757a9e2b401baf9cabfdfdf83961cfe00e8a2.camel@...entia.org>:
- |Hey.
- |
- |
- |Can anything be said on how likely an actual compromise is?
- |
- |
- |As far as I can see, this doesn’t allow for any direct RCE (or calling
- |home to some C&C server or so).
- |
- |It seems this would require the adversary to already have some local
- |account or somehow else be able to create a /tmp/anacron-XXXXXXX file,
- |right?
- |
- |
- |In other words... there’s good chances that one is actually safe,
- |unless one was compromised somehow else (or had some service running
- |that allowed an attacker control over /tmp/anacron-XXXXXXX).
- |So in that scenario, it would be "merely" like a privilege escalation.
- |
- |
- |Or do I miss anything?
- |
- |
- |Other than for concealing it better, it seems a bit unexpected that
- |someone sneaks in such backdoor, without direct remote exploitability.
+On 12/24/26 23:27, Michal Zalewski wrote:
+> What I honestly find more puzzling than the backdoor itself is that
+> this was accepted by the maintainer when it's such a weird,
+> out-of-place feature to add. I almost wonder if it's a serious case of
+> not paying attention or if the maintainer account was compromised too.
 
-With squirrels you never know -- these are terrible animals.
+The way I read https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1120956
+a person named Henri P was stating…
 
-But congratulations that you made it through this convoluted code
-in that webinterface, and that on Christmas.
-I guess he couldn't believe he really got that help string
-through, and all that.  And continued data flow after the error
-was taken.
+  "The big issue is that anacron can't detect if a script
+   changed after it was added as a job. Please add this feature to at
+   least make the error messages more clear."
 
- |Perhaps some targeted attack on someone (perhaps even Debian itself)
- |specifically?
+…and later:
 
-I thought too .. did they run a checksum check on all files in
-a "big" installation.  I presumed they would have said it if they
-would have found something that matches...
+  "Regardless, I can save you some time. I have a great idea for how to
+   fix the error messages and scripts changing and my proof of concept is
+   almost there! I'll send you the finalised patch later."
 
---steffen
-|
-|Der Kragenbaer,                The moon bear,
-|der holt sich munter           he cheerfully and one by one
-|einen nach dem anderen runter  wa.ks himself off
-|(By Robert Gernhardt)
+My understanding is that the patch was sent by mail directly
+because the Debian issue does not show any diff/patch content
+and the change log credits Henri P for the change rather than just the
+report (but that may be my reading).
+
+Are there any statements from Henri P and/or Lance Lin on this issue?
+
+Has anyone talked tu Ubuntu Security? They don't seem to have this
+reverted but still ship with "Add support for checking scripts"
+included.
+
+What I fail to understand why stuff like that is patched downstream
+without getting upstream involved. Part of the answer seems to be that
+upstream on SourceForge looks dead.
+
+Best
+
+
+
+Sebastian
+
