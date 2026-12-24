@@ -1,37 +1,41 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/13
-Message-ID: <87ik0jt0f9.fsf@melete.silentflame.com>
-Date: Thu, 24 Dec 2026 10:53:14 +0000
-From: Sean Whitton <spwhitton@...hitton.name>
-To: Florian Weimer <fweimer@...hat.com>
-Cc: "oss-security@...ts.openwall.com" <oss-security@...ts.openwall.com>, Harsh Banshpal <banshpalharsh@...il.com>, Eli Zaretskii <eliz@....org>, Dmitry Gutov <dgutov@...dex.ru>, Vincent Belaïche <vincent.b.1@...mail.fr>
-Subject: Re: Two Emacs arbitrary code execution vulnerabilities
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/21
+Message-ID: <cd7757a9e2b401baf9cabfdfdf83961cfe00e8a2.camel@scientia.org>
+Date: Thu, 24 Dec 2026 23:18:01 +0100
+From: Christoph Anton Mitterer <calestyo@...entia.org>
+To: oss-security@...ts.openwall.com
+Cc: cschaez@...gle.com, team@...urity.debian.org
+Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-Florian Weimer [23/Dec  2:21pm +01] wrote:
-> * Sean Whitton:
->
->> Harsh Banshpal discovered two arbitrary code execution vulnerabilities
->> in Emacs.
->>
->> (1) CVE-2026-155801
->>
->>     Arbitrary code execution if the user opens a specially crafted SES
->>     (Simple Emacs Spreadsheet) file.
->>     The file does not need to have any particular extension.
->>     This is the same class of problems as CVE-2026-149590.
->>
->>     Probably affects Emacs 25.2 and newer (not rigorously confirmed).
->
-> I assume the issue here is format detection based on mode lines that
-> makes it impossible to tell by the file extension that something strange
-> is going on?
->
-> Would it make sense to restrict auto-loading for mode lines by default?
+Hey.
 
-That would be a large loss of functionality, so I think a lot of people
-would toggle it back on.  I wouldn't say the problem is really the
-automatic mode activation, tbh.
 
--- 
-Sean Whitton
+Can anything be said on how likely an actual compromise is?
+
+
+As far as I can see, this doesn’t allow for any direct RCE (or calling
+home to some C&C server or so).
+
+It seems this would require the adversary to already have some local
+account or somehow else be able to create a /tmp/anacron-XXXXXXX file,
+right?
+
+
+In other words... there’s good chances that one is actually safe,
+unless one was compromised somehow else (or had some service running
+that allowed an attacker control over /tmp/anacron-XXXXXXX).
+So in that scenario, it would be "merely" like a privilege escalation.
+
+
+Or do I miss anything?
+
+
+Other than for concealing it better, it seems a bit unexpected that
+someone sneaks in such backdoor, without direct remote exploitability.
+Perhaps some targeted attack on someone (perhaps even Debian itself)
+specifically?
+
+
+Thanks,
+Chris.
