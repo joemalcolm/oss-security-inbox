@@ -1,61 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/7
-Message-ID: <36f3401c-a8cf-47c8-922f-9c2c17bc9f2f@cpansec.org>
-Date: Thu, 24 Dec 2026 00:52:05 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/24/9
+Message-ID: <80a44e8d-8d55-48ba-b5ed-61c71c811f6e@cpansec.org>
+Date: Thu, 24 Dec 2026 00:57:26 +0000
 From: Robert Rothenberg <rrwo@...nsec.org>
 To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-149924: HTTP::Promise versions before 0.8.0 for Perl free the headers of a request still in use when cloning it to follow a redirect
+Subject: CVE-2026-158693: URI::Template versions from 0.14_01 before 0.25 for Perl allow checks on template values to be bypassed via NFKC normalization before percent-encoding
 Content-Type: text/plain; charset=utf-8
 
 ========================================================================
-CVE-2026-149924                                      CPAN Security Group
+CVE-2026-158693                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-149924
+         CVE ID:  CVE-2026-158693
 
-   Distribution:  HTTP-Promise
-       Versions:  before 0.8.0
-       MetaCPAN:  https://metacpan.org/dist/HTTP-Promise
-       VCS Repo:  https://gitlab.com/deguest/HTTP-Promise
+   Distribution:  URI-Template
+       Versions:  from 0.14_01 before 0.25
+       MetaCPAN:  https://metacpan.org/dist/URI-Template
+       VCS Repo:  http://github.com/bricas/uri-template
 
 
-HTTP::Promise versions before 0.8.0 for Perl free the headers of a
-request still in use when cloning it to follow a redirect
+URI::Template versions from 0.14_01 before 0.25 for Perl allow checks
+on template values to be bypassed via NFKC normalization before
+percent-encoding
 
 Description
 -----------
-HTTP::Promise versions before 0.8.0 for Perl free the headers of a
-request still in use when cloning it to follow a redirect.
+URI::Template versions from 0.14_01 before 0.25 for Perl allow checks
+on template values to be bypassed via NFKC normalization before
+percent-encoding.
 
-HTTP::Promise is an asynchronous HTTP client that returns promises.
+URI::Template expands URI templates (RFC 6570).
 
-HTTP::Promise::Headers keeps its header list in C memory held by
-HTTP::XSHeaders extension magic. clone deep-copies the whole message,
-then replaces the copy's headers with a fresh copy. With
-Module::Generic before v1.9.0 and Clone 0.48_03 to 0.51, the deep copy
-shares the original's C list, so replacing it frees the list the
-original still uses.
+Variable values and list elements are NFKC-normalized before they are
+percent-encoded. A character with an ASCII compatibility form is
+emitted as that ASCII text, not as its percent-encoded UTF-8 octets.
+U+2025 expands to "..", and fullwidth letters expand to ASCII letters.
+RFC 6570 has no such step.
 
-send clones the request for each redirect, and follows redirects by
-default. A server answering with a redirect leaves the caller's request
-on freed memory, which is freed again when the request is destroyed. On
-a threaded perl the redirect crashes the process.
+An application that checks a value and then expands it sends a
+different value from the one it checked. An attacker can get "..", a
+reserved name or another user's identifier past a check that rejects
+them.
 
 Problem types
 -------------
-- CWE-416 Use After Free
-- CWE-415 Double Free
-
-Workarounds
------------
-For deployments that cannot upgrade HTTP-Promise, upgrade
-Module-Generic to v1.9.0 or later.
+- CWE-180 Incorrect Behavior Order: Validate Before Canonicalize
 
 Solutions
 ---------
-Upgrade to HTTP-Promise v0.8.0 or later.
+Upgrade to URI-Template 0.25 or later.
 
 References
 ----------
-https://metacpan.org/release/JDEGUEST/HTTP-Promise-v0.8.0/changes
+https://github.com/bricas/uri-template/commit/41fd88cb2631e738c7aeaa56fd9be520bedf0cc7.patch
+https://metacpan.org/release/BRICAS/URI-Template-0.25/changes
+https://datatracker.ietf.org/doc/html/rfc6570#section-1.6
 
