@@ -1,54 +1,44 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/5
-Message-ID: <6c17be62-8d57-4037-9f2c-b9a34d4ac610@cpansec.org>
-Date: Sat, 26 Dec 2026 15:13:51 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-160301: Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl expose a stable CSRF token to a BREACH compression oracle
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/1
+Message-ID: <87bj69hs4y.fsf@mid.deneb.enyo.de>
+Date: Sat, 26 Dec 2026 00:12:13 +0100
+From: Florian Weimer <fw@...eb.enyo.de>
+To: Christoph Anton Mitterer <calestyo@...entia.org>
+Cc: oss-security@...ts.openwall.com,  Michal Zalewski <lcamtuf@...edump.cx>, cschaez@...gle.com,  team@...urity.debian.org,  Hanno Böck <hanno@...eck.de>
+Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-160301                                      CPAN Security Group
-========================================================================
+* Christoph Anton Mitterer:
 
-         CVE ID:  CVE-2026-160301
+> On Fri, 2026-12-25 at 09:52 +0400, Loganaden Velvindron wrote:
+>> He appears to be a new developer and he is a debian maintainer and
+>> not yet
+>> a debian developer.
+>
+> I’ve just realised that it’s apparently no longer necessary[0] to
+> actually have physically met some DD and got one’s identity verified.
+>
+> Phew... that does seem rather worrying.
+>
+>
+> Sure, there is no guarantee that knowing a developer’s true identity
+> prevents that from ever turning rogue (and I explicitly do not mean
+> lancelin here), but I’d say it rather makes attacks easier than harder.
 
-   Distribution:  Catalyst-Plugin-CSRFToken
-       Versions:  from 1.001 before 1.100
-       MetaCPAN: https://metacpan.org/dist/Catalyst-Plugin-CSRFToken
-       VCS Repo: https://github.com/jjn1056/Catalyst-Plugin-CSRFToken
+To put that into perspective:
 
+  <https://lists.debian.org/debian-devel/2006/05/msg01393.html>
 
-Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl
-expose a stable CSRF token to a BREACH compression oracle
+I'm not sure if I would have recognized an ID card for the
+Transnational Republic as a non-government ID card.  I don't even know
+which European countries issue national ID cards, and what they look
+like.  It's probably not a legal forgery if the country does not issue
+the type of ID document.
 
-Description
------------
-Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl
-expose a stable CSRF token to a BREACH compression oracle.
+> In particular, it basically takes away any fears of ever being
+> criminally prosecuted.
 
-Catalyst::Plugin::CSRFToken provides CSRF protection for Catalyst
-applications.
-
-csrf_token generates one token per session and form ID and returns the
-same value on every call for that token's lifetime. When a response
-carrying the token also echoes attacker-controlled input and is
-compressed, the chosen values and the resulting compressed lengths form
-a BREACH oracle.
-
-An attacker able to query it can recover the token and pass the CSRF
-check.
-
-Problem types
--------------
-- CWE-204 Observable Response Discrepancy
-- CWE-352 Cross-Site Request Forgery (CSRF)
-
-Solutions
----------
-Upgrade to Catalyst-Plugin-CSRFToken 1.100 or later.
-
-References
-----------
-https://metacpan.org/release/JJNAPIORK/Catalyst-Plugin-CSRFToken-1.100/changes
-
+Cross-border ID verification is hard.  So is cross-border law
+enforcement.  I wouldn't expect planting of dormant backdoors to be
+prosecuted.  *Maybe* if the backdoor is actually abused.  This doesn't
+look like much of a deterrent to me.
