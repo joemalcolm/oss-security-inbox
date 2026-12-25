@@ -1,26 +1,16 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/25/7
-Message-ID: <36071a2f-ebfd-45c1-b183-653555405b0f@arnavs.website>
-Date: Thu, 24 Dec 2026 22:06:20 -0800
-From: Arnav Ahluwalia <arnav@...avs.website>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/25/10
+Message-ID: <CALx_OUCXfEJgT1DWWN_jTXodTSBUiC0Uik5_7a6r75Dbi8Ev+g@mail.gmail.com>
+Date: Fri, 25 Dec 2026 15:59:43 -0700
+From: Michal Zalewski <lcamtuf@...edump.cx>
 To: oss-security@...ts.openwall.com
-Subject: Re: figlet 2.2.5: heap out-of-bounds read in addchar() via crafted FIGfont (.flf) [CVE request]
+Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+> Right. So why does the subject say the backdoor was upstream?
 
-> I would like to report a heap-based out-of-bounds read in figlet and
-> request a CVE. Upstream (github.com/cmatsuoka/figlet) appears
-> unmaintained (no commits in ~6 years), so I am disclosing here.
+I'm assuming because it's effectively maintained by Debian and some
+other distros are effectively using Debian's version as their
+"upstream".
 
-As per https://oss-security.openwall.org/wiki/mailing-lists/oss-security 
-<https://oss-security.openwall.org/wiki/mailing-lists/oss-security#:~:text=archives%2E-,CVE%20Requests>, 
-CVEs can no longer be requested via this mailing list. CVE requests now 
-need to go through MITRE's website.
-
-Sincerely,
-
-Arnav
-
-
-Download attachment "OpenPGP_signature.asc" of type "application/pgp-signature" (237 bytes)
+/mz
