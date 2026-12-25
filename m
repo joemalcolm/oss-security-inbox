@@ -1,44 +1,43 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/1
-Message-ID: <87bj69hs4y.fsf@mid.deneb.enyo.de>
-Date: Sat, 26 Dec 2026 00:12:13 +0100
-From: Florian Weimer <fw@...eb.enyo.de>
-To: Christoph Anton Mitterer <calestyo@...entia.org>
-Cc: oss-security@...ts.openwall.com,  Michal Zalewski <lcamtuf@...edump.cx>, cschaez@...gle.com,  team@...urity.debian.org,  Hanno Böck <hanno@...eck.de>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/2
+Message-ID: <bdf28a76dace8c6a861d1431e3f9e0f8ae858621.camel@scientia.org>
+Date: Sat, 26 Dec 2026 00:34:08 +0100
+From: Christoph Anton Mitterer <calestyo@...entia.org>
+To: Florian Weimer <fw@...eb.enyo.de>
+Cc: oss-security@...ts.openwall.com, Michal Zalewski <lcamtuf@...edump.cx>,  cschaez@...gle.com, team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
 Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-* Christoph Anton Mitterer:
+On Sat, 2026-12-26 at 00:12 +0100, Florian Weimer wrote:
+> To put that into perspective:
+> 
+>   <https://lists.debian.org/debian-devel/2006/05/msg01393.html>
 
-> On Fri, 2026-12-25 at 09:52 +0400, Loganaden Velvindron wrote:
->> He appears to be a new developer and he is a debian maintainer and
->> not yet
->> a debian developer.
->
-> I’ve just realised that it’s apparently no longer necessary[0] to
-> actually have physically met some DD and got one’s identity verified.
->
-> Phew... that does seem rather worrying.
->
->
-> Sure, there is no guarantee that knowing a developer’s true identity
-> prevents that from ever turning rogue (and I explicitly do not mean
-> lancelin here), but I’d say it rather makes attacks easier than harder.
+Well… as I’ve tried to restrict my own point before,… it’s not really
+ensured that verifying the identity does actually improve
+security/trust - it may be merely a subjective feeling.
 
-To put that into perspective:
 
-  <https://lists.debian.org/debian-devel/2006/05/msg01393.html>
+> I'm not sure if I would have recognized an ID card for the
+> Transnational Republic as a non-government ID card.
 
-I'm not sure if I would have recognized an ID card for the
-Transnational Republic as a non-government ID card.  I don't even know
-which European countries issue national ID cards, and what they look
-like.  It's probably not a legal forgery if the country does not issue
-the type of ID document.
+This might be of help:
+https://www.consilium.europa.eu/prado/en/search-by-document-country.html
 
-> In particular, it basically takes away any fears of ever being
-> criminally prosecuted.
+Not that it would be really feasible to actually verify any of this
+during large KSPs.
 
-Cross-border ID verification is hard.  So is cross-border law
-enforcement.  I wouldn't expect planting of dormant backdoors to be
-prosecuted.  *Maybe* if the backdoor is actually abused.  This doesn't
-look like much of a deterrent to me.
+
+> Cross-border ID verification is hard.  So is cross-border law
+> enforcement.  I wouldn't expect planting of dormant backdoors to be
+> prosecuted.  *Maybe* if the backdoor is actually abused.  This
+> doesn't
+> look like much of a deterrent to me.
+
+Hard to say IMO. I’d guess it’s no deterrent at all if the attack is
+state sponsored (any such organisation could simply issue a forged
+passport anyway), but maybe more so for individuals.
+
+
+Cheers,
+Chris.
