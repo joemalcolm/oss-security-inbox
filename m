@@ -1,43 +1,41 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/2
-Message-ID: <bdf28a76dace8c6a861d1431e3f9e0f8ae858621.camel@scientia.org>
-Date: Sat, 26 Dec 2026 00:34:08 +0100
-From: Christoph Anton Mitterer <calestyo@...entia.org>
-To: Florian Weimer <fw@...eb.enyo.de>
-Cc: oss-security@...ts.openwall.com, Michal Zalewski <lcamtuf@...edump.cx>,  cschaez@...gle.com, team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
-Subject: Re: backdoor in upstream anacron since Dec 2025
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/10
+Message-ID: <2cbfe8aa-7e40-0f3b-dfa5-45d8b56dc4fa@apache.org>
+Date: Sat, 26 Dec 2026 15:33:39 +0000
+From: Thomas Wolf <twolf@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-133125: Apache MINA SSHD: Pre-auth OOM 
 Content-Type: text/plain; charset=utf-8
 
-On Sat, 2026-12-26 at 00:12 +0100, Florian Weimer wrote:
-> To put that into perspective:
-> 
->   <https://lists.debian.org/debian-devel/2006/05/msg01393.html>
+Severity: important 
+    CVSS 3.1: 7.5 (high) CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
 
-Well… as I’ve tried to restrict my own point before,… it’s not really
-ensured that verifying the identity does actually improve
-security/trust - it may be merely a subjective feeling.
+Affected versions:
 
+- Apache MINA SSHD before 2.21.0
+- Apache MINA SSHD 3.0.0-M1 before 3.0.0-M8
 
-> I'm not sure if I would have recognized an ID card for the
-> Transnational Republic as a non-government ID card.
+Description:
 
-This might be of help:
-https://www.consilium.europa.eu/prado/en/search-by-document-country.html
-
-Not that it would be really feasible to actually verify any of this
-during large KSPs.
+An out-of-memory condition in component sshd-core of Apache MINA SSHD, versions < 2.21.0 and 3.0.0-M1 to 3.0.0-M7, may lead to pre-auth DoS in SSH servers implemented using the library.
 
 
-> Cross-border ID verification is hard.  So is cross-border law
-> enforcement.  I wouldn't expect planting of dormant backdoors to be
-> prosecuted.  *Maybe* if the backdoor is actually abused.  This
-> doesn't
-> look like much of a deterrent to me.
-
-Hard to say IMO. I’d guess it’s no deterrent at all if the attack is
-state sponsored (any such organisation could simply issue a forged
-passport anyway), but maybe more so for individuals.
 
 
-Cheers,
-Chris.
+Apache MINA SSHD is a library for client- and server-side SSH. A bug in component sshd-core can be triggered by a malicious client and may lead to pre-auth DoS via OOM.
+
+
+
+
+Users are recommended to upgrade to versions 2.21.0 or 3.0.0-M8, which fix this issue.
+
+Credit:
+
+Dickson Wu (SEAL & CertiK) (finder)
+Vontee of Asiainfo-sec (finder)
+
+References:
+
+https://mina.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-133125
+
