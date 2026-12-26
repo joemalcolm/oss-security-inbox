@@ -1,114 +1,108 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/14
-Message-ID: <6c78036e-0bea-4a45-861f-1e0371c12e8a@cpansec.org>
-Date: Sat, 26 Dec 2026 22:12:36 +0000
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/15
+Message-ID: <2822d692-ac17-4a44-a2f2-a03e9d7ea709@cpansec.org>
+Date: Sat, 26 Dec 2026 22:29:29 +0000
 From: Robert Rothenberg <rrwo@...nsec.org>
 To: oss-security@...ts.openwall.com
-Subject: MooX-Cmd for Perl (2 CVEs)
+Subject: Email-MIME-ContentType versions before 1.029 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-160349
-   MooX::Cmd versions before 1.002 for Perl drop empty command line
-   arguments, so an option given an empty value takes the next argument
-   as its value
 
-CVE-2026-160350
-   MooX::Cmd versions before 0.009 for Perl allow argument injection via
-   white space in a command line argument
+CVE-2026-120614
+   Email::MIME::ContentType versions from 1.023 before 1.029 for Perl
+   allow CPU exhaustion via long parameter values when building headers
+
+CVE-2026-120617
+   Email::MIME::ContentType versions before 1.029 for Perl allow CPU
+   exhaustion via headers with many parameters
 
 
 ========================================================================
-CVE-2026-160349                                      CPAN Security Group
+CVE-2026-120614                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-160349
+         CVE ID:  CVE-2026-120614
 
-   Distribution:  MooX-Cmd
-       Versions:  before 1.002
-       MetaCPAN:  https://metacpan.org/dist/MooX-Cmd
-       VCS Repo:  https://github.com/Getty/p5-moox-cmd
+   Distribution:  Email-MIME-ContentType
+       Versions:  from 1.023 before 1.029
+       MetaCPAN:  https://metacpan.org/dist/Email-MIME-ContentType
+       VCS Repo:  https://github.com/rjbs/Email-MIME-ContentType
 
 
-MooX::Cmd versions before 1.002 for Perl drop empty command line
-arguments, so an option given an empty value takes the next argument as
-its value
+Email::MIME::ContentType versions from 1.023 before 1.029 for Perl
+allow CPU exhaustion via long parameter values when building headers
 
 Description
 -----------
-MooX::Cmd versions before 1.002 for Perl drop empty command line
-arguments, so an option given an empty value takes the next argument as
-its value.
+Email::MIME::ContentType versions from 1.023 before 1.029 for Perl
+allow CPU exhaustion via long parameter values when building headers.
 
-MooX::Cmd is an easy Moo way to build command organized CLI apps.
+Email::MIME::ContentType parses and builds MIME Content-Type and
+Content-Disposition headers.
 
-new_with_cmd joins @ARGV with spaces and splits the result on white
-space before the command classes parse their options. An empty string
-leaves only an extra space, so it disappears and the arguments after it
-move up one place. With `report --owner '' --dry_run`, the owner option
-is set to "--dry_run" and the dry_run flag is not set.
+Values are checked for characters that need quoting with a pattern that
+has nested repetition. For a long value with such a character at the
+end, the check takes time quadratic in its length.
 
-An attacker who can supply an empty value to an application that passes
-it to such a command can change the value of that option and suppress
-the argument that follows it.
+An attacker who controls the name of a file that an application
+attaches to a message can keep the process busy for seconds with a name
+of tens of kilobytes.
 
 Problem types
 -------------
-- CWE-88 Improper Neutralization of Argument Delimiters in a Command
-- CWE-230 Improper Handling of Missing Values
+- CWE-1333 Inefficient Regular Expression Complexity
 
 Solutions
 ---------
-Upgrade to MooX-Cmd 1.002 or later.
+Upgrade to Email-MIME-ContentType 1.029 or later.
 
 References
 ----------
-https://metacpan.org/release/GETTY/MooX-Cmd-1.002/changes
-https://github.com/Getty/p5-moox-cmd/commit/b58702dbaa08f06d9694a8517031de42b8861ec1.patch
+https://github.com/rjbs/Email-MIME-ContentType/commit/268db68186840f9407677e2e50e0a41aed1a57c8.patch
+https://metacpan.org/release/RJBS/Email-MIME-ContentType-1.029/changes
 
 
 ========================================================================
-CVE-2026-160350                                      CPAN Security Group
+CVE-2026-120617                                      CPAN Security Group
 ========================================================================
 
-         CVE ID:  CVE-2026-160350
+         CVE ID:  CVE-2026-120617
 
-   Distribution:  MooX-Cmd
-       Versions:  before 0.009
-       MetaCPAN:  https://metacpan.org/dist/MooX-Cmd
-       VCS Repo:  https://github.com/Getty/p5-moox-cmd
+   Distribution:  Email-MIME-ContentType
+       Versions:  before 1.029
+       MetaCPAN:  https://metacpan.org/dist/Email-MIME-ContentType
+       VCS Repo:  https://github.com/rjbs/Email-MIME-ContentType
 
 
-MooX::Cmd versions before 0.009 for Perl allow argument injection via
-white space in a command line argument
+Email::MIME::ContentType versions before 1.029 for Perl allow CPU
+exhaustion via headers with many parameters
 
 Description
 -----------
-MooX::Cmd versions before 0.009 for Perl allow argument injection via
-white space in a command line argument.
+Email::MIME::ContentType versions before 1.029 for Perl allow CPU
+exhaustion via headers with many parameters.
 
-MooX::Cmd is an easy Moo way to build command organized CLI apps.
+Email::MIME::ContentType parses and builds MIME Content-Type and
+Content-Disposition headers. Email::MIME uses it to parse every part of
+a message.
 
-new_with_cmd joins @ARGV with spaces, without quoting, and splits the
-result on white space before it looks for a subcommand and the command
-classes parse their options. A single argument that contains white
-space becomes several. With `report --owner 'bob --admin'`, the owner
-option is set to "bob" and the admin flag is set.
+Each parameter is removed from the front of the header value after it
+has been parsed, and the rest of the value is copied. The time taken is
+quadratic in the number of parameters.
 
-An attacker who can supply an argument value to an application that
-runs such a command can add options or select a different subcommand,
-even when the application passes the arguments as a list without a
-shell.
+An attacker can keep an application that parses a message busy for
+seconds with a message of less than 1 MB.
 
 Problem types
 -------------
-- CWE-88 Improper Neutralization of Argument Delimiters in a Command
+- CWE-407 Inefficient Algorithmic Complexity
 
 Solutions
 ---------
-Upgrade to MooX-Cmd 0.009 or later.
+Upgrade to Email-MIME-ContentType 1.029 or later.
 
 References
 ----------
-https://metacpan.org/release/REHSACK/MooX-Cmd-0.009/changes
-https://github.com/Getty/p5-moox-cmd/commit/0abd26c7a29d6b2d9b225af320891f224194996a.patch
+https://github.com/rjbs/Email-MIME-ContentType/commit/eb1b132cf2663f5648866cad9c82c816ece1bef5.patch
+https://metacpan.org/release/RJBS/Email-MIME-ContentType-1.029/changes
 
