@@ -1,44 +1,42 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/4
-Message-ID: <448a41c3-1693-4e01-a837-2e2c518d032d@thomas-ward.net>
-Date: Fri, 25 Dec 2026 19:06:03 -0500
-From: Thomas Ward <teward@...mas-ward.net>
-To: oss-security@...ts.openwall.com, Sebastian Pipping <sebastian@...ping.org>, Michal Zalewski <lcamtuf@...edump.cx>
-Cc: cschaez@...gle.com, team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
-Subject: Re: backdoor in upstream anacron since Dec 2025
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/11
+Message-ID: <b254a051-873b-f958-7c72-b61575544da7@apache.org>
+Date: Sat, 26 Dec 2026 15:33:43 +0000
+From: Thomas Wolf <twolf@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-145781: Apache MINA SSHD: Server accepts multiple service requests for the same service 
 Content-Type: text/plain; charset=utf-8
 
-Hello.
+Severity: important 
+    CVSS 3.1: 8.1 (high) CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N
 
-On 12/24/26 17:56, Sebastian Pipping wrote:
-> On 12/24/26 23:27, Michal Zalewski wrote:
->> ...
->
-> Has anyone talked tu Ubuntu Security? They don't seem to have this
-> reverted but still ship with "Add support for checking scripts"
-> included.
+Affected versions:
 
-I forwarded your email from yesterday (my time) to the Security email 
-address at Canonical/Ubuntu and got a response at 4AM local time 
-(UTC-5). The Ubuntu Security Team was aware of this and already working 
-on releasing patches, and have made those available to fix this despite 
-the holiday.
+- Apache MINA SSHD before 2.21.0
+- Apache MINA SSHD 3.0.0-M1 before 3.0.0-M8
 
-The Ubuntu Security Team released USN-9926-1 approximately 10 hours ago 
-from the time of this email here - 
-https://ubuntu.com/security/notices/USN-9926-1 - based on Security Team 
-analysis only Ubuntu 26.10 is impacted (see related CVE 
-https://ubuntu.com/security/CVE-2026-159651) and they have released a 
-fixed package version that has removed the malicious changes.
+Description:
 
-The Ubuntu Security Team rapidly moved on this it seems within the past 
-24 hours, as soon as it got forwarded to them. The CVE includes the 
-backdoor information from this list 
-(https://www.openwall.com/lists/oss-security/2026/12/24/12) and has 
-already been patched in Ubuntu 26.10 on the -security pocket of the 
-repositories.
+Improper workflow enforcement in component sshd-core in Apache MINA SSHD, versions <= 2.20.1 and 3.0.0-M1 to 3.0.0-M7 can lead to an SSH server accepting multiple SSH_MSG_SERVICE_REQUESTs for the same SSH service.
 
 
-Thomas Ward, CISSP
-teward@...mas-ward.net
-(and teward@...ntu.com)
+
+
+Apache MINA SSHD is a Java library for client- and server-side SSH. The server may accept multiple SSH_MSG_SERVICE_REQUESTs for an already running service. If that service is the authentication service "ssh_userauth" and authentication has not yet completed, counters for the number of failed log-in attempts and the like are reset. The client can in this way bypass restrictions on the number of failed log-in attempts. If the server additionally uses a org.apache.sshd.server.auth.pubkey.CachingPublicKeyAuthenticator, it is possible for a client to force a sequence of events that in the end allow it to successfully authenticate with its key but with the name of another user.
+
+
+
+
+Users are recommended to upgrade to versions 2.21.0 or 3.0.0-M8, which fix this issue.
+
+Credit:
+
+Özgün Kültekin (wakefield.co) (finder)
+F1Security Team HLML (@HLMLSAMDO) (finder)
+Vontee of Asiainfo-sec (finder)
+
+References:
+
+https://mina.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-145781
+
