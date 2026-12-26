@@ -1,40 +1,34 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/8
-Message-ID: <0b4fdaeb-e692-0f95-559c-77ac3d966dbd@apache.org>
-Date: Sat, 26 Dec 2026 15:33:31 +0000
-From: Thomas Wolf <twolf@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-120321: Apache MINA SSHD: File handle leak on error path in SFTP 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/3
+Message-ID: <CALx_OUD9NqSYXsV92jqZjJNCn_ONRpgpfN06ODSO-OE2B=d_RQ@mail.gmail.com>
+Date: Fri, 25 Dec 2026 17:02:39 -0700
+From: Michal Zalewski <lcamtuf@...edump.cx>
+To: Christoph Anton Mitterer <calestyo@...entia.org>
+Cc: Florian Weimer <fw@...eb.enyo.de>, oss-security@...ts.openwall.com, cschaez@...gle.com,  team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
+Subject: Re: backdoor in upstream anacron since Dec 2025
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
-    CVSS 3.1: 6.5 (medium) CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+> Hard to say IMO. I’d guess it’s no deterrent at all if the attack is
+> state sponsored (any such organisation could simply issue a forged
+> passport anyway), but maybe more so for individuals.
 
-Affected versions:
+Traveling with and physically presenting fake IDs is inherently more
+dangerous for the individual - higher odds of getting caught.
+Intelligence agencies do it, but they do it a lot more reluctantly
+than just inventing fake personas online, which carries ~0 risk.
 
-- Apache MINA SSHD 1.0.0 before 2.21.0
-- Apache MINA SSHD 3.0.0-M1 before 3.0.0-M8
+More generally, though, I think it might be prudent to have checks and
+balances that extend for longer, especially given that an initial
+pattern of good-faith contributions can be now trivially faked with
+LLMs.
 
-Description:
-
-File handle leak on an error path in component sshd-sftp in Apache MINA SSHD versions 1.0.0 to 2.20.1 and 3.0.0-M1 to 3.0.0-M7 can lead to a OS file handle exhaustion.
-
-
-
-
-Apache MINA SSHD is a Java library for client- and server-side SSH. The server-side SFTP support has a file handle leak in an error path that may lead to OS file handle exhaustion for the Java process of the server.
-
+A 10+ year contributor with an uninterrupted pattern of activity is
+probably very low risk, but contributions from relative newcomers or
+accounts with lapses in activity should perhaps get a second pair of
+eyes as a matter of good project hygiene... I don't know if that's on
+the OSS volunteers or the companies that build trillion-dollar
+businesses on top of OSS, but it probably should be happening
+somewhere?
 
 
-
-Users are recommended to upgrade to versions 2.21.0 or 3.0.0-M8, which fix this issue.
-
-Credit:
-
-Wanxin Yin (MegaVector / yaklang.io) (finder)
-
-References:
-
-https://mina.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-120321
-
+/mz
