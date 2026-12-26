@@ -1,42 +1,54 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/11
-Message-ID: <b254a051-873b-f958-7c72-b61575544da7@apache.org>
-Date: Sat, 26 Dec 2026 15:33:43 +0000
-From: Thomas Wolf <twolf@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-145781: Apache MINA SSHD: Server accepts multiple service requests for the same service 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/26/5
+Message-ID: <6c17be62-8d57-4037-9f2c-b9a34d4ac610@cpansec.org>
+Date: Sat, 26 Dec 2026 15:13:51 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-160301: Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl expose a stable CSRF token to a BREACH compression oracle
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
-    CVSS 3.1: 8.1 (high) CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N
+========================================================================
+CVE-2026-160301                                      CPAN Security Group
+========================================================================
 
-Affected versions:
+         CVE ID:  CVE-2026-160301
 
-- Apache MINA SSHD before 2.21.0
-- Apache MINA SSHD 3.0.0-M1 before 3.0.0-M8
-
-Description:
-
-Improper workflow enforcement in component sshd-core in Apache MINA SSHD, versions <= 2.20.1 and 3.0.0-M1 to 3.0.0-M7 can lead to an SSH server accepting multiple SSH_MSG_SERVICE_REQUESTs for the same SSH service.
-
+   Distribution:  Catalyst-Plugin-CSRFToken
+       Versions:  from 1.001 before 1.100
+       MetaCPAN: https://metacpan.org/dist/Catalyst-Plugin-CSRFToken
+       VCS Repo: https://github.com/jjn1056/Catalyst-Plugin-CSRFToken
 
 
+Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl
+expose a stable CSRF token to a BREACH compression oracle
 
-Apache MINA SSHD is a Java library for client- and server-side SSH. The server may accept multiple SSH_MSG_SERVICE_REQUESTs for an already running service. If that service is the authentication service "ssh_userauth" and authentication has not yet completed, counters for the number of failed log-in attempts and the like are reset. The client can in this way bypass restrictions on the number of failed log-in attempts. If the server additionally uses a org.apache.sshd.server.auth.pubkey.CachingPublicKeyAuthenticator, it is possible for a client to force a sequence of events that in the end allow it to successfully authenticate with its key but with the name of another user.
+Description
+-----------
+Catalyst::Plugin::CSRFToken versions from 1.001 before 1.100 for Perl
+expose a stable CSRF token to a BREACH compression oracle.
 
+Catalyst::Plugin::CSRFToken provides CSRF protection for Catalyst
+applications.
 
+csrf_token generates one token per session and form ID and returns the
+same value on every call for that token's lifetime. When a response
+carrying the token also echoes attacker-controlled input and is
+compressed, the chosen values and the resulting compressed lengths form
+a BREACH oracle.
 
+An attacker able to query it can recover the token and pass the CSRF
+check.
 
-Users are recommended to upgrade to versions 2.21.0 or 3.0.0-M8, which fix this issue.
+Problem types
+-------------
+- CWE-204 Observable Response Discrepancy
+- CWE-352 Cross-Site Request Forgery (CSRF)
 
-Credit:
+Solutions
+---------
+Upgrade to Catalyst-Plugin-CSRFToken 1.100 or later.
 
-Özgün Kültekin (wakefield.co) (finder)
-F1Security Team HLML (@HLMLSAMDO) (finder)
-Vontee of Asiainfo-sec (finder)
-
-References:
-
-https://mina.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-145781
+References
+----------
+https://metacpan.org/release/JJNAPIORK/Catalyst-Plugin-CSRFToken-1.100/changes
 
