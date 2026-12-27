@@ -1,52 +1,34 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/27/1
-Message-ID: <4cb3c58c6ed4a33aa4dbc4a212adc61c@bzed.de>
-Date: Sun, 27 Dec 2026 00:48:55 +0100
-From: Bernd Zeimetz <oss-sec@...d.de>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/27/2
+Message-ID: <azGWrxzW8p2SnoiY@256bit.org>
+Date: Sun, 27 Dec 2026 23:52:31 +0100
+From: Christian Brabandt <cb@...bit.org>
 To: oss-security@...ts.openwall.com
-Cc: Christoph Anton Mitterer <calestyo@...entia.org>, Michal Zalewski <lcamtuf@...edump.cx>, cschaez@...gle.com, team@...urity.debian.org, Hanno Böck <hanno@...eck.de>
-Subject: Re: backdoor in upstream anacron since Dec 2025
+Subject: [vim-security] security advisories for Vim
 Content-Type: text/plain; charset=utf-8
 
-On 2026-12-26 00:12, Florian Weimer wrote:
-> * Christoph Anton Mitterer:
-> 
->> On Fri, 2026-12-25 at 09:52 +0400, Loganaden Velvindron wrote:
->>> He appears to be a new developer and he is a debian maintainer and
->>> not yet
->>> a debian developer.
->> 
->> I’ve just realised that it’s apparently no longer necessary[0] to
->> actually have physically met some DD and got one’s identity verified.
->> 
->> Phew... that does seem rather worrying.
->> 
->> 
->> Sure, there is no guarantee that knowing a developer’s true identity
->> prevents that from ever turning rogue (and I explicitly do not mean
->> lancelin here), but I’d say it rather makes attacks easier than 
->> harder.
-> 
-> To put that into perspective:
-> 
->   <https://lists.debian.org/debian-devel/2006/05/msg01393.html>
-> 
-> I'm not sure if I would have recognized an ID card for the
-> Transnational Republic as a non-government ID card.
+Hi,
 
-Just with the difference that Martin is a well known (although MIA)
-person in the Debian community and I would sign his key without
-even looking at some documents. And you can search for him and
-find his phd and photos and more than enough ways to prove who he is.
+The following vulnerabilities have been fixed in Vim patches 9.2.1606 - 9.2.1611.
+All of those are of MEDIUM severity, except 9.2.1608 which is HIGH.
 
-The DM who "maintains" anacron is rather unknown compared to that.
+9.2.1606: CVE-2026-160590  [MEDIUM] code injection when opening a Ruby file
+  https://github.com/vim/vim/security/advisories/GHSA-7xr8-23mp-36rv
 
-https://nm.debian.org/person/lancelin/
+9.2.1607: CVE-2026-160589  [MEDIUM] code injection when opening a cucumber feature file
+  https://github.com/vim/vim/security/advisories/GHSA-jph8-cmhh-37fc
 
+9.2.1608: CVE-2026-160591  [HIGH] key codes can be set from a modeline, leading to command execution
+  https://github.com/vim/vim/security/advisories/GHSA-f7c2-f595-5frh
 
+9.2.1609: CVE-2026-160592  [MEDIUM] command execution via backticks in a directory name
+  https://github.com/vim/vim/security/advisories/GHSA-jjw7-3x6c-rj82
 
--- 
-  Bernd Zeimetz                            Debian GNU/Linux Developer
-  http://bzed.de                                http://www.debian.org
-  GPG Fingerprint: ECA1 E3F2 8E11 2432 D485  DD95 EB36 171A 6FF9 435F
+9.2.1610: CVE-2026-160593  [MEDIUM] command injection via remote and marked file names in netrw
+  https://github.com/vim/vim/security/advisories/GHSA-fp5m-83jm-j4j8
 
+9.2.1611: CVE-2026-160641  [MEDIUM] code execution via gf on a crafted Vim import line
+  https://github.com/vim/vim/security/advisories/GHSA-5q3g-mrj2-w34q
+
+Best,
+Christian
