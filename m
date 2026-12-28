@@ -1,49 +1,49 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/13
-Message-ID: <CA+v+6sH8h0VNV_1CkCiGXb-D-hDGLwqQjZu3gy4XxjMSDSzayQ@mail.gmail.com>
-Date: Mon, 28 Dec 2026 13:48:07 +0100
-From: Arturo Bernal <abernal@...che.org>
-To: httpclient-users@...apache.org, announce@...che.org, dev@...apache.org,  security@...che.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-137904: Apache HttpComponents Core: HTTP/2 rapid-reset protection bypassed via server-triggered stream resets
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/18
+Message-ID: <7f9c2876-e416-7c85-faf1-5e65a94a5ca9@apache.org>
+Date: Mon, 28 Dec 2026 05:20:11 +0000
+From: Jean-Baptiste Onofré <jbonofre@...che.org>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-149701: Apache Karaf: A viewer-only console user installs and starts arbitrary bundles with feature repo-add feature refresh (feature refresh has no command ACL) 
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate
+Severity: important 
 
 Affected versions:
 
-- Apache HttpComponents Core 5.5
+- Apache Karaf 4.2.0 before 4.4.14
+- Apache Karaf 4.5.0 before 4.5.1
 
 Description:
 
-HttpCore 5.5 added a per-connection limit on rapid HTTP/2 stream
-resets (commit 930711091) to defend against the rapid-reset class of
-denial-of-service attack (CVE-2023-44487). The limit was only
-consulted when the peer sent RST_STREAM. A remote, unauthenticated
-client could get the same effect without ever sending RST_STREAM: open
-a stream, then send a frame that makes the server reset the stream
-itself, for example WINDOW_UPDATE with a zero increment. That path,
-and other server-triggered reset paths attributable to the peer (such
-as WINDOW_UPDATE overflow, DATA or HEADERS received after END_STREAM,
-a content-length mismatch, malformed headers, undecodable content, a
-self-dependent PRIORITY frame), called stream reset directly without
-charging the limiter. SETTINGS_MAX_CONCURRENT_STREAMS did not help,
-since each stream was freed as soon as it was reset. On one
-connection, 300,000 request/reset cycles were completed in 1.8 seconds
-with no GOAWAY, against 136 before the connection was closed when
-using the counted, client-sent RST_STREAM path.
+The default ACL for the feature console commands lets users with the viewer role run feature:repo-add, and doesn't restrict feature:refresh. A features repository can redefine a feature that is already installed, using the same name and version. An authenticated user with only the viewer and ssh roles can add such a repository and run feature:refresh. Karaf then reprovisions the installed features against the redefined feature, and installs and starts bundles chosen by that user. The same happens the next time an administrator installs or uninstalls a feature. The user gets code execution in the Karaf JVM, which the default ACLs reserve to the admin role (feature:install). This is a different issue from CVE-2026-130808 and CVE-2026-124615, which covered feature:requirement-add and feature:requirement-remove.
 
-Mitigation:
 
-Upgrade to Apache HttpComponents Core 5.5.1, which charges local
-stream resets provoked by the peer against the same rapid-reset limit
-as client-sent RST_STREAM.
+Users are recommended to upgrade to Karaf version 4.4.14 or 4.5.1, which fixes the issue. The fix changes the default etc/org.apache.karaf.command.acl.feature.cfg, so installations that keep their existing etc folder must also apply the workaround.
+
+
+
+
+The workaround is to update etc/org.apache.karaf.command.acl.feature.cfg adding:
+
+
+
+
+refresh = admin
+
+repo-add = admin
+
+
+
+
+and remove the repo-add[/.*[-][i].*/] = admin and repo-add = viewer lines. Only deployments that give console access to users without the admin role are exposed.
 
 Credit:
 
-Aleksandar Djordjevic, who reported this issue.
+F1Security Team HLML (@HLMLSAMDO) (reporter)
 
 References:
 
-https://github.com/apache/httpcomponents-core/commit/1dd31aad5398ec41fcfc888780216c22e8e28c94
-https://hc.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-137904
+https://karaf.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-149701
+
