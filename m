@@ -1,77 +1,46 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/3
-Message-ID: <CAH067RkAmsZkymu089jzp5D7_uwnvzi+gg_vab6sD6mA9SamxA@mail.gmail.com>
-Date: Mon, 28 Dec 2026 12:59:08 +0100
-From: Jarek Potiuk <potiuk@...che.org>
-To: oss-security@...ts.openwall.com
-Cc: security <security@...che.org>
-Subject: Apache Airflow providers: 11 CVEs fixed in recent provider releases
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/11
+Message-ID: <CA+v+6sFQh+szd=F=67f76_KfUUYgf-szkR=Miv2ZKPL==byPOw@mail.gmail.com>
+Date: Mon, 28 Dec 2026 13:48:30 +0100
+From: Arturo Bernal <abernal@...che.org>
+To: httpclient-users@...apache.org, announce@...che.org, dev@...apache.org,  security@...che.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-135460: Apache HttpClient: SpkiPinningClientTlsStrategy matches pins against any certificate sent by the peer
 Content-Type: text/plain; charset=utf-8
 
-The 11 vulnerabilities below are fixed in Apache Airflow provider
-packages. Each was announced on 27 December 2026 on
-announce@...che.org and users@...flow.apache.org. Each entry gives the
-ASF rating, the title, the affected versions of the package and a link
-to the full announcement.
+Severity: moderate
 
-CVE-2026-137445 moderate Keycloak auth manager: default roles let
-Viewer read audit logs, Variables and Connections
-  apache-airflow-providers-keycloak 0.7.2 before 0.15.0
-  https://lists.apache.org/thread/mn54gd3k5b0t6hhnvj2v82wb336zl3kb
+Affected versions:
 
-CVE-2026-137658 moderate Keycloak auth manager: refresh-token cookie
-not bound to the Airflow session identity
-  apache-airflow-providers-keycloak 0.10.0 before 0.14.0
-  https://lists.apache.org/thread/61c4t5zxsxst407sn1288ophdfgjpd0o
+- Apache HttpClient 5.6 through 5.6.5
+- Apache HttpClient 5.7-alpha1, 5.7-beta1
 
-CVE-2026-146869 low CeleryExecutor: scheduler decodes
-worker-writable result-backend data
-  apache-airflow-providers-celery 3.3.0 before 4.1.0
-  https://lists.apache.org/thread/f3qo3yrsvks4lw5oh4cb0mlhnlpw4orb
+Description:
 
-CVE-2026-146871 low No TLS hostname verification for the RabbitMQ broker
-  apache-airflow-providers-celery 3.3.0 before 4.1.0
-  https://lists.apache.org/thread/2fh3n8ht0vk5rj2ldy03pjwyk3omtchv
+SpkiPinningClientTlsStrategy matched a configured SPKI pin against
+every certificate returned by SSLSession.getPeerCertificates(), not
+only the peer's end-entity (leaf) certificate that the handshake
+signature actually authenticates. An attacker holding a certificate
+the client's trust manager accepts for the host could append the
+pinned certificate itself (public data, no private key needed) to the
+chain it sends, and the pin check would wrongly match it. This defeats
+the purpose of SPKI pinning as a defense against a wrongly issued or
+otherwise compromised certificate.
 
-CVE-2026-146883 low ClickHouseHook: a null verify saved from the UI
-form disables TLS certificate verification
-  apache-airflow-providers-clickhousedb 1.0.0 before 2.0.0
-  https://lists.apache.org/thread/tlsz9pkz4g9tn4c9kyctqnw36ncd8lvc
+Mitigation:
 
-CVE-2026-146884 low YDBHook: connection password sent without TLS
-even for grpcs hosts
-  apache-airflow-providers-ydb 1.0.0 before 2.6.2
-  https://lists.apache.org/thread/zbfg0lcjv7slpsm68zp1n8vw04b3l55n
+Upgrade to Apache HttpClient 5.6.6 or 5.7, which restricts pin
+matching to the peer's leaf certificate. This is a behavioral change:
+a pin configured for an intermediate or CA certificate no longer
+matches and such connections now fail closed. Replace any non-leaf pin
+with the corresponding leaf-key pin before upgrading.
 
-CVE-2026-146890 moderate Hostname substring check sends the
-google_cloud_default token to any broker
-  apache-airflow-providers-apache-kafka 1.8.0 before 3.2.0
-  https://lists.apache.org/thread/woy68wcrr464k369jpv8byy2to4z37br
+Credit:
 
-CVE-2026-149383 moderate Teradata TdLoadOperator: unquoted
-tdload_options allow command injection on the SSH host
-  apache-airflow-providers-teradata 3.4.0 before 3.7.3
-  https://lists.apache.org/thread/7x6vv5hwwotcko14p97tlfgzxjcz061g
+Mohammed Hassan (Hsnmohd), who reported this issue.
 
-CVE-2026-149384 moderate GCSToSambaOperator path traversal via
-backslashes in GCS object names
-  apache-airflow-providers-samba before 4.15.0
-  https://lists.apache.org/thread/on03tqqwghmlgo0kdv0hqw90jsfclxqr
+References:
 
-CVE-2026-149385 low GCS and S3 to Azure Blob transfers: path
-traversal via source object names
-  apache-airflow-providers-microsoft-azure before 15.6.0
-  https://lists.apache.org/thread/w760kk38rfrxz4zlw21g27hxxlbl45zk
-
-CVE-2026-149386 low Snowflake COPY INTO operator: SQL injection via
-backslashes in file names
-  apache-airflow-providers-snowflake before 6.22.1
-  https://lists.apache.org/thread/ny8ny0pjz0p7gzctf20o0zykr95rx61n
-
-CVE-2026-137658, CVE-2026-149384 and CVE-2026-149386 complete earlier
-fixes (CVE-2026-76186, CVE-2026-49818 and CVE-2025-50213), so users
-who upgraded for those need to upgrade again. For CVE-2026-137445,
-also re-run "airflow keycloak-auth-manager create-permissions" after
-upgrading.
-
-Jarek Potiuk, for the Apache Airflow PMC
+https://github.com/apache/httpcomponents-client/commit/de9ae1e37e4d11fa0ff04bbc4d6d62e2d09402ab
+https://github.com/apache/httpcomponents-client/pull/933
+https://hc.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-135460
