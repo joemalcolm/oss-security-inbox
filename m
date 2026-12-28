@@ -1,41 +1,44 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/16
-Message-ID: <6ef4ccba-7842-8739-e31e-14d6df747851@apache.org>
-Date: Mon, 28 Dec 2026 05:19:25 +0000
-From: Jean-Baptiste Onofré <jbonofre@...che.org>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-146959: Apache Karaf: Viewer can persist shell aliases that run with other users' roles 
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/12
+Message-ID: <CA+v+6sGv-pu33z-G1aboeHv_cMENWM5obZiR51quFVD3z=VApg@mail.gmail.com>
+Date: Mon, 28 Dec 2026 13:48:19 +0100
+From: Arturo Bernal <abernal@...che.org>
+To: httpclient-users@...apache.org, announce@...che.org, dev@...apache.org,  security@...che.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-135461: Apache HttpClient: SpkiPinningClientTlsStrategy pinning bypass via trailing-dot hostname
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Severity: moderate
 
 Affected versions:
 
-- Apache Karaf before 4.4.14
-- Apache Karaf 4.5.0 before 4.5.1
+- Apache HttpClient 5.6 through 5.6.5
+- Apache HttpClient 5.7-alpha1, 5.7-beta1
 
 Description:
 
-The shell:alias command has no entry in the default shell command ACL. Its --persist option appends the given text, unchecked, to etc/shell.init.script. Every new console session (SSH, client or local console) runs that script with the roles of the user who opens the session. An authenticated user with only the viewer and ssh roles can therefore add commands to the script, or redefine a default alias, so that they run with the roles of the next administrator who opens a console session. This gives the viewer the effect of commands reserved to the admin role, such as shell:exec, which runs operating system commands.
+SpkiPinningClientTlsStrategy did not normalize a trailing dot in the
+hostname (the absolute, fully-qualified form, e.g. "api.example.com.")
+before matching it against configured SPKI pin patterns. The
+underlying TLS hostname verification treats the trailing-dot form as
+the same host as the dotless form, but the pin pattern was matched
+literally. An application that connected using the trailing-dot form,
+directly or because something upstream appended it, would find no
+matching pin rule for that host, and pin enforcement was silently
+skipped, falling back to ordinary CA trust for that connection instead
+of failing closed.
 
+Mitigation:
 
-Users are recommended to upgrade to version 4.5.1 or 4.4.14, which fixes the issue. An upgrade keeps the existing etc files, so administrators of existing installations should also add the following rules to etc/org.apache.karaf.command.acl.shell.cfg:
-
-
-
-
-alias[/.*(-p|--persist).*/] = admin
-alias = viewer
-
-
-Alternatively, they can set karaf.secured.command.compulsory.roles=admin in etc/system.properties.
+Upgrade to Apache HttpClient 5.6.6 or 5.7, which normalizes the
+trailing dot on both the hostname and the pin pattern before matching.
 
 Credit:
 
-Mansoor Ahmad (wict0rious) (reporter)
+Javid Khan, who reported this issue and contributed the fix.
 
 References:
 
-https://karaf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-146959
-
+https://github.com/apache/httpcomponents-client/commit/306a1e3b8194b5bf7579efa1001206163346050c
+https://github.com/apache/httpcomponents-client/pull/902
+https://hc.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-135461
