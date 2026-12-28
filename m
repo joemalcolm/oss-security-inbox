@@ -1,58 +1,32 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/2
-Message-ID: <CAAULCWur9wd9CwVdTHWnXAj2xOtHeQwhRMkfWMySJr_DwRod_w@mail.gmail.com>
-Date: Mon, 28 Dec 2026 20:31:46 +0900
-From: Mineyuki KIMOTO <tadwgpai@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/17
+Message-ID: <5edadc03-8d66-16bd-ec60-f1defbfd2c69@apache.org>
+Date: Mon, 28 Dec 2026 05:19:47 +0000
+From: Jean-Baptiste Onofré <jbonofre@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-157519 (Linux perf): perf_event_paranoid=3 does not help on Rocky Linux 10
+Subject: CVE-2026-146961: Apache Karaf: Viewer can write feature bundles into the Karaf installation 
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+Severity: important 
 
-CVE-2026-157519 lets an unprivileged user test the contents of kernel
-memory through perf tracepoint filters. The CVE description says this
-works even with perf_event_paranoid=2. It is fixed in 6.12.123,
-6.18.69, 7.3.10 and 7.4.
+Affected versions:
 
-As of 2026-12-28 I see no fix for Rocky Linux 10: the changelog of the
-current kernel, 6.12.0-264.29.1.el10_3, does not list one, nor does the
-CentOS Stream 10 changelog up to 6.12.0-300.el10. With the holidays
-ahead, some hosts may stay exposed for a while.
+- Apache Karaf before 4.4.14
+- Apache Karaf 4.5.0 before 4.5.1
 
-Some sites advise setting kernel.perf_event_paranoid to 3. That level
-is a Debian/Ubuntu patch. On Rocky Linux 10 I set it to 3 and 4, and an
-unprivileged user could still call perf_event_open().
+Description:
 
-What I found on Rocky Linux 10:
+The feature:export-bundles command has no entry in the default feature command ACL. It copies the bundles of a feature into a directory chosen by the caller, with the file system permissions of the Karaf process. An authenticated user with only the viewer and ssh roles can therefore write bundles into the Karaf installation, for instance the hot deployment deploy folder. This has the same effect as feature:install, which is reserved to the admin role: the viewer can install and run code in Karaf.
 
-- Podman's default seccomp profile refuses perf_event_open() in
-  containers.
-- With SELinux in enforcing mode, login users are unconfined_t by
-  default and can still call it. Users mapped to user_u cannot, but
-  they also lose sudo, su, listening on TCP ports and rootless podman.
-- Users who can use rootless podman, staff_u included, can still call
-  it through "podman unshare" or "runcon -t container_runtime_t".
 
-So this matters mostly for hosts with local users who are not fully
-trusted, or where a compromised service could run code as an
-unprivileged user outside a container.
+Users are recommended to upgrade to version 4.5.1 or 4.4.14, which fixes the issue. An upgrade keeps the existing etc files, so administrators of existing installations should also add export-bundles = admin to etc/org.apache.karaf.command.acl.feature.cfg. Alternatively, they can set karaf.secured.command.compulsory.roles=admin in etc/system.properties.
 
-For hosts that cannot update yet, a small BPF LSM program can refuse
-the call. Mine attaches to the perf_event_open hook and returns -EPERM
-unless the caller is root on the host. It needs "bpf" in the active LSM
-list. The perf command and profilers stop working for other users.
+Credit:
 
-  https://github.com/paijp/lsm-guard
+Mansoor Ahmad (wict0rious) (reporter)
 
-It is new and has seen little use. The kernel side is about 100 lines
-(lsm-guard.bpf.c), so please read it before you load it. If I were you,
-I would give it to an AI and say: "Read this and write me a program
-that does the same." The hook is lsm/perf_event_open. Either way, check
-that an unprivileged user is really refused.
+References:
 
-I have not run an exploit. I only checked that perf_event_open() is
-refused. The code and this message were written with the help of an AI
-(Claude). Corrections are welcome.
+https://karaf.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-146961
 
-Regards,
-paijp
