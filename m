@@ -1,96 +1,610 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/22
-Message-Id: <E1xiGcr-000000002Cq-1nR5@xenbits.xenproject.org>
-Date: Mon, 28 Dec 2026 19:43:21 +0000
-From: Xen.org security team <security@....org>
-To: xen-announce@...ts.xen.org, xen-devel@...ts.xen.org, xen-users@...ts.xen.org, oss-security@...ts.openwall.com
-CC: Xen.org security team <security-team-members@....org>
-Subject: Xen Security Advisory 553 v1 (CVE-2026-161219) - x86: PV emulation may invoke NULL put-FPU hook
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/1
+Message-ID: <df61ab95-6012-438f-8d96-27913c6eb610@cpansec.org>
+Date: Mon, 28 Dec 2026 21:04:07 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: oss-security@...ts.openwall.com
+Subject: Mojolicious for Perl (12 CVEs)
 Content-Type: text/plain; charset=utf-8
 
------BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
+Mojolicious is a real-time web framework.
 
-           Xen Security Advisory CVE-2026-161219 / XSA-553
+CVE-2026-110271
+   Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
+   finish event of WebSockets when data is sent together with the
+   handshake
 
-            x86: PV emulation may invoke NULL put-FPU hook
+CVE-2026-110274
+   Mojolicious::Static versions before 9.51 for Perl send more data than
+   the declared Content-Length for range requests that end at the first
+   byte
 
-ISSUE DESCRIPTION
-=================
+CVE-2026-110276
+   Mojo::DOM versions before 9.51 for Perl write the content of style
+   and script elements unescaped where browsers read it as markup,
+   allowing cross-site scripting through sanitized HTML
 
-PV guests are typically permitted to write to their page tables, with
-those writes being emulated by the hypervisor.  Use of Floating Point Unit
-(FPU, aka x87) instructions to write to page tables is supposed to be
-rejected.  The internal ordering of operations, unfortunately, would then
-result in FPU usage to nevertheless be ended by invoking the respective
-hook.  That hook, for PV page table emulation, is NULL, allowing the guest
-to have code of its own (when placed at the very start of the address
-space) invoked when the SMEP feature is not in use.
+CVE-2026-110277
+   Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
+   processing instructions and DOCTYPE declarations where browsers do,
+   allowing cross-site scripting through sanitized HTML
 
-IMPACT
-======
+CVE-2026-136273
+   Mojo::UserAgent versions before 9.54 for Perl accept truncated
+   responses as complete when the connection is closed early
 
-An unprivileged guest may be able to elevate its privileges to that of
-the host.
+CVE-2026-146559
+   Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU
+   exhaustion via script, style, title and textarea elements in deeply
+   nested HTML
 
-VULNERABLE SYSTEMS
-==================
+CVE-2026-146560
+   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via
+   deeply nested block elements
 
-All Xen versions from 4.11 onwards are vulnerable.  Xen versions 4.10 and
-earlier are not vulnerable.
+CVE-2026-146562
+   Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
+   exhaustion via multipart bodies with many small parts
 
-Only x86 PV guests can leverage this vulnerability.  x86 HVM and PVH
-guests cannot leverage this vulnerability.  Arm systems are unaffected.
+CVE-2026-146563
+   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via
+   large documents matched against :nth-child, :has and sibling
+   selectors
 
-MITIGATION
-==========
+CVE-2026-146564
+   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
+   items and table cells in deeply nested HTML
 
-Running x86 PV guests under the PV shim will avoid the vulnerability.
+CVE-2026-160284
+   Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
+   with many unterminated comments or processing instructions
 
-On x86 CPUs with the SMEP feature (Intel Ivy Bridge ~2012, AMD Excavator
-~2015), and where SMEP is enabled (Xen uses SMEP by default when
-available), the severity is downgraded to a Denial of Service.
+CVE-2026-160285
+   Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
+   content of title and textarea elements, allowing cross-site scripting
+   through sanitized HTML
 
-CREDITS
-=======
 
-This issue was discovered by an automated scan run by AMD.  It was
-subsequently reported by Anthropic's OSS-Scanner service.
+========================================================================
+CVE-2026-110271                                      CPAN Security Group
+========================================================================
 
-RESOLUTION
-==========
+         CVE ID:  CVE-2026-110271
 
-Applying the appropriate attached patch resolves this issue.
+   Distribution:  Mojolicious
+       Versions:  before 9.51
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
 
-Note that patches for released versions are generally prepared to
-apply to the stable branches, and may not apply cleanly to the most
-recent release tarball.  Downstreams are encouraged to update to the
-tip of the stable branch before applying these patches.
 
-xsa553.patch           xen-unstable - Xen 4.18.x
-xsa553-4.17.patch      Xen 4.17.x
+Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
+finish event of WebSockets when data is sent together with the
+handshake
 
-$ sha256sum xsa553*
-0cacfaa458247ac068edda13fb806e2b3f3915a10c569cbe7941623892c2d4ca  xsa553.patch
-9bf0975b66f412dc33093e5909373d29fc39098ca49dd387878f7f5f775e622c  xsa553-4.17.patch
-$
+Description
+-----------
+Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
+finish event of WebSockets when data is sent together with the
+handshake.
 
-NOTE REGARDING LACK OF EMBARGO
-==============================
+Mojo::Server::Daemon is a non-blocking HTTP and WebSocket server.
 
-The issue was (also) reported in public.
------BEGIN PGP SIGNATURE-----
+Data that arrives with the handshake request is parsed as a new HTTP
+request, which replaces the WebSocket as the transaction of the
+connection. The WebSocket is then not closed when the connection ends.
 
-iQFABAEBCAAqFiEEI+MiLBRfRHX6gGCng/4UyVfoK9kFAmsyu7AMHHBncEB4ZW4u
-b3JnAAoJEIP+FMlX6CvZhGwH/1GUrn0wlk7uoptIxtBgznCt5I6rxIW+hS02LdCB
-KVzlASYFHuMZdmgrKa1yOHFms/uK9XF3pk1q4kgxJy/8RC+G68YW0cquzsgXszkH
-vFh7bXzgBU9aSB9E9qluJVfvzw7mkwbILlyDR5NiF0/mDLboThuJx2hqgwlDh+2n
-mpbDlmXIAvDNFvUffirkBQJdXnw4prdqLxRjoNpZVS+hvoJaWOL6Wx7aZ4dd1hO3
-b3wVI5Wv+mikoqWP+rkfuO27XW3fDjKIFZgETlMRkOwBlI9wo4G9l+hZFXJqdu/1
-RI/JLx1qZNk5J2R+MaRpboRgRmT67anDg13p3Vg5gmf5qqY=
-=BGlB
------END PGP SIGNATURE-----
+A remote client can make an application that frees resources in a
+finish handler keep them for every such connection.
 
-Download attachment "xsa553.patch" of type "application/octet-stream" (3638 bytes)
+Problem types
+-------------
+- CWE-404 Improper Resource Shutdown or Release
 
-Download attachment "xsa553-4.17.patch" of type "application/octet-stream" (3468 bytes)
+Solutions
+---------
+Upgrade to Mojolicious 9.51 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/d2b9779bb0902a94017f060207cf90eac6d55798.patch
+https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+
+
+========================================================================
+CVE-2026-110274                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-110274
+
+   Distribution:  Mojolicious
+       Versions:  before 9.51
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojolicious::Static versions before 9.51 for Perl send more data than
+the declared Content-Length for range requests that end at the first
+byte
+
+Description
+-----------
+Mojolicious::Static versions before 9.51 for Perl send more data than
+the declared Content-Length for range requests that end at the first
+byte.
+
+Mojolicious::Static serves static files for Mojolicious applications.
+
+For "Range: bytes=0-0" the response declares a length of 1.
+Mojo::Asset::Memory treats an end offset of 0 as no limit, so the whole
+asset is sent. Only assets held in memory are affected, such as files
+in the DATA section of an application.
+
+A reverse proxy that reuses the connection may read the additional data
+as the response to the request of another client.
+
+Problem types
+-------------
+- CWE-444 Inconsistent Interpretation of HTTP Requests
+
+Solutions
+---------
+Upgrade to Mojolicious 9.51 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/0ecee07b959db5b66e97cd9c211c65588bad70bd.patch
+https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+
+
+========================================================================
+CVE-2026-110276                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-110276
+
+   Distribution:  Mojolicious
+       Versions:  before 9.51
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.51 for Perl write the content of style and
+script elements unescaped where browsers read it as markup, allowing
+cross-site scripting through sanitized HTML
+
+Description
+-----------
+Mojo::DOM versions before 9.51 for Perl write the content of style and
+script elements unescaped where browsers read it as markup, allowing
+cross-site scripting through sanitized HTML.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+The content of these elements is stored as raw text and never escaped.
+Browsers parse it as markup inside svg and math elements, and also
+after strip has removed the surrounding style or script element.
+
+An application that removes unwanted elements from untrusted HTML with
+Mojo::DOM does not see the hidden markup, and the output can run
+scripts in the browser of a user.
+
+Problem types
+-------------
+- CWE-79 Improper Neutralization of Input During Web Page Generation
+
+Solutions
+---------
+Upgrade to Mojolicious 9.51 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/44acf866c5fdbf42724d49ebed3f05154991b4ed.patch
+https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+
+
+========================================================================
+CVE-2026-110277                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-110277
+
+   Distribution:  Mojolicious
+       Versions:  before 9.51
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
+processing instructions and DOCTYPE declarations where browsers do,
+allowing cross-site scripting through sanitized HTML
+
+Description
+-----------
+Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
+processing instructions and DOCTYPE declarations where browsers do,
+allowing cross-site scripting through sanitized HTML.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+In HTML documents these tokens are read up to a terminator such as
+"]]>" and written out unchanged. Browsers end them at the first ">", so
+the text after it is markup to a browser but not to Mojo::DOM.
+
+An application that removes unwanted elements from untrusted HTML with
+Mojo::DOM does not see the hidden markup, and the output can run
+scripts in the browser of a user.
+
+Problem types
+-------------
+- CWE-79 Improper Neutralization of Input During Web Page Generation
+
+Solutions
+---------
+Upgrade to Mojolicious 9.51 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/44acf866c5fdbf42724d49ebed3f05154991b4ed.patch
+https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+
+
+========================================================================
+CVE-2026-136273                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-136273
+
+   Distribution:  Mojolicious
+       Versions:  before 9.54
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::UserAgent versions before 9.54 for Perl accept truncated
+responses as complete when the connection is closed early
+
+Description
+-----------
+Mojo::UserAgent versions before 9.54 for Perl accept truncated
+responses as complete when the connection is closed early.
+
+Mojo::UserAgent is a non-blocking HTTP and WebSocket user agent.
+
+A closed connection is only reported as an error if no status line has
+been received. A response cut short in the headers or the body is
+returned without an error, even if it is shorter than its
+Content-Length or its last chunk is missing.
+
+An attacker who can interrupt the connection, including one protected
+by TLS, can make an application use partial data as if it were
+complete.
+
+Problem types
+-------------
+- CWE-754 Improper Check for Unusual or Exceptional Conditions
+
+Solutions
+---------
+Upgrade to Mojolicious 9.54 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/e6d5a54f0eb7209b8895eb135f6428a0c21d85de.patch
+https://metacpan.org/release/SRI/Mojolicious-9.54/changes
+
+
+========================================================================
+CVE-2026-146559                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-146559
+
+   Distribution:  Mojolicious
+       Versions:  from 9.51 before 9.55
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU exhaustion
+via script, style, title and textarea elements in deeply nested HTML
+
+Description
+-----------
+Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU exhaustion
+via script, style, title and textarea elements in deeply nested HTML.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+For each of these start tags the parser checks the ancestors of the
+element for svg and math elements. With many such tags inside deeply
+nested elements, parsing takes time quadratic in the size of the
+document.
+
+An attacker who supplies HTML to an application that parses it can
+block the process for seconds with a document of a few tens of
+kilobytes.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Solutions
+---------
+Upgrade to Mojolicious 9.55 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
+https://metacpan.org/release/SRI/Mojolicious-9.55/changes
+
+
+========================================================================
+CVE-2026-146560                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-146560
+
+   Distribution:  Mojolicious
+       Versions:  before 9.55
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via deeply
+nested block elements
+
+Description
+-----------
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via deeply
+nested block elements.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+A start tag of a block element such as div closes an open p element. To
+find one, the parser checks every ancestor of the current element, so
+parsing takes time quadratic in the nesting depth.
+
+An attacker who supplies HTML to an application that parses it can
+block the process for seconds with a document of less than 100
+kilobytes.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Solutions
+---------
+Upgrade to Mojolicious 9.55 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
+https://metacpan.org/release/SRI/Mojolicious-9.55/changes
+
+
+========================================================================
+CVE-2026-146562                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-146562
+
+   Distribution:  Mojolicious
+       Versions:  before 9.55
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
+exhaustion via multipart bodies with many small parts
+
+Description
+-----------
+Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
+exhaustion via multipart bodies with many small parts.
+
+Mojo::Content::MultiPart parses HTTP multipart content.
+
+An object is created and kept for each part, with no limit on their
+number. A body of many empty parts uses several times the memory of a
+body of the same size with one part.
+
+A remote client can use large amounts of memory in a server with a
+request below the default max_message_size, before it is routed.
+
+Problem types
+-------------
+- CWE-770 Allocation of Resources Without Limits or Throttling
+
+Solutions
+---------
+Upgrade to Mojolicious 9.55 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
+https://metacpan.org/release/SRI/Mojolicious-9.55/changes
+
+
+========================================================================
+CVE-2026-146563                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-146563
+
+   Distribution:  Mojolicious
+       Versions:  before 9.55
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via large
+documents matched against :nth-child, :has and sibling selectors
+
+Description
+-----------
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via large
+documents matched against :nth-child, :has and sibling selectors.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+For selectors that depend on the position of an element, the list of
+its siblings is built again for every candidate. For ":has" the
+descendants of every candidate are searched, and in nested elements
+these overlap. Both take time quadratic in the number of elements.
+
+An application that uses such a selector on HTML from an untrusted
+source can be blocked for seconds by a small document.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Solutions
+---------
+Upgrade to Mojolicious 9.55 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/9a3c3808a86c5affb490d1388f89880249b2343c.patch
+https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
+https://metacpan.org/release/SRI/Mojolicious-9.55/changes
+
+
+========================================================================
+CVE-2026-146564                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-146564
+
+   Distribution:  Mojolicious
+       Versions:  before 9.55
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
+items and table cells in deeply nested HTML
+
+Description
+-----------
+Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
+items and table cells in deeply nested HTML.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+Start tags such as li, dd, td and tr close an open element of the same
+kind. The search for it checks every ancestor up to the enclosing list
+or table, or to the root if there is none, so parsing takes time
+quadratic in the size of the document.
+
+An attacker who supplies HTML to an application that parses it can
+block the process for seconds with a document of a few tens of
+kilobytes.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Solutions
+---------
+Upgrade to Mojolicious 9.55 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
+https://metacpan.org/release/SRI/Mojolicious-9.55/changes
+
+
+========================================================================
+CVE-2026-160284                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-160284
+
+   Distribution:  Mojolicious
+       Versions:  before 9.53
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
+with many unterminated comments or processing instructions
+
+Description
+-----------
+Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
+with many unterminated comments or processing instructions.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+For each "<!--" or "<?" the parser searches the rest of the document
+for the end of the token. When there is none it treats the "<" as text
+and repeats the search at the next one, in time quadratic in their
+number.
+
+An attacker who supplies HTML to an application that parses it can
+block the process for seconds with a document of a few tens of
+kilobytes.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Solutions
+---------
+Upgrade to Mojolicious 9.53 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/7ed67420a47db5da7f1c363a6205ebfab35f6d06.patch
+https://metacpan.org/release/SRI/Mojolicious-9.53/changes
+
+
+========================================================================
+CVE-2026-160285                                      CPAN Security Group
+========================================================================
+
+         CVE ID:  CVE-2026-160285
+
+   Distribution:  Mojolicious
+       Versions:  from 4.90 before 9.50
+       MetaCPAN:  https://metacpan.org/dist/Mojolicious
+       VCS Repo:  https://github.com/mojolicious/mojo
+
+
+Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
+content of title and textarea elements, allowing cross-site scripting
+through sanitized HTML
+
+Description
+-----------
+Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
+content of title and textarea elements, allowing cross-site scripting
+through sanitized HTML.
+
+Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+
+Entities in these elements are decoded when the document is parsed, and
+the decoded text is written out unescaped. An escaped end tag such as
+"&lt;/title&gt;" becomes a real one, and the text after it becomes
+markup.
+
+An application that removes unwanted elements from untrusted HTML with
+Mojo::DOM does not see the hidden markup, and the output can run
+scripts in the browser of a user.
+
+Problem types
+-------------
+- CWE-79 Improper Neutralization of Input During Web Page Generation
+
+Solutions
+---------
+Upgrade to Mojolicious 9.50 or later.
+
+References
+----------
+https://github.com/mojolicious/mojo/commit/da40b9c04e31a530b05ce285fca322e135b3b780.patch
+https://metacpan.org/release/SRI/Mojolicious-9.50/changes
+
+
+
