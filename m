@@ -1,72 +1,607 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/23
-Message-ID: <874ibxyxx6.fsf@gentoo.org>
-Date: Mon, 28 Dec 2026 20:04:21 +0000
-From: Sam James <sam@...too.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/21
+Message-ID: <20261228194908.GA8297@openwall.com>
+Date: Mon, 28 Dec 2026 20:49:08 +0100
+From: Solar Designer <solar@...nwall.com>
 To: oss-security@...ts.openwall.com
-Subject: Fwd: [rsync-announce] rsync 3.5.3 and 3.2.9 released
+Cc: Enxin Xie <linkinstar@...che.org>, Apache Security Team <security@...che.org>
+Subject: Apache Answer: 16 CVEs
 Content-Type: text/plain; charset=utf-8
 
+Hi,
 
--------------------- Start of forwarded message --------------------
-Date: Mon, 28 Dec 2026 19:30:05 +0000
-To: "rsync-announce@...ts.samba.org" <rsync-announce@...ts.samba.org>
-Subject: [rsync-announce] rsync 3.5.3 and 3.2.9 released
-From: Zen Dodd via rsync-announce <rsync-announce@...ts.samba.org>
-Cc: Zen Dodd <mail@...adytao.com>
+Enxin Xie sent us 16 messages disclosing CVEs in Apache Answer early on
+December 28.  I felt this was too many to accept as-is, so I asked for
+them to be combined into one posting.  I just ended up taking care of it
+myself, see below.
 
-
-Hello all,
-
-Rsync 3.5.3 and 3.2.9 have been released. Both fix two security issues in the daemon's "auth users" rules and several bugs which could lose data or stop a transfer.
-
-CVE-2026-155834: a user could skip their own deny or read-only rule by changing the case of their username. This needs a system which ignores case when looking up accounts.
-
-CVE-2026-155835: a group rule could check the wrong account when two accounts share a UID.
-
-Both are rated medium and need a password which the module accepts. They affect 3.1.0 to 3.2.8 and 3.3.0 to 3.5.2. If your daemon uses @group rules in "auth users", please upgrade. Propagation may take some time so they may take a little while to appear across feeds.
-
-3.5.3 also adds several options such as --fuzzy-tree and --ignore-non-existing-directory, adds SHA-256 and SHA-3 transfer checksums and restores the speed of --link-dest, which had been much slower since 3.5.0
-
-3.2.9 is for the 3.2 LTS line. It adds no features and also fixes four regressions in 3.2.8
-
-I'm also hoping to have a larger security release out in the next two to three weeks.
-
-3.5.3 source and signature:
-https://download.samba.org/pub/rsync/src/rsync-3.5.3.tar.gz
-https://download.samba.org/pub/rsync/src/rsync-3.5.3.tar.gz.asc
-
-3.2.9 source and signature:
-https://download.samba.org/pub/rsync/src/rsync-3.2.9.tar.gz
-https://download.samba.org/pub/rsync/src/rsync-3.2.9.tar.gz.asc
-
-Release notes:
-https://download.samba.org/pub/rsync/NEWS#3.5.3
-https://github.com/RsyncProject/rsync/blob/v3.2.9/NEWS.md
-
-Security details:
-https://rsync.samba.org/security.html#s3_5_3
-
-Thank you to Christopher Meng and Zinan Wei for reporting the security issues and to everyone who reported bugs and tested fixes.
-
-Regards,
-Zen Dodd
-
-Kind regards,
-
-Zen Dodd
-Infrastructure, reliability and security
-steadytao.com | github.com/steadytao | LinkedIn
-
-Download attachment "signature.asc" of type "application/pgp-signature" (323 bytes)
-
-_______________________________________________
-rsync-announce mailing list
-rsync-announce@...ts.samba.org
-https://lists.samba.org/mailman/listinfo/rsync-announce
+Alexander
 
 
--------------------- End of forwarded message --------------------
+Subject: CVE-2026-107919: Apache Answer: Improper Authorization in
+ Collection Bookmarks Enables Hidden Question Metadata Disclosure 
+Date: Mon, 28 Dec 2026 04:01:49 +0000
+
+Severity: low 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Authorization bypass through User-Controlled key vulnerability in Apache Answer.
 
 
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An authenticated user can supply the identifier of a hidden or pending question to bookmark it and disclose its title and associated metadata through the personal collection endpoint without authorization.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Hama1cco (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-107919
+
+---
+
+Subject: CVE-2026-108040: Apache Answer: Profile Top Answers Disclose
+ Restricted Question Titles 
+Date: Mon, 28 Dec 2026 04:02:14 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An unauthenticated attacker can query a user's top-answer profile endpoint to disclose the titles of hidden and deleted questions that the user has answered.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Hama1cco (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-108040
+
+---
+
+Subject: CVE-2026-108513: Apache Answer: Unauthorized Question Following
+ Allows Restricted Follow State Modification 
+Date: Mon, 28 Dec 2026 04:02:39 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Authorization bypass through User-Controlled key vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An authenticated user can supply the identifier of a hidden, pending, or deleted question to create a follow relationship and modify its follower count without authorization.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Zer0Gate (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-108513
+
+---
+
+Subject: CVE-2026-113376: Apache Answer: AI semantic search exposes hidden
+ and deleted content 
+Date: Mon, 28 Dec 2026 04:03:00 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer 2.0.1 through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: from 2.0.1 through 2.0.3.
+
+
+
+When AI chat and a VectorSearch plugin are enabled, semantic search did not enforce content visibility checks, allowing authenticated users to retrieve hidden, pending, or deleted question and answer content.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Javier García Herrera (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-113376
+
+---
+
+Subject: CVE-2026-113462: Apache Answer: Restricted Question Metadata
+ Disclosure Through Follower Notifications 
+Date: Mon, 28 Dec 2026 04:03:29 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+Insufficient visibility checks during notification delivery could allow users who previously followed a question to receive notifications disclosing its metadata after they are no longer authorized to access it.
+
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Omar Mousa – Red Team & Security Researcher (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-113462
+
+---
+
+Subject: CVE-2026-115681: Apache Answer: Restricted Question Metadata
+ Disclosure Through User-Controlled List Authorization 
+Date: Mon, 28 Dec 2026 04:04:14 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Authorization bypass through User-Controlled key vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+Insufficient validation of user-controlled question list parameters could allow authenticated users to access titles, description excerpts, and author information of hidden questions, and unauthenticated users to access the same information for pending questions on public sites with content moderation enabled.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+하태훈_2184 (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-115681
+
+---
+
+Subject: CVE-2026-119463: Apache Answer: Session Token Exposure Through
+ Authentication Redirect URLs 
+Date: Mon, 28 Dec 2026 04:04:36 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Use of GET request method with sensitive query strings vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+Authentication callbacks exposed long-lived session tokens in redirect URL query strings, allowing disclosure through URL logging, browser history, or client-side URL collection.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+CN_CoreSteb (AtmoSeq) (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-119463
+
+---
+
+Subject: CVE-2026-119530: Apache Answer: Missing authorization exposes
+ pending and rejected revision content through timeline details 
+Date: Mon, 28 Dec 2026 04:04:56 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Authorization bypass through User-Controlled key vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An authenticated user can access the content of pending or rejected revisions through timeline details without revision-review authorization.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Jason Leng (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-119530
+
+---
+
+Subject: CVE-2026-120402: Apache Answer: Missing visibility checks expose
+ hidden question excerpts through search plugins 
+Date: Mon, 28 Dec 2026 04:07:40 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An unauthenticated user can obtain titles and excerpts of hidden questions through search-plugin results that are not revalidated against the current visibility state.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Javier García Herrera (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-120402
+
+---
+
+Subject: CVE-2026-123643: Apache Answer: Improper visibility filtering
+ exposes pending question metadata in public answer profiles 
+Date: Mon, 28 Dec 2026 04:08:00 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An unauthenticated user can obtain metadata for pending questions through public answer-profile listings that do not enforce the parent question's visibility state.
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+ruimya (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-123643
+
+---
+
+Subject: CVE-2026-128823: Apache Answer: Concurrent notification
+ configuration updates can terminate the service 
+Date: Mon, 28 Dec 2026 04:08:35 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Missing synchronization vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An authenticated user can trigger a service termination by racing notification configuration updates with notification delivery that concurrently accesses an unsynchronized shared map.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+姬珏 (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-128823
+
+---
+
+Subject: CVE-2026-128840: Apache Answer: User-controlled notification
+ webhooks can initiate unintended outbound requests 
+Date: Mon, 28 Dec 2026 04:08:54 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Server-Side request forgery (SSRF) vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An authenticated user could configure an official notification integration to send a server-side request to an unintended destination.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+姬珏 (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-128840
+
+---
+
+Subject: CVE-2026-134938: Apache Answer: Personal reputation history can
+ disclose restricted content 
+Date: Mon, 28 Dec 2026 04:09:13 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Authorization bypass through User-Controlled key vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An unauthenticated request for a user's reputation history could expose details of content that was hidden, pending moderation, or deleted.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+mionorn124 (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-134938
+
+---
+
+Subject: CVE-2026-136737: Apache Answer: Badge award history can disclose
+ restricted question titles 
+Date: Mon, 28 Dec 2026 04:09:46 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through metadata vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+An unauthenticated user could obtain the titles and associated metadata of restricted questions through badge award history due to insufficient content visibility checks.
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+EZO Labs Security (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-136737
+
+---
+
+Subject: CVE-2026-137361: Apache Answer: Personal Vote History Can Disclose
+ Restricted Question and Answer Content 
+Date: Mon, 28 Dec 2026 04:17:10 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Exposure of sensitive information through data queries vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+Insufficient visibility checks in personal vote history could allow authenticated users to access restricted question or answer content associated with their previous votes.
+
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Aditay Kumar (adityasunny06) (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-137361
+
+---
+
+Subject: CVE-2026-156475: Apache Answer: Private Mode Content Remains
+ Accessible After User Center Account Suspension or Deletion 
+Date: Mon, 28 Dec 2026 04:17:29 +0000
+
+Severity: moderate 
+
+Affected versions:
+
+- Apache Answer through 2.0.3
+
+Description:
+
+Missing critical step in authentication vulnerability in Apache Answer.
+
+
+
+This issue affects Apache Answer: through 2.0.3.
+
+
+
+In private mode, insufficient account status validation allows users with existing sessions to continue accessing private content after their accounts have been suspended or deleted in the integrated User Center.
+
+
+
+Users are recommended to upgrade to version 2.0.4, which fixes the issue.
+
+Credit:
+
+Dartagnan Ossama (OssamaStar53) (reporter)
+
+References:
+
+https://answer.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-156475
