@@ -1,50 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/15
-Message-ID: <a7075570-6410-131a-db27-9f09ea3d9d08@apache.org>
-Date: Mon, 28 Dec 2026 05:18:41 +0000
-From: Jean-Baptiste Onofré <jbonofre@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/9
+Message-ID: <CADED=K64kUH6UzDv6bwOfGMUYoPCj2J=5DJXK21-X0iGR--PbQ@mail.gmail.com>
+Date: Mon, 28 Dec 2026 11:55:49 +0000
+From: Steve Hay <steve.m.hay@...glemail.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-139910: Apache Karaf: console file-access built-ins are not restricted by RBAC 
+Subject: CVE-2026-154397: Apache Perl: Apache2::Status: shell command injection in the dot pipe (noh_b_graph)
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Severity: moderate
 
 Affected versions:
 
-- Apache Karaf 4.5.0
-- Apache Karaf through 4.4.13
+- Apache Perl 1.99_09 through 2.0.14
 
 Description:
 
-Apache Karaf registers a number of Gogo shell "POSIX" and built-in commands (cat, grep, sort, head, tail, wc, less, ls, tac, source and history) in the shell command scope. These commands have no entry in the shipped command ACL (etc/org.apache.karaf.command.acl.shell.cfg), and Karaf's command RBAC guard grants access to any command for which no ACL rule matches. As a result, any authenticated user who can open the console, including a user holding only the viewer and ssh roles, can perform operations that are meant to be reserved to the admin role:  *  Read any file the Karaf process can read (cat, grep, sort, head, tail, wc, less, ls, history), including etc/users.properties (passwords are stored in clear text by default), etc/host.key (the SSH server private key), and files outside the Karaf installation directory.
-  *  Fetch arbitrary file:, http: and https: URLs through cat, sort and source, returning the full response to the caller (server-side request forgery).
-  *  Write to arbitrary files through tac and history.
-
-
-By reading the clear-text administrator password from etc/users.properties, a viewer can then authenticate as admin and execute arbitrary code (for example via shell:exec), taking full control of the Karaf instance, writing an arbitrary file (for example dropping a bundle into deploy/ or editing etc/users.properties) achieves the same result directly. This also defeats the restriction introduced in CVE-2026-129959, which prevented non-administrator users from reading these files over SFTP/SCP: the same files remain readable through the console commands above.
+Arbitrary shell command execution vulnerability in Apache Perl.
 
 
 
-MitigationUpgrade to Apache Karaf 4.4.14 or 4.5.1, which restrict these commands to the admin role.
+This issue affects Apache Perl: from 1.99_09 through 2.0.14.
 
 
 
-
-Users who cannot upgrade immediately can mitigate by either:
-
-  *  adding admin rules for these commands to etc/org.apache.karaf.command.acl.shell.cfg, e.g. cat = admin, grep = admin, sort = admin, head = admin, tail = admin, wc = admin, less = admin, ls = admin, tac = admin, source = admin, history = admin, or
-  *  setting karaf.secured.command.compulsory.roles in etc/system.properties to fail closed for commands that have no ACL.
-
-
-In all cases, do not grant console (SSH/JMX) access to users who must not read the server's files, do not expose the SSH or JMX ports to untrusted networks, and consider enabling password encryption (encryption.enabled=true in etc/org.apache.karaf.jaas.cfg). Note that password encryption protects only the stored passwords, not the SSRF, arbitrary-file-read or arbitrary-file-write vectors.
+Users are recommended to upgrade to version 2.0.15, which fixes the issue.
 
 Credit:
 
-Naren Adithya (github.com/NarenAdithya14) (reporter)
+Michel Prunet (Safe Pic Technologies) (finder)
 
 References:
 
-https://karaf.apache.org/security/cve-2026-129959.txt
-https://karaf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-139910
-
+https://perl.apache.org/
+https://www.cve.org/CVERecord?id=CVE-2026-154397
