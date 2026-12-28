@@ -1,34 +1,67 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/27/2
-Message-ID: <azGWrxzW8p2SnoiY@256bit.org>
-Date: Sun, 27 Dec 2026 23:52:31 +0100
-From: Christian Brabandt <cb@...bit.org>
-To: oss-security@...ts.openwall.com
-Subject: [vim-security] security advisories for Vim
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/1
+Message-ID: <e145c544eaf05ac93ccc100b5cd67112@cpansec.org>
+Date: Sun, 27 Dec 2026 20:40:23 -0400
+From: Timothy Legge <timlegge@...nsec.org>
+To: Cve Announce <cve-announce@...urity.metacpan.org>, Oss Security <oss-security@...ts.openwall.com>
+Subject: CVE-2026-159183: SQL::Abstract versions from 1.69 before 2.000004 for Perl allow SQL injection via a hashref column value in insert and update
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+========================================================================
+CVE-2026-159183                                      CPAN Security Group
+========================================================================
 
-The following vulnerabilities have been fixed in Vim patches 9.2.1606 - 9.2.1611.
-All of those are of MEDIUM severity, except 9.2.1608 which is HIGH.
+         CVE ID:  CVE-2026-159183
 
-9.2.1606: CVE-2026-160590  [MEDIUM] code injection when opening a Ruby file
-  https://github.com/vim/vim/security/advisories/GHSA-7xr8-23mp-36rv
+   Distribution:  SQL-Abstract
+       Versions:  from 1.69 before 2.000004
+       MetaCPAN:  https://metacpan.org/dist/SQL-Abstract
+       VCS Repo:  https://github.com/dbsrgits/sql-abstract
 
-9.2.1607: CVE-2026-160589  [MEDIUM] code injection when opening a cucumber feature file
-  https://github.com/vim/vim/security/advisories/GHSA-jph8-cmhh-37fc
 
-9.2.1608: CVE-2026-160591  [HIGH] key codes can be set from a modeline, leading to command execution
-  https://github.com/vim/vim/security/advisories/GHSA-f7c2-f595-5frh
+SQL::Abstract versions from 1.69 before 2.000004 for Perl allow SQL
+injection via a hashref column value in insert and update
 
-9.2.1609: CVE-2026-160592  [MEDIUM] command execution via backticks in a directory name
-  https://github.com/vim/vim/security/advisories/GHSA-jjw7-3x6c-rj82
+Description
+-----------
+SQL::Abstract versions from 1.69 before 2.000004 for Perl allow SQL
+injection via a hashref column value in insert and update.
 
-9.2.1610: CVE-2026-160593  [MEDIUM] command injection via remote and marked file names in netrw
-  https://github.com/vim/vim/security/advisories/GHSA-fp5m-83jm-j4j8
+A hashref column value is expanded as an SQL expression instead of
+being bound. Its keys are read as operators, and both the keys and
+their arguments can end up in the SQL text. A decoded JSON object such
+as `{"-literal":["(SELECT ...)"]}` or `{"-and":["is_admin = 1",2]}` is
+such a value.
 
-9.2.1611: CVE-2026-160641  [MEDIUM] code execution via gf on a crafted Vim import line
-  https://github.com/vim/vim/security/advisories/GHSA-5q3g-mrj2-w34q
+Hashref and arrayref column values in the rowvalues rows of
+SQL::Abstract::Plugin::ExtraClauses, and in the -values rows of insert,
+are expanded the same way, as are a rowvalues row that is itself a
+hashref and a -op key in the hash passed to update().
 
-Best,
-Christian
+update() with a hashref column value is affected from version 1.69.
+insert(), the rowvalues rows and the -op key are affected from version
+1.90_01.
+
+An attacker who controls a column value, for example in a JSON request
+body, can copy data from other tables into the row, or set other
+columns in an update.
+
+Problem types
+-------------
+- CWE-89 Improper Neutralization of Special Elements used in an SQL
+   Command ('SQL Injection')
+
+Solutions
+---------
+Upgrade to SQL-Abstract 2.000004 or later.
+
+References
+----------
+https://metacpan.org/release/GETTY/SQL-Abstract-2.000004/changes
+https://github.com/dbsrgits/sql-abstract/commit/538f23c6ea8d60e9799b9526c59257f344fa12f2.patch
+https://www.cve.org/CVERecord?id=CVE-2026-121265
+
+Credits
+-------
+Jorge Cordova Pelayo, finder
+
