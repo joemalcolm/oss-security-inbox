@@ -1,49 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/18
-Message-ID: <7f9c2876-e416-7c85-faf1-5e65a94a5ca9@apache.org>
-Date: Mon, 28 Dec 2026 05:20:11 +0000
-From: Jean-Baptiste Onofré <jbonofre@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/28/2
+Message-ID: <CAAULCWur9wd9CwVdTHWnXAj2xOtHeQwhRMkfWMySJr_DwRod_w@mail.gmail.com>
+Date: Mon, 28 Dec 2026 20:31:46 +0900
+From: Mineyuki KIMOTO <tadwgpai@...il.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-149701: Apache Karaf: A viewer-only console user installs and starts arbitrary bundles with feature repo-add feature refresh (feature refresh has no command ACL) 
+Subject: CVE-2026-157519 (Linux perf): perf_event_paranoid=3 does not help on Rocky Linux 10
 Content-Type: text/plain; charset=utf-8
 
-Severity: important 
+Hi,
 
-Affected versions:
+CVE-2026-157519 lets an unprivileged user test the contents of kernel
+memory through perf tracepoint filters. The CVE description says this
+works even with perf_event_paranoid=2. It is fixed in 6.12.123,
+6.18.69, 7.3.10 and 7.4.
 
-- Apache Karaf 4.2.0 before 4.4.14
-- Apache Karaf 4.5.0 before 4.5.1
+As of 2026-12-28 I see no fix for Rocky Linux 10: the changelog of the
+current kernel, 6.12.0-264.29.1.el10_3, does not list one, nor does the
+CentOS Stream 10 changelog up to 6.12.0-300.el10. With the holidays
+ahead, some hosts may stay exposed for a while.
 
-Description:
+Some sites advise setting kernel.perf_event_paranoid to 3. That level
+is a Debian/Ubuntu patch. On Rocky Linux 10 I set it to 3 and 4, and an
+unprivileged user could still call perf_event_open().
 
-The default ACL for the feature console commands lets users with the viewer role run feature:repo-add, and doesn't restrict feature:refresh. A features repository can redefine a feature that is already installed, using the same name and version. An authenticated user with only the viewer and ssh roles can add such a repository and run feature:refresh. Karaf then reprovisions the installed features against the redefined feature, and installs and starts bundles chosen by that user. The same happens the next time an administrator installs or uninstalls a feature. The user gets code execution in the Karaf JVM, which the default ACLs reserve to the admin role (feature:install). This is a different issue from CVE-2026-130808 and CVE-2026-124615, which covered feature:requirement-add and feature:requirement-remove.
+What I found on Rocky Linux 10:
 
+- Podman's default seccomp profile refuses perf_event_open() in
+  containers.
+- With SELinux in enforcing mode, login users are unconfined_t by
+  default and can still call it. Users mapped to user_u cannot, but
+  they also lose sudo, su, listening on TCP ports and rootless podman.
+- Users who can use rootless podman, staff_u included, can still call
+  it through "podman unshare" or "runcon -t container_runtime_t".
 
-Users are recommended to upgrade to Karaf version 4.4.14 or 4.5.1, which fixes the issue. The fix changes the default etc/org.apache.karaf.command.acl.feature.cfg, so installations that keep their existing etc folder must also apply the workaround.
+So this matters mostly for hosts with local users who are not fully
+trusted, or where a compromised service could run code as an
+unprivileged user outside a container.
 
+For hosts that cannot update yet, a small BPF LSM program can refuse
+the call. Mine attaches to the perf_event_open hook and returns -EPERM
+unless the caller is root on the host. It needs "bpf" in the active LSM
+list. The perf command and profilers stop working for other users.
 
+  https://github.com/paijp/lsm-guard
 
+It is new and has seen little use. The kernel side is about 100 lines
+(lsm-guard.bpf.c), so please read it before you load it. If I were you,
+I would give it to an AI and say: "Read this and write me a program
+that does the same." The hook is lsm/perf_event_open. Either way, check
+that an unprivileged user is really refused.
 
-The workaround is to update etc/org.apache.karaf.command.acl.feature.cfg adding:
+I have not run an exploit. I only checked that perf_event_open() is
+refused. The code and this message were written with the help of an AI
+(Claude). Corrections are welcome.
 
-
-
-
-refresh = admin
-
-repo-add = admin
-
-
-
-
-and remove the repo-add[/.*[-][i].*/] = admin and repo-add = viewer lines. Only deployments that give console access to users without the admin role are exposed.
-
-Credit:
-
-F1Security Team HLML (@HLMLSAMDO) (reporter)
-
-References:
-
-https://karaf.apache.org/
-https://www.cve.org/CVERecord?id=CVE-2026-149701
-
+Regards,
+paijp
