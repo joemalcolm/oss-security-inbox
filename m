@@ -1,61 +1,45 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/5
-Message-ID: <7c805660-7ad4-4eec-a4ed-cf42f38518d4@cpansec.org>
-Date: Tue, 29 Dec 2026 13:45:47 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-144985: Tie::RangeHash versions through 1.05 for Perl return the value of an arbitrary range when a numeric range hash is given a NaN key
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/12
+Message-ID: <87jykrvmg8.fsf@gentoo.org>
+Date: Tue, 29 Dec 2026 20:52:39 +0000
+From: Sam James <sam@...too.org>
+To: oss-security@...ts.openwall.com
+cc: Özgün Kültekin <ozgun@...efield.co>
+Subject: Re: The GNU C Library security advisories update for 2026-12-08
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-144985                                      CPAN Security Group
-========================================================================
+Siddhesh Poyarekar <siddhesh.poyarekar@...il.com> writes:
 
-         CVE ID:  CVE-2026-144985
+> The following security advisories have been published:
+>
+> GLIBC-SA-2026-0033
+> ==================
+>
+> Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET
+> environment variable
+>
+> The OUTPUT_CHARSET environment variable is not sanitized and is passed
+> to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44,
+> which may allow an attacker to pass a crafted value for the environment
+> variable, resulting in a privilege escalation.
+>
+> The attacker must have access to influence the environment on the target
+> system to exploit this, and must also have access to execute standard
+> setuid programs on that system.
+>
+> CVE-Id: CVE-2026-136270
+> Public-Date: 2026-12-08
+> Vulnerable-Commit: c90a2db6e0c4661091a9c5b1454a9beffc611e9e
+> (glibc-2.1.9000-385)
+> Fix-Commit: 360590d3b2339f1418e82806c334a3dffc7313e7 (2.45)
+> CVSS: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H - 7.8
+> Reported-By: ozgun kultekin, wakefield (wakefield.co)
 
-   Distribution:  Tie-RangeHash
-       Versions:  through 1.05
-       MetaCPAN:  https://metacpan.org/dist/Tie-RangeHash
+The writeup for this one is now available:
+https://wakefield.co/research/glibc-local-privilege-escalation
 
+> [...]
 
-Tie::RangeHash versions through 1.05 for Perl return the value of an
-arbitrary range when a numeric range hash is given a NaN key
+sam
 
-Description
------------
-Tie::RangeHash versions through 1.05 for Perl return the value of an
-arbitrary range when a numeric range hash is given a NaN key.
-
-Tie::RangeHash allows hashes to associate values with a range of keys.
-
-With the TYPE_NUMBER option, keys are compared to the bounds of each
-range using the `<=>` operator, which returns undef for NaN. The
-undefined result is taken to mean that the key is within the range, so
-a string such as "nan" matches whichever range is compared first. In
-1.x versions, storing to such a key replaces the value of the matched
-range.
-
-An attacker who supplies the key may read or replace the value of a
-range that the application meant to exclude, since a check such as `die
-if $n < 1000` does not reject NaN.
-
-Problem types
--------------
-- CWE-1287 Improper Validation of Specified Type of Input
-
-Workarounds
------------
-No fixed release is available. Apply the patch.
-
-For deployments that cannot apply the patch, only use untrusted input
-as a key after checking that it is a decimal number, for example
-
-     die "Invalid key" unless $key =~ /\A-?[0-9]+(?:\.[0-9]+)?\z/;
-
-References
-----------
-https://metacpan.org/release/RRWO/Tie-RangeHash-1.05/source/lib/Tie/RangeHash.pm#L141
-https://security.metacpan.org/patches/T/Tie-RangeHash/1.05/CVE-2026-144985-r1.patch
-
-
-
+Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
