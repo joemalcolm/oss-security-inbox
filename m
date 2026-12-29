@@ -1,247 +1,133 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/10
-Message-ID: <d09d5fdcf60fb2b799b7b9f769cb3768255b7bb5.camel@openssl.org>
-Date: Tue, 29 Dec 2026 20:06:19 +0100
-From: Tomas Mraz <tomas@...nssl.org>
-To: oss-security@...ts.openwall.com, openssl-users@...nssl.org
-Subject: OpenSSL: 4 Low severity fixes merged publicly
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/8
+Message-ID: <842763a3-6a40-4191-94ac-3106f87061d7@cpansec.org>
+Date: Tue, 29 Dec 2026 16:06:14 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: oss-security@...ts.openwall.com
+Subject: DateTime versions before 1.69 for Perl (2 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-OpenSSL Security Advisory [29th December 2026]
-==============================================
 
-The issues listed below have been fixed in the public openssl/openssl
-repository on GitHub. Releases containing these fixes are scheduled
-for 26th January 2027.
+CVE-2026-161367
+   DateTime versions before 1.69 for Perl allow CPU exhaustion via a
+   per-day loop when adding or subtracting seconds
 
-Nonce Truncation in Provider CCM Ciphers After Post-Key Parameter Changes (CVE-2026-72896)
-==========================================================================================
+CVE-2026-161368
+   DateTime versions before 1.69 for Perl return wrong dates and read
+   out of bounds via integer overflow for very large years
 
-Severity: Low
 
-Issue summary: An application that installs a CCM key before setting the IV
-length, tag length or L value may have its nonce silently truncated, so that
-distinct nonces produce identical ciphertext and tag.
+========================================================================
+CVE-2026-161367                                      CPAN Security Group
+========================================================================
 
-Impact summary: An attacker who observes the resulting ciphertexts and knows
-or guesses one plaintext can recover the other plaintext, because the reused
-keystream reduces to a two-time pad. Applications that set the CCM parameters
-before installing the key are not exposed.
+         CVE ID:  CVE-2026-161367
 
-CWE: CWE-323: Reusing a Nonce, Key Pair in Encryption.
+   Distribution:  DateTime
+       Versions:  before 1.69
+       MetaCPAN:  https://metacpan.org/dist/DateTime
+       VCS Repo:  https://github.com/houseabsolute/DateTime.pm
 
-Description: The provider CCM implementations for AES, ARIA and SM4 let an
-application set the IV length, tag length and L value with
-EVP_CIPHER_CTX_ctrl() before it supplies the nonce. When an application
-changes these parameters after the key has been installed, only the provider's
-copy is updated. The raw CCM state keeps the values that were baked in at key
-installation, so the nonce is silently truncated to 14 - L bytes and every
-call still returns success.
 
-Only applications that install the key first and configure the parameters
-afterwards are exposed; setting the parameters before the key, as the
-documentation's examples do, is not affected. OpenSSL's TLS implementation
-configures the CCM parameters before key installation and never reaches the
-vulnerable path. The tag length and L controls follow the same pattern.
+DateTime versions before 1.69 for Perl allow CPU exhaustion via a
+per-day loop when adding or subtracting seconds
 
-Two nonces that differ only in the discarded bytes then yield identical
-ciphertext and tag, and an attacker who observes both messages and knows one
-plaintext recovers the other. The severity is limited because the flaw depends
-on the application's call ordering and cannot be reached through TLS.
+Description
+-----------
+DateTime versions before 1.69 for Perl allow CPU exhaustion via a
+per-day loop when adding or subtracting seconds.
 
-FIPS impact: yes
-The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected by this issue
-because the AES-CCM is a FIPS approved algorithm and the issue lies within
-the FIPS module boundary.
+DateTime is a date and time object for Perl.
 
-OpenSSL 4.1, 4.0, 3.5 and 3.0 are vulnerable to this issue.
+The XS implementation of _normalize_leap_seconds crosses day boundaries
+one day at a time, so add(seconds => $n) on an object with a
+non-floating time zone takes about |$n|/86400 iterations, and nothing
+limits $n. Perl defers signals while the loop runs, so alarm does not
+interrupt it. The pure-Perl implementation does not have the loop.
 
-OpenSSL 1.1.1 and 1.0.2 are not affected by this issue.
+An attacker who controls the number of seconds added or subtracted can
+keep the process busy for as long as they choose.
 
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
 
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
+Workarounds
+-----------
+For deployments that cannot upgrade to 1.69, limit the size of
+durations taken from untrusted input, or set the PERL_DATETIME_PP
+environment variable to 1 to use the pure-Perl implementation.
 
-This issue was reported on 24 September 2026 by Enguerran Gillier.
-The fix has been developed by Daniel Kubec.
+Solutions
+---------
+Upgrade to DateTime 1.69 or later.
 
-CCM Authentication Bypass When AAD Is Split Across Update Calls (CVE-2026-107495)
-=================================================================================
+References
+----------
+https://github.com/houseabsolute/DateTime.pm/security/advisories/GHSA-3295-3w8j-pg72
+https://github.com/houseabsolute/DateTime.pm/commit/74e0d3566d00d2f710f9d28ffa96d25966c32358.patch
+https://metacpan.org/release/DROLSKY/DateTime-1.69/changes
 
-Severity: Low
+Credits
+-------
+Michael Stevens, finder
 
-Issue summary: When associated data (AAD) for a CCM cipher is supplied in more
-than one EVP_EncryptUpdate() or EVP_DecryptUpdate() call, only the final chunk
-is authenticated, and the call still reports success.
 
-Impact summary: An attacker able to modify or remove associated data in any
-chunk before the last one can have a forged message accepted by an application
-that supplies CCM AAD across multiple calls.
+========================================================================
+CVE-2026-161368                                      CPAN Security Group
+========================================================================
 
-CWE: CWE-354: Improper Validation of Integrity Check Value
+         CVE ID:  CVE-2026-161368
 
-Description: A CCM cipher is expected to authenticate all of the associated
-data (AAD) supplied for a message, accumulating it across successive
-EVP_EncryptUpdate() and EVP_DecryptUpdate() calls. OpenSSL's CCM
-implementation does not do this. Each call to CRYPTO_ccm128_aad() restarts the
-CBC-MAC from Encrypt(Block_0), so earlier chunks are discarded and only the
-last one contributes to the tag. Nothing is placed on the error queue.
+   Distribution:  DateTime
+       Versions:  before 1.69
+       MetaCPAN:  https://metacpan.org/dist/DateTime
+       VCS Repo:  https://github.com/houseabsolute/DateTime.pm
 
-Only applications that split AAD across more than one update call are exposed.
-OpenSSL's own TLS, QUIC and CMS implementations pass AAD in a single call and
-are not affected, and the default configuration does not reach the vulnerable
-path.
 
-An attacker who can alter or remove AAD in any chunk before the last one can
-have a forged message accepted by such an application. The severity is Low
-because the trigger is an unusual API usage pattern rather than a common one.
+DateTime versions before 1.69 for Perl return wrong dates and read out
+of bounds via integer overflow for very large years
 
-FIPS impact: yes
-The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected by this issue
-because AES-128/192/256-CCM are FIPS approved algorithms and the issue
-lies within the FIPS module boundary.
+Description
+-----------
+DateTime versions before 1.69 for Perl return wrong dates and read out
+of bounds via integer overflow for very large years.
 
-OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
+DateTime is a date and time object for Perl.
 
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
+_rd2ymd multiplies a day count by 4 and by 12 with no overflow check
+when converting it to a year, month and day. The multiplication
+overflows for years above about 6.3 quadrillion with 64-bit integers,
+or 1.47 million with 32-bit integers, and the resulting month can be
+less than 1. The XS implementation uses that month as an index and
+reads before the start of its month tables. The pure-Perl
+implementation returns wrong dates without the out-of-bounds read.
 
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
-OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
-OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
+An attacker who controls the year can cause DateTime to return an
+invalid date with no error. The day of year and day of quarter can
+include values read from adjacent static data.
 
-This issue was reported on 8 October 2026 by Jonathan Bateman (RIT Student),
-on 16 October 2026 by Anthropic's OSS Scanner.
-The fix has been developed by Jonathan Bateman (RIT Student).
+Problem types
+-------------
+- CWE-190 Integer Overflow or Wraparound
+- CWE-125 Out-of-bounds Read
 
-NULL Pointer Dereference in RSA X9.31 Signature Verification (CVE-2026-133887)
-==============================================================================
+Workarounds
+-----------
+For deployments that cannot upgrade to 1.69, reject years from
+untrusted input that are outside the range the application needs.
 
-Severity: Low
+Solutions
+---------
+Upgrade to DateTime 1.69 or later.
 
-Issue summary: Verifying an RSA signature with X9.31 padding may dereference a
-NULL pointer when the RSA operation produces a zero result.
+References
+----------
+https://github.com/houseabsolute/DateTime.pm/security/advisories/GHSA-25fc-ffxx-q587
+https://github.com/houseabsolute/DateTime.pm/commit/f94b394e1050c6480a727871758d7c8552003587.patch
+https://metacpan.org/release/DROLSKY/DateTime-1.69/changes
 
-Impact summary: An attacker can crash an application that verifies RSA
-signatures with X9.31 padding, causing a Denial of Service. Most affected
-configurations also require an attacker-controlled public key.
+Credits
+-------
+Michael Stevens, finder
 
-CWE: CWE-476: NULL Pointer Dereference
-
-Description: X9.31 verification checks the low nibble of the recovered RSA
-block. A zero result may have no allocated BIGNUM words, but the check reads
-the first word without testing for that case. The read then dereferences a
-NULL pointer.
-
-An attacker can trigger this with a public key whose modulus is 1 and
-exponent is 0, together with a one-byte zero signature. The key is accepted by
-d2i_PUBKEY() and EVP_PKEY_verify_init(). Default builds of OpenSSL 3.0, 3.5,
-4.0 and 4.1 are affected through EVP_PKEY_verify() and RSA_public_decrypt().
-
-Default builds of OpenSSL 1.0.2 and 1.1.1 allocate a word for this zero result
-and do not crash. Both are affected when built with no-deprecated; OpenSSL
-1.1.1 is also affected with --api=1.1.0. In a no-deprecated OpenSSL 1.0.2
-build, an all-zero signature with an ordinary RSA key also crashes, so an
-attacker-controlled public key is not required.
-
-On Linux s390x, an ordinary key and an all-zero signature may also trigger the
-crash if RSA offloading to a Crypto Express adapter successfully returns zero.
-This result-handling path was reproduced under QEMU with a software ioctl
-implementation. A physical adapter has not been tested.
-
-Only applications that explicitly select X9.31 padding are exposed. OpenSSL's
-TLS, QUIC and CMS implementations do not select it by default. This uncommon
-usage limits the severity to Low. The fix allows the existing padding check
-to reject the signature normally.
-
-FIPS impact: yes
-The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected because the
-vulnerable RSA X9.31 verification code is inside the FIPS module boundary.
-
-OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
-
-OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
-OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
-
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
-OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
-OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
-
-This issue was reported on 15 November 2026 by Chris Rohlf (Anthropic Research).
-The fix has been developed by Jakub Zelenka.
-
-Client Certificate Verification Bypass in TLS Renegotiation with GOST Key Exchange (CVE-2026-136763)
-====================================================================================================
-
-Severity: Low
-
-Issue summary: A server that uses GOST key exchange cipher suites and requests
-a client certificate may complete a renegotiation without a CertificateVerify
-message, because a flag set during the GOST key exchange is not cleared for
-the next handshake.
-
-Impact summary: A client able to perform the GOST key exchange, against a
-server configured with GOST cipher suites and client certificate
-authentication, can present any certificate the server trusts in a
-renegotiation and be accepted as its owner without holding the corresponding
-private key.
-
-CWE: CWE-295: Improper Certificate Validation
-
-Description: In a TLS 1.2 or earlier handshake that requests a client
-certificate, the client proves possession of its private key with a
-CertificateVerify message. When the GOST key exchange is used, the client's
-certificate key is used in the key exchange itself, so the key exchange handler
-sets a flag recording that CertificateVerify may be skipped. OpenSSL does not
-clear that flag when the connection is renegotiated, so the second handshake
-completes without a CertificateVerify message.
-
-Only servers that use GOST key exchange cipher suites through the GOST engine,
-on TLS 1.2 or earlier, and request a client certificate in every handshake
-reach this code. The default OpenSSL TLS implementation does not offer GOST
-cipher suites; an application must load the GOST engine and configure them.
-
-An attacker who meets both conditions can present any certificate the server
-trusts in the renegotiation and be treated as its owner without the private
-key. The non-default configuration and the rare server application scenario
-limit the severity.
-
-FIPS impact: no
-The affected code is outside the FIPS module boundary.
-
-OpenSSL 3.5, 3.0 and 1.1.1 are vulnerable to this issue.
-
-OpenSSL 4.1, 4.0 and 1.0.2 are not affected by this issue.
-
-OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
-
-Premium support customers only:
-OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
-OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
-
-This issue was reported on 22 November 2026 by Areg Gasparyan.
-The fix has been developed by Areg Gasparyan.
-
-General Advisory Notes
-======================
-
-URL for this Security Advisory:
-https://openssl-library.org/news/secadv/20261229.txt
-
-Note: the online version of the advisory may be updated with additional
-details over time.
-
-Only currently supported releases have been analysed. OpenSSL 3.1, 3.2, 3.3,
-3.4, and 3.6 are out of support and have not been analysed.
-
-For details of OpenSSL severity classifications please see:
-https://openssl-library.org/policies/general/security-policy/
-
-Download attachment "signature.asc" of type "application/pgp-signature" (859 bytes)
