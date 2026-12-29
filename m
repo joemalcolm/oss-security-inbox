@@ -1,63 +1,159 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/7
-Message-ID: <f1280c64-6c4d-418a-a666-f7893f355d06@cpansec.org>
-Date: Tue, 29 Dec 2026 15:46:11 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: CVE-2026-161366: MIME::Lite versions from 3.039 before 3.040 for Perl send mail to an address hidden after an escaped quote in a display name when Mail::Address is not installed
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/9
+Message-ID: <20261229190159.61446-1-juanagusnicco@gmail.com>
+Date: Tue, 29 Dec 2026 14:01:59 -0500
+From: Juan Agustin Niccolini <juanagusnicco@...il.com>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-157840 "ConfusedTCP": Linux remote kernel memory corruption on default configuration from v3.6 (2012-09-30) to v7.4
 Content-Type: text/plain; charset=utf-8
 
-========================================================================
-CVE-2026-161366                                      CPAN Security Group
-========================================================================
+Hello everyone,
 
-         CVE ID:  CVE-2026-161366
+I am writing to inform you about CVE-2026-157840, "ConfusedTCP", a flaw
+in the Linux IP/TCP stack that allows a remote unauthenticated attacker
+to trigger an out-of-bounds read of a value that the kernel uses as a
+pointer for an increment.
 
-   Distribution:  MIME-Lite
-       Versions:  from 3.039 before 3.040
-       MetaCPAN:  https://metacpan.org/dist/MIME-Lite
-       VCS Repo:  https://github.com/rjbs/MIME-Lite
+Servers that support both IPv4 and IPv6 are vulnerable. The flaw is
+remotely reachable in three different ways, one on any configuration,
+one on default configuration, and another one in a special case. None of
+them require a race condition but the first two need an attacker to
+guess a value, which they can do remotely. A remote kernel panic was
+achieved on production conditions and remote code execution was achieved
+under laboratory conditions.
 
+Affected versions
+-----------------
+Introduced in v2.6.12-rc2 or earlier (2005-04-16) with commit 1da177e4c3f4
+Fixed in v7.4 (2026-12-20) with commit 10d1066aa67c
 
-MIME::Lite versions from 3.039 before 3.040 for Perl send mail to an
-address hidden after an escaped quote in a display name when
-Mail::Address is not installed
+A fix has also been released in the following stable versions: 7.3.11,
+6.18.71
 
-Description
------------
-MIME::Lite versions from 3.039 before 3.040 for Perl send mail to an
-address hidden after an escaped quote in a display name when
-Mail::Address is not installed.
+Source: kernel.org CNA - https://lore.kernel.org/linux-cve-announce/2026122913-CVE-2026-157840-a1f1@gregkh/
 
-MIME::Lite is a lightweight MIME message generator.
+Remote kernel memory corruption became possible in v3.6 (2012-09-30).
 
-Without Mail::Address, a built-in parser extracts the envelope
-addresses for send_by_smtp and send_by_smtp_simple, and the sender for
-sendmail -f. It ends a quoted string at a backslash-escaped quote, so
-the rest of the display name is read as an address. A header such as
-"\"<attacker@...mple.com>," <alice@...mple.org>, "Bob"
-<bob@...mple.org> names Alice and Bob, but the message is sent to
-attacker@...mple.com and Bob. This is an incomplete fix for
-CVE-2026-118509.
+A patch is not available for the stable branches 6.12, 6.6 and 6.1 as of
+2026-12-29.
 
-An attacker who chooses the display name of an address, such as in a
-sign-up form, can receive mail meant for that address, even when the
-application escapes the name correctly.
-
-Problem types
--------------
-- CWE-436 Interpretation Conflict
-
-Solutions
----------
-Upgrade to MIME-Lite 3.040 or later.
-
-Note that the maintainer recommends that users switch to alternatives,
-sush as Email::MIME.
-
-References
+Mitigation
 ----------
-https://github.com/rjbs/MIME-Lite/commit/166f7a9c4a338f5351c45129eadda193a6a8ef83.patch
-https://metacpan.org/release/RJBS/MIME-Lite-3.040/changes
-https://www.cve.org/CVERecord?id=CVE-2026-118509
+The two default configuration attack methods involve an ICMPv4 error
+that quotes a packet sent from 127.0.0.6 to 127.0.0.6. While such packet
+is valid, a legitimate client will never send it. Block it:
 
+    sudo iptables -I INPUT ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@...0x7f000006" -j DROP
+
+This does not protect L2TP tunnels over UDP/IPv6 that were created
+without a peer port. If using those, run:
+
+    sudo sysctl -w net.ipv4.ip_no_pmtu_disc=2
+
+It blocks all three attacks but it turns off IPv4 path MTU discovery,
+which can reduce performance or hang connections on some network paths.
+
+Note that both commands apply only to the network namespace where they
+are run, so containers with their own reachable IPv4 address need them
+too. Neither survives a reboot.
+
+Source: https://agus.red/ConfusedTCP#mitigation
+
+Impact
+------
+A remote attacker first brute forces a hash collision or a SYN cookie of
+a v4mapped address. The first one takes 2^32 attempts (1.2 TB of
+traffic) and the second one 2^29 guesses (40 GB of traffic). Speed
+depends on how many guesses the network and the server can handle per
+unit of time. On a VM with 4 vCPUs, running an nginx server and Ubuntu
+24.04, the SYN cookie remote attack took 48 minutes to guess a cookie
+and cause memory corruption that panicked the kernel. If the server runs
+an L2TP tunnel over UDP/IPv6 bound to :: (non-default), the attack is
+deterministic from the start and needs no guessing.
+
+If the attacker finds a hash collision they can cause memory corruption
+deterministically and repeatedly until the server reboots or panics, and
+resets the hashing keys. The value read out of bounds is used as a
+pointer for a per-CPU statistics increment.
+
+The minimum an attacker can achieve is a kernel panic, and the maximum
+is code execution, but that requires a way past KASLR that the bug does
+not provide directly.
+
+For a detailed explanation of how each remote attack works, see: 
+https://agus.red/ConfusedTCP#exploiting
+
+Remote code execution
+---------------------
+RCE was achieved under these conditions:
+- Kernel: 6.12.118+deb13-cloud-amd64
+- Configuration: default except for KASLR, which was disabled.
+- Server: a Go server on port 8080.
+
+The remote attacker was another machine in the same datacenter. It took
+80 minutes to exploit the primitive to overwrite core_pattern with an
+attacker chosen command. core_pattern sets where core dumps go. If it
+starts with a pipe, the kernel runs the rest as a command, as root, the
+next time a program crashes and dumps core.
+
+The exploit was given a hash collision for free, before the attack
+started. The guessing oracle was tested separately, it took an average
+of 16.1 hours per server (n=6) to guess and detect a hash collision
+remotely.
+
+The SYN cookie route is the fastest for a crash and the hash collision
+route is the only realistic one for code execution since it has an
+oracle that does not rely on crashing the kernel and the attacker can
+use the colliding tuple as many times as they want until reboot.
+
+Bug summary
+-----------
+A type confusion flaw was found in the Linux kernel's TCP/IP stack. The
+code that handles IPv4 ICMP errors does not check whether the socket it
+finds is communicating over IPv6. By sending a forged "fragmentation
+needed" error that quotes 127.0.0.6, the placeholder that the kernel
+stores in the IPv4 address fields of IPv6 connections, a remote attacker
+can cause an IPv4 route to be saved in an IPv6 socket. For the kernel to
+find such a socket, the attacker must first find a hash collision or
+guess a SYN cookie, except for certain L2TP tunnels, which need neither.
+
+The next time that socket sends a packet, the IPv6 code treats the saved
+route as an IPv6 route, which is a larger structure, and reads a pointer
+out of bounds. The kernel follows that pointer to find a per-CPU
+statistics counter and increments it. This corrupts kernel memory, which
+can lead to a kernel panic or, potentially, remote code execution.
+
+For an accessible and detailed explanation of the bug, see:
+https://agus.red/ConfusedTCP#bug
+
+Proof of Concept
+----------------
+A proof of concept is not yet provided and the RCE technique is not yet
+described because a patch is not available for the stable branches 6.12,
+6.6 and 6.1 as of 2026-12-29.
+
+Credit
+------
+Discovered by: Hyunwoo Kim (syncookie route) and Juan Agustin Niccolini
+(hash collision route and L2TP route)
+Fixed by: Juan Agustin Niccolini
+
+Thanks to Willem de Bruijn for reviewing the patch.
+
+Further references
+------------------
+For a detailed technical writeup, see: https://agus.red/ConfusedTCP
+
+CVE.org entry for the CVE:
+https://www.cve.org/CVERecord?id=CVE-2026-157840
+
+The fix is available here:
+https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=10d1066aa67c856816581a4c474dc57db092078e
+
+I am happy to answer any questions. You may reply to this email or
+email in private if preferred.
+
+Best,
+Juan Agustin Niccolini
+juanagusnicco@...il.com
+https://agus.red
