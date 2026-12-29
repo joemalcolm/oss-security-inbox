@@ -1,58 +1,60 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/5
-Message-ID: <20261230060031.GA16554@openwall.com>
-Date: Wed, 30 Dec 2026 07:00:31 +0100
-From: Solar Designer <solar@...nwall.com>
-To: oss-security@...ts.openwall.com
-Cc: Juan Agustin Niccolini <juanagusnicco@...il.com>
-Subject: Re: CVE-2026-157840 "ConfusedTCP": Linux remote kernel memory corruption on default configuration from v3.6 (2012-09-30) to v7.4
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/1
+Message-ID: <5bae9cfa61791c7115974feeefe81b78@cpansec.org>
+Date: Tue, 29 Dec 2026 19:27:26 -0400
+From: Timothy Legge <timlegge@...nsec.org>
+To: Cve Announce <cve-announce@...urity.metacpan.org>, Oss Security <oss-security@...ts.openwall.com>
+Subject: CVE-2026-114632: Audio::Scan versions before 1.15 for Perl read out of bounds when scanning a file with a crafted APE tag
 Content-Type: text/plain; charset=utf-8
 
-Hi,
+========================================================================
+CVE-2026-114632                                      CPAN Security Group
+========================================================================
 
-On Tue, Dec 29, 2026 at 02:01:59PM -0500, Juan Agustin Niccolini wrote:
-> I am writing to inform you about CVE-2026-157840, "ConfusedTCP", a flaw
-> in the Linux IP/TCP stack that allows a remote unauthenticated attacker
-> to trigger an out-of-bounds read of a value that the kernel uses as a
-> pointer for an increment.
-> 
-> Servers that support both IPv4 and IPv6 are vulnerable. The flaw is
-> remotely reachable in three different ways
+         CVE ID:  CVE-2026-114632
 
-Does triggering this issue require an IPv6 address to be configured and
-reachable, or can it be triggered via IPv4 as long as IPv6 is supported
-in the kernel (even if not configured)?
+   Distribution:  Audio-Scan
+       Versions:  before 1.15
+       MetaCPAN:  https://metacpan.org/dist/Audio-Scan
+       VCS Repo:  https://github.com/LMS-Community/Audio-Scan
 
-Red Hat's current statement here:
 
-https://access.redhat.com/security/cve/cve-2026-157840
+Audio::Scan versions before 1.15 for Perl read out of bounds when
+scanning a file with a crafted APE tag
 
-says "The issue arises when IPv4 ICMP error routines process packets
-directed at IPv6 sockets. Systems running default configurations of Red
-Hat Enterprise Linux with active IPv6 interfaces exposed to untrusted
-network traffic are susceptible to remote exploitation."
+Description
+-----------
+Audio::Scan versions before 1.15 for Perl read out of bounds when
+scanning a file with a crafted APE tag.
 
-I wonder if "active IPv6 interfaces exposed to untrusted network
-traffic" is in fact a requirement or not?  My reading of your message
-suggested that it is not, so this statement surprised me.
+Audio::Scan is a fast C metadata and tag reader for all common audio
+file formats
 
-> Mitigation
-> ----------
-> The two default configuration attack methods involve an ICMPv4 error
-> that quotes a packet sent from 127.0.0.6 to 127.0.0.6. While such packet
-> is valid, a legitimate client will never send it. Block it:
-> 
->     sudo iptables -I INPUT ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@20=0x7f000006" -j DROP
+APE tags are read from Monkey's Audio, Musepack, WavPack and MP3 files.
+The key of each tag item is scanned for its NUL terminator with no
+bound, and the value is scanned up to an item size taken from the file
+that is never checked against the data remaining in the tag. A key
+without a terminator, or an item size larger than the remaining data,
+moves the scan past the end of the tag buffer.
 
-Should this be in INPUT or maybe in PREROUTING -t raw?
+An attacker who supplies a file to be scanned can crash the process.
 
-On Tue, Dec 29, 2026 at 02:25:17PM -0500, Juan Agustin Niccolini wrote:
-> The web archive altered the iptables rule in my message, because it
-> mistook part of it for an email address.
+Problem types
+-------------
+- CWE-126 Buffer Over-read
 
-I found this unfortunate enough that I've just patched it in blists, the
-tool we use to publish the web archive.
+Solutions
+---------
+Upgrade to Audio-Scan 1.15 or later.
 
-Thanks,
+References
+----------
+https://metacpan.org/release/ELBRUS/Audio-Scan-1.15/changes
+https://github.com/LMS-Community/Audio-Scan/commit/0632bcb7c4b3b2fb236326a5a7aca882f9e5d0e7.patch
+https://rt.cpan.org/Public/Bug/Display.html?id=181107
 
-Alexander
+Timeline
+--------
+- 2026-08-28: Issue reported.
+- 2026-12-28: Version 1.15 released with fix.
+
