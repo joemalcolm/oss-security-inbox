@@ -1,610 +1,247 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/1
-Message-ID: <df61ab95-6012-438f-8d96-27913c6eb610@cpansec.org>
-Date: Mon, 28 Dec 2026 21:04:07 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
-To: oss-security@...ts.openwall.com
-Subject: Mojolicious for Perl (12 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/10
+Message-ID: <d09d5fdcf60fb2b799b7b9f769cb3768255b7bb5.camel@openssl.org>
+Date: Tue, 29 Dec 2026 20:06:19 +0100
+From: Tomas Mraz <tomas@...nssl.org>
+To: oss-security@...ts.openwall.com, openssl-users@...nssl.org
+Subject: OpenSSL: 4 Low severity fixes merged publicly
 Content-Type: text/plain; charset=utf-8
 
-Mojolicious is a real-time web framework.
-
-CVE-2026-110271
-   Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
-   finish event of WebSockets when data is sent together with the
-   handshake
+OpenSSL Security Advisory [29th December 2026]
+==============================================
 
-CVE-2026-110274
-   Mojolicious::Static versions before 9.51 for Perl send more data than
-   the declared Content-Length for range requests that end at the first
-   byte
+The issues listed below have been fixed in the public openssl/openssl
+repository on GitHub. Releases containing these fixes are scheduled
+for 26th January 2027.
 
-CVE-2026-110276
-   Mojo::DOM versions before 9.51 for Perl write the content of style
-   and script elements unescaped where browsers read it as markup,
-   allowing cross-site scripting through sanitized HTML
+Nonce Truncation in Provider CCM Ciphers After Post-Key Parameter Changes (CVE-2026-72896)
+==========================================================================================
 
-CVE-2026-110277
-   Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
-   processing instructions and DOCTYPE declarations where browsers do,
-   allowing cross-site scripting through sanitized HTML
+Severity: Low
 
-CVE-2026-136273
-   Mojo::UserAgent versions before 9.54 for Perl accept truncated
-   responses as complete when the connection is closed early
+Issue summary: An application that installs a CCM key before setting the IV
+length, tag length or L value may have its nonce silently truncated, so that
+distinct nonces produce identical ciphertext and tag.
 
-CVE-2026-146559
-   Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU
-   exhaustion via script, style, title and textarea elements in deeply
-   nested HTML
+Impact summary: An attacker who observes the resulting ciphertexts and knows
+or guesses one plaintext can recover the other plaintext, because the reused
+keystream reduces to a two-time pad. Applications that set the CCM parameters
+before installing the key are not exposed.
 
-CVE-2026-146560
-   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via
-   deeply nested block elements
+CWE: CWE-323: Reusing a Nonce, Key Pair in Encryption.
 
-CVE-2026-146562
-   Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
-   exhaustion via multipart bodies with many small parts
+Description: The provider CCM implementations for AES, ARIA and SM4 let an
+application set the IV length, tag length and L value with
+EVP_CIPHER_CTX_ctrl() before it supplies the nonce. When an application
+changes these parameters after the key has been installed, only the provider's
+copy is updated. The raw CCM state keeps the values that were baked in at key
+installation, so the nonce is silently truncated to 14 - L bytes and every
+call still returns success.
 
-CVE-2026-146563
-   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via
-   large documents matched against :nth-child, :has and sibling
-   selectors
+Only applications that install the key first and configure the parameters
+afterwards are exposed; setting the parameters before the key, as the
+documentation's examples do, is not affected. OpenSSL's TLS implementation
+configures the CCM parameters before key installation and never reaches the
+vulnerable path. The tag length and L controls follow the same pattern.
 
-CVE-2026-146564
-   Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
-   items and table cells in deeply nested HTML
+Two nonces that differ only in the discarded bytes then yield identical
+ciphertext and tag, and an attacker who observes both messages and knows one
+plaintext recovers the other. The severity is limited because the flaw depends
+on the application's call ordering and cannot be reached through TLS.
 
-CVE-2026-160284
-   Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
-   with many unterminated comments or processing instructions
+FIPS impact: yes
+The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected by this issue
+because the AES-CCM is a FIPS approved algorithm and the issue lies within
+the FIPS module boundary.
 
-CVE-2026-160285
-   Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
-   content of title and textarea elements, allowing cross-site scripting
-   through sanitized HTML
+OpenSSL 4.1, 4.0, 3.5 and 3.0 are vulnerable to this issue.
 
+OpenSSL 1.1.1 and 1.0.2 are not affected by this issue.
 
-========================================================================
-CVE-2026-110271                                      CPAN Security Group
-========================================================================
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
+OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
 
-         CVE ID:  CVE-2026-110271
+Premium support customers only:
+OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
 
-   Distribution:  Mojolicious
-       Versions:  before 9.51
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
+This issue was reported on 24 September 2026 by Enguerran Gillier.
+The fix has been developed by Daniel Kubec.
 
+CCM Authentication Bypass When AAD Is Split Across Update Calls (CVE-2026-107495)
+=================================================================================
 
-Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
-finish event of WebSockets when data is sent together with the
-handshake
+Severity: Low
 
-Description
------------
-Mojo::Server::Daemon versions before 9.51 for Perl do not emit the
-finish event of WebSockets when data is sent together with the
-handshake.
+Issue summary: When associated data (AAD) for a CCM cipher is supplied in more
+than one EVP_EncryptUpdate() or EVP_DecryptUpdate() call, only the final chunk
+is authenticated, and the call still reports success.
 
-Mojo::Server::Daemon is a non-blocking HTTP and WebSocket server.
+Impact summary: An attacker able to modify or remove associated data in any
+chunk before the last one can have a forged message accepted by an application
+that supplies CCM AAD across multiple calls.
 
-Data that arrives with the handshake request is parsed as a new HTTP
-request, which replaces the WebSocket as the transaction of the
-connection. The WebSocket is then not closed when the connection ends.
+CWE: CWE-354: Improper Validation of Integrity Check Value
 
-A remote client can make an application that frees resources in a
-finish handler keep them for every such connection.
+Description: A CCM cipher is expected to authenticate all of the associated
+data (AAD) supplied for a message, accumulating it across successive
+EVP_EncryptUpdate() and EVP_DecryptUpdate() calls. OpenSSL's CCM
+implementation does not do this. Each call to CRYPTO_ccm128_aad() restarts the
+CBC-MAC from Encrypt(Block_0), so earlier chunks are discarded and only the
+last one contributes to the tag. Nothing is placed on the error queue.
 
-Problem types
--------------
-- CWE-404 Improper Resource Shutdown or Release
+Only applications that split AAD across more than one update call are exposed.
+OpenSSL's own TLS, QUIC and CMS implementations pass AAD in a single call and
+are not affected, and the default configuration does not reach the vulnerable
+path.
 
-Solutions
----------
-Upgrade to Mojolicious 9.51 or later.
+An attacker who can alter or remove AAD in any chunk before the last one can
+have a forged message accepted by such an application. The severity is Low
+because the trigger is an unusual API usage pattern rather than a common one.
 
-References
-----------
-https://github.com/mojolicious/mojo/commit/d2b9779bb0902a94017f060207cf90eac6d55798.patch
-https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+FIPS impact: yes
+The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected by this issue
+because AES-128/192/256-CCM are FIPS approved algorithms and the issue
+lies within the FIPS module boundary.
 
+OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
 
-========================================================================
-CVE-2026-110274                                      CPAN Security Group
-========================================================================
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
+OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
+
+Premium support customers only:
+OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
+OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
+OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
+
+This issue was reported on 8 October 2026 by Jonathan Bateman (RIT Student),
+on 16 October 2026 by Anthropic's OSS Scanner.
+The fix has been developed by Jonathan Bateman (RIT Student).
 
-         CVE ID:  CVE-2026-110274
+NULL Pointer Dereference in RSA X9.31 Signature Verification (CVE-2026-133887)
+==============================================================================
 
-   Distribution:  Mojolicious
-       Versions:  before 9.51
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
+Severity: Low
 
+Issue summary: Verifying an RSA signature with X9.31 padding may dereference a
+NULL pointer when the RSA operation produces a zero result.
 
-Mojolicious::Static versions before 9.51 for Perl send more data than
-the declared Content-Length for range requests that end at the first
-byte
+Impact summary: An attacker can crash an application that verifies RSA
+signatures with X9.31 padding, causing a Denial of Service. Most affected
+configurations also require an attacker-controlled public key.
 
-Description
------------
-Mojolicious::Static versions before 9.51 for Perl send more data than
-the declared Content-Length for range requests that end at the first
-byte.
+CWE: CWE-476: NULL Pointer Dereference
 
-Mojolicious::Static serves static files for Mojolicious applications.
+Description: X9.31 verification checks the low nibble of the recovered RSA
+block. A zero result may have no allocated BIGNUM words, but the check reads
+the first word without testing for that case. The read then dereferences a
+NULL pointer.
 
-For "Range: bytes=0-0" the response declares a length of 1.
-Mojo::Asset::Memory treats an end offset of 0 as no limit, so the whole
-asset is sent. Only assets held in memory are affected, such as files
-in the DATA section of an application.
+An attacker can trigger this with a public key whose modulus is 1 and
+exponent is 0, together with a one-byte zero signature. The key is accepted by
+d2i_PUBKEY() and EVP_PKEY_verify_init(). Default builds of OpenSSL 3.0, 3.5,
+4.0 and 4.1 are affected through EVP_PKEY_verify() and RSA_public_decrypt().
 
-A reverse proxy that reuses the connection may read the additional data
-as the response to the request of another client.
+Default builds of OpenSSL 1.0.2 and 1.1.1 allocate a word for this zero result
+and do not crash. Both are affected when built with no-deprecated; OpenSSL
+1.1.1 is also affected with --api=1.1.0. In a no-deprecated OpenSSL 1.0.2
+build, an all-zero signature with an ordinary RSA key also crashes, so an
+attacker-controlled public key is not required.
 
-Problem types
--------------
-- CWE-444 Inconsistent Interpretation of HTTP Requests
+On Linux s390x, an ordinary key and an all-zero signature may also trigger the
+crash if RSA offloading to a Crypto Express adapter successfully returns zero.
+This result-handling path was reproduced under QEMU with a software ioctl
+implementation. A physical adapter has not been tested.
 
-Solutions
----------
-Upgrade to Mojolicious 9.51 or later.
+Only applications that explicitly select X9.31 padding are exposed. OpenSSL's
+TLS, QUIC and CMS implementations do not select it by default. This uncommon
+usage limits the severity to Low. The fix allows the existing padding check
+to reject the signature normally.
 
-References
-----------
-https://github.com/mojolicious/mojo/commit/0ecee07b959db5b66e97cd9c211c65588bad70bd.patch
-https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+FIPS impact: yes
+The FIPS modules in 4.1, 4.0, 3.5, 3.1 and 3.0 are affected because the
+vulnerable RSA X9.31 verification code is inside the FIPS module boundary.
 
+OpenSSL 4.1, 4.0, 3.5, 3.0, 1.1.1 and 1.0.2 are vulnerable to this issue.
 
-========================================================================
-CVE-2026-110276                                      CPAN Security Group
-========================================================================
+OpenSSL 4.1 users should upgrade to OpenSSL 4.1.2.
+OpenSSL 4.0 users should upgrade to OpenSSL 4.0.5.
+OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
 
-         CVE ID:  CVE-2026-110276
+Premium support customers only:
+OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
+OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
+OpenSSL 1.0.2 users should upgrade to OpenSSL 1.0.2zu.
 
-   Distribution:  Mojolicious
-       Versions:  before 9.51
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
+This issue was reported on 15 November 2026 by Chris Rohlf (Anthropic Research).
+The fix has been developed by Jakub Zelenka.
 
+Client Certificate Verification Bypass in TLS Renegotiation with GOST Key Exchange (CVE-2026-136763)
+====================================================================================================
 
-Mojo::DOM versions before 9.51 for Perl write the content of style and
-script elements unescaped where browsers read it as markup, allowing
-cross-site scripting through sanitized HTML
+Severity: Low
 
-Description
------------
-Mojo::DOM versions before 9.51 for Perl write the content of style and
-script elements unescaped where browsers read it as markup, allowing
-cross-site scripting through sanitized HTML.
+Issue summary: A server that uses GOST key exchange cipher suites and requests
+a client certificate may complete a renegotiation without a CertificateVerify
+message, because a flag set during the GOST key exchange is not cleared for
+the next handshake.
 
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+Impact summary: A client able to perform the GOST key exchange, against a
+server configured with GOST cipher suites and client certificate
+authentication, can present any certificate the server trusts in a
+renegotiation and be accepted as its owner without holding the corresponding
+private key.
 
-The content of these elements is stored as raw text and never escaped.
-Browsers parse it as markup inside svg and math elements, and also
-after strip has removed the surrounding style or script element.
+CWE: CWE-295: Improper Certificate Validation
 
-An application that removes unwanted elements from untrusted HTML with
-Mojo::DOM does not see the hidden markup, and the output can run
-scripts in the browser of a user.
+Description: In a TLS 1.2 or earlier handshake that requests a client
+certificate, the client proves possession of its private key with a
+CertificateVerify message. When the GOST key exchange is used, the client's
+certificate key is used in the key exchange itself, so the key exchange handler
+sets a flag recording that CertificateVerify may be skipped. OpenSSL does not
+clear that flag when the connection is renegotiated, so the second handshake
+completes without a CertificateVerify message.
 
-Problem types
--------------
-- CWE-79 Improper Neutralization of Input During Web Page Generation
+Only servers that use GOST key exchange cipher suites through the GOST engine,
+on TLS 1.2 or earlier, and request a client certificate in every handshake
+reach this code. The default OpenSSL TLS implementation does not offer GOST
+cipher suites; an application must load the GOST engine and configure them.
 
-Solutions
----------
-Upgrade to Mojolicious 9.51 or later.
+An attacker who meets both conditions can present any certificate the server
+trusts in the renegotiation and be treated as its owner without the private
+key. The non-default configuration and the rare server application scenario
+limit the severity.
 
-References
-----------
-https://github.com/mojolicious/mojo/commit/44acf866c5fdbf42724d49ebed3f05154991b4ed.patch
-https://metacpan.org/release/SRI/Mojolicious-9.51/changes
+FIPS impact: no
+The affected code is outside the FIPS module boundary.
 
+OpenSSL 3.5, 3.0 and 1.1.1 are vulnerable to this issue.
 
-========================================================================
-CVE-2026-110277                                      CPAN Security Group
-========================================================================
+OpenSSL 4.1, 4.0 and 1.0.2 are not affected by this issue.
 
-         CVE ID:  CVE-2026-110277
+OpenSSL 3.5 users should upgrade to OpenSSL 3.5.11.
 
-   Distribution:  Mojolicious
-       Versions:  before 9.51
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
+Premium support customers only:
+OpenSSL 3.0 users should upgrade to OpenSSL 3.0.25.
+OpenSSL 1.1.1 users should upgrade to OpenSSL 1.1.1zl.
 
+This issue was reported on 22 November 2026 by Areg Gasparyan.
+The fix has been developed by Areg Gasparyan.
 
-Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
-processing instructions and DOCTYPE declarations where browsers do,
-allowing cross-site scripting through sanitized HTML
+General Advisory Notes
+======================
 
-Description
------------
-Mojo::DOM versions before 9.51 for Perl do not end CDATA sections,
-processing instructions and DOCTYPE declarations where browsers do,
-allowing cross-site scripting through sanitized HTML.
+URL for this Security Advisory:
+https://openssl-library.org/news/secadv/20261229.txt
 
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
+Note: the online version of the advisory may be updated with additional
+details over time.
 
-In HTML documents these tokens are read up to a terminator such as
-"]]>" and written out unchanged. Browsers end them at the first ">", so
-the text after it is markup to a browser but not to Mojo::DOM.
+Only currently supported releases have been analysed. OpenSSL 3.1, 3.2, 3.3,
+3.4, and 3.6 are out of support and have not been analysed.
 
-An application that removes unwanted elements from untrusted HTML with
-Mojo::DOM does not see the hidden markup, and the output can run
-scripts in the browser of a user.
+For details of OpenSSL severity classifications please see:
+https://openssl-library.org/policies/general/security-policy/
 
-Problem types
--------------
-- CWE-79 Improper Neutralization of Input During Web Page Generation
-
-Solutions
----------
-Upgrade to Mojolicious 9.51 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/44acf866c5fdbf42724d49ebed3f05154991b4ed.patch
-https://metacpan.org/release/SRI/Mojolicious-9.51/changes
-
-
-========================================================================
-CVE-2026-136273                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-136273
-
-   Distribution:  Mojolicious
-       Versions:  before 9.54
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::UserAgent versions before 9.54 for Perl accept truncated
-responses as complete when the connection is closed early
-
-Description
------------
-Mojo::UserAgent versions before 9.54 for Perl accept truncated
-responses as complete when the connection is closed early.
-
-Mojo::UserAgent is a non-blocking HTTP and WebSocket user agent.
-
-A closed connection is only reported as an error if no status line has
-been received. A response cut short in the headers or the body is
-returned without an error, even if it is shorter than its
-Content-Length or its last chunk is missing.
-
-An attacker who can interrupt the connection, including one protected
-by TLS, can make an application use partial data as if it were
-complete.
-
-Problem types
--------------
-- CWE-754 Improper Check for Unusual or Exceptional Conditions
-
-Solutions
----------
-Upgrade to Mojolicious 9.54 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/e6d5a54f0eb7209b8895eb135f6428a0c21d85de.patch
-https://metacpan.org/release/SRI/Mojolicious-9.54/changes
-
-
-========================================================================
-CVE-2026-146559                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-146559
-
-   Distribution:  Mojolicious
-       Versions:  from 9.51 before 9.55
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU exhaustion
-via script, style, title and textarea elements in deeply nested HTML
-
-Description
------------
-Mojo::DOM versions from 9.51 before 9.55 for Perl allow CPU exhaustion
-via script, style, title and textarea elements in deeply nested HTML.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-For each of these start tags the parser checks the ancestors of the
-element for svg and math elements. With many such tags inside deeply
-nested elements, parsing takes time quadratic in the size of the
-document.
-
-An attacker who supplies HTML to an application that parses it can
-block the process for seconds with a document of a few tens of
-kilobytes.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Solutions
----------
-Upgrade to Mojolicious 9.55 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
-https://metacpan.org/release/SRI/Mojolicious-9.55/changes
-
-
-========================================================================
-CVE-2026-146560                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-146560
-
-   Distribution:  Mojolicious
-       Versions:  before 9.55
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via deeply
-nested block elements
-
-Description
------------
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via deeply
-nested block elements.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-A start tag of a block element such as div closes an open p element. To
-find one, the parser checks every ancestor of the current element, so
-parsing takes time quadratic in the nesting depth.
-
-An attacker who supplies HTML to an application that parses it can
-block the process for seconds with a document of less than 100
-kilobytes.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Solutions
----------
-Upgrade to Mojolicious 9.55 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
-https://metacpan.org/release/SRI/Mojolicious-9.55/changes
-
-
-========================================================================
-CVE-2026-146562                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-146562
-
-   Distribution:  Mojolicious
-       Versions:  before 9.55
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
-exhaustion via multipart bodies with many small parts
-
-Description
------------
-Mojo::Content::MultiPart versions before 9.55 for Perl allow memory
-exhaustion via multipart bodies with many small parts.
-
-Mojo::Content::MultiPart parses HTTP multipart content.
-
-An object is created and kept for each part, with no limit on their
-number. A body of many empty parts uses several times the memory of a
-body of the same size with one part.
-
-A remote client can use large amounts of memory in a server with a
-request below the default max_message_size, before it is routed.
-
-Problem types
--------------
-- CWE-770 Allocation of Resources Without Limits or Throttling
-
-Solutions
----------
-Upgrade to Mojolicious 9.55 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
-https://metacpan.org/release/SRI/Mojolicious-9.55/changes
-
-
-========================================================================
-CVE-2026-146563                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-146563
-
-   Distribution:  Mojolicious
-       Versions:  before 9.55
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via large
-documents matched against :nth-child, :has and sibling selectors
-
-Description
------------
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via large
-documents matched against :nth-child, :has and sibling selectors.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-For selectors that depend on the position of an element, the list of
-its siblings is built again for every candidate. For ":has" the
-descendants of every candidate are searched, and in nested elements
-these overlap. Both take time quadratic in the number of elements.
-
-An application that uses such a selector on HTML from an untrusted
-source can be blocked for seconds by a small document.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Solutions
----------
-Upgrade to Mojolicious 9.55 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/9a3c3808a86c5affb490d1388f89880249b2343c.patch
-https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
-https://metacpan.org/release/SRI/Mojolicious-9.55/changes
-
-
-========================================================================
-CVE-2026-146564                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-146564
-
-   Distribution:  Mojolicious
-       Versions:  before 9.55
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
-items and table cells in deeply nested HTML
-
-Description
------------
-Mojo::DOM versions before 9.55 for Perl allow CPU exhaustion via list
-items and table cells in deeply nested HTML.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-Start tags such as li, dd, td and tr close an open element of the same
-kind. The search for it checks every ancestor up to the enclosing list
-or table, or to the root if there is none, so parsing takes time
-quadratic in the size of the document.
-
-An attacker who supplies HTML to an application that parses it can
-block the process for seconds with a document of a few tens of
-kilobytes.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Solutions
----------
-Upgrade to Mojolicious 9.55 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/edf6b57c3776d4e2fb54564e91d404c2acf3ada5.patch
-https://metacpan.org/release/SRI/Mojolicious-9.55/changes
-
-
-========================================================================
-CVE-2026-160284                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-160284
-
-   Distribution:  Mojolicious
-       Versions:  before 9.53
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
-with many unterminated comments or processing instructions
-
-Description
------------
-Mojo::DOM versions before 9.53 for Perl allow CPU exhaustion via HTML
-with many unterminated comments or processing instructions.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-For each "<!--" or "<?" the parser searches the rest of the document
-for the end of the token. When there is none it treats the "<" as text
-and repeats the search at the next one, in time quadratic in their
-number.
-
-An attacker who supplies HTML to an application that parses it can
-block the process for seconds with a document of a few tens of
-kilobytes.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Solutions
----------
-Upgrade to Mojolicious 9.53 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/7ed67420a47db5da7f1c363a6205ebfab35f6d06.patch
-https://metacpan.org/release/SRI/Mojolicious-9.53/changes
-
-
-========================================================================
-CVE-2026-160285                                      CPAN Security Group
-========================================================================
-
-         CVE ID:  CVE-2026-160285
-
-   Distribution:  Mojolicious
-       Versions:  from 4.90 before 9.50
-       MetaCPAN:  https://metacpan.org/dist/Mojolicious
-       VCS Repo:  https://github.com/mojolicious/mojo
-
-
-Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
-content of title and textarea elements, allowing cross-site scripting
-through sanitized HTML
-
-Description
------------
-Mojo::DOM versions from 4.90 before 9.50 for Perl do not escape the
-content of title and textarea elements, allowing cross-site scripting
-through sanitized HTML.
-
-Mojo::DOM is an HTML and XML DOM parser with CSS selectors.
-
-Entities in these elements are decoded when the document is parsed, and
-the decoded text is written out unescaped. An escaped end tag such as
-"&lt;/title&gt;" becomes a real one, and the text after it becomes
-markup.
-
-An application that removes unwanted elements from untrusted HTML with
-Mojo::DOM does not see the hidden markup, and the output can run
-scripts in the browser of a user.
-
-Problem types
--------------
-- CWE-79 Improper Neutralization of Input During Web Page Generation
-
-Solutions
----------
-Upgrade to Mojolicious 9.50 or later.
-
-References
-----------
-https://github.com/mojolicious/mojo/commit/da40b9c04e31a530b05ce285fca322e135b3b780.patch
-https://metacpan.org/release/SRI/Mojolicious-9.50/changes
-
-
-
+Download attachment "signature.asc" of type "application/pgp-signature" (859 bytes)
