@@ -1,159 +1,66 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/29/9
-Message-ID: <20261229190159.61446-1-juanagusnicco@gmail.com>
-Date: Tue, 29 Dec 2026 14:01:59 -0500
-From: Juan Agustin Niccolini <juanagusnicco@...il.com>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-157840 "ConfusedTCP": Linux remote kernel memory corruption on default configuration from v3.6 (2012-09-30) to v7.4
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/3
+Message-ID: <20261230002825.GA24935@oevtugenva.nrevsny.pk>
+Date: Tue, 29 Dec 2026 19:28:28 -0500
+From: Rich Felker <dalias@...c.org>
+To: musl@...ts.openwall.com
+Cc: oss-security@...ts.openwall.com
+Subject: OVE-20261229-0001: musl libc: elevation from CAP_NET_ADMIN to code execution in processes using if_nameindex/getifaddrs
 Content-Type: text/plain; charset=utf-8
 
-Hello everyone,
+OVE-20261229-0001: musl libc: elevation from CAP_NET_ADMIN to code
+execution in processes using if_nameindex/getifaddrs
 
-I am writing to inform you about CVE-2026-157840, "ConfusedTCP", a flaw
-in the Linux IP/TCP stack that allows a remote unauthenticated attacker
-to trigger an out-of-bounds read of a value that the kernel uses as a
-pointer for an increment.
+Overview:
 
-Servers that support both IPv4 and IPv6 are vulnerable. The flaw is
-remotely reachable in three different ways, one on any configuration,
-one on default configuration, and another one in a special case. None of
-them require a race condition but the first two need an attacker to
-guess a value, which they can do remotely. A remote kernel panic was
-achieved on production conditions and remote code execution was achieved
-under laboratory conditions.
+The netlink backend using to implement if_nameindex and getifaddrs in
+musl libc does not validate netlink data structures, assuming they
+originate from a trusted source (the kernel). However, Linux allows a
+process with CAP_NET_ADMIN capabilities to forge netlink packets to
+processes with an open netlink socket.
 
-Affected versions
------------------
-Introduced in v2.6.12-rc2 or earlier (2005-04-16) with commit 1da177e4c3f4
-Fixed in v7.4 (2026-12-20) with commit 10d1066aa67c
 
-A fix has also been released in the following stable versions: 7.3.11,
-6.18.71
+Impact:
 
-Source: kernel.org CNA - https://lore.kernel.org/linux-cve-announce/2026122913-CVE-2026-157840-a1f1@gregkh/
+By crafting forged netlink packets, an attacker with the CAP_NET_ADMIN
+capability can cause a process which calls if_nameindex or getifaddrs
+to clobber memory in a controlled manner, potentially obtaining
+control over the flow of execution.
 
-Remote kernel memory corruption became possible in v3.6 (2012-09-30).
+In ordinary usage this is expected only to be an escalation from a
+compromised network-configuration process, but the impact may be more
+complex in certain containerized setups where network configuration
+and in-namespace execution are designed as entirely separate privilege
+domains.
 
-A patch is not available for the stable branches 6.12, 6.6 and 6.1 as of
-2026-12-29.
 
-Mitigation
-----------
-The two default configuration attack methods involve an ICMPv4 error
-that quotes a packet sent from 127.0.0.6 to 127.0.0.6. While such packet
-is valid, a legitimate client will never send it. Block it:
+Affected versions:
 
-    sudo iptables -I INPUT ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@...0x7f000006" -j DROP
+The affected code was introduced in version 1.1.4 and affects all
+versions up through 1.2.6.
 
-This does not protect L2TP tunnels over UDP/IPv6 that were created
-without a peer port. If using those, run:
 
-    sudo sysctl -w net.ipv4.ip_no_pmtu_disc=2
+Mitigation:
 
-It blocks all three attacks but it turns off IPv4 path MTU discovery,
-which can reduce performance or hang connections on some network paths.
+Affected users should apply the patch, which rejects netlink packets
+from non-kernel sources as well as oversides packets the kernel may
+have been manipulated to emit.
 
-Note that both commands apply only to the network namespace where they
-are run, so containers with their own reachable IPv4 address need them
-too. Neither survives a reboot.
+Other mitigations through kernel policy may be possible but have not
+been researched.
 
-Source: https://agus.red/ConfusedTCP#mitigation
 
-Impact
-------
-A remote attacker first brute forces a hash collision or a SYN cookie of
-a v4mapped address. The first one takes 2^32 attempts (1.2 TB of
-traffic) and the second one 2^29 guesses (40 GB of traffic). Speed
-depends on how many guesses the network and the server can handle per
-unit of time. On a VM with 4 vCPUs, running an nginx server and Ubuntu
-24.04, the SYN cookie remote attack took 48 minutes to guess a cookie
-and cause memory corruption that panicked the kernel. If the server runs
-an L2TP tunnel over UDP/IPv6 bound to :: (non-default), the attack is
-deterministic from the start and needs no guessing.
 
-If the attacker finds a hash collision they can cause memory corruption
-deterministically and repeatedly until the server reboots or panics, and
-resets the hashing keys. The value read out of bounds is used as a
-pointer for a per-CPU statistics increment.
 
-The minimum an attacker can achieve is a kernel panic, and the maximum
-is code execution, but that requires a way past KASLR that the bug does
-not provide directly.
 
-For a detailed explanation of how each remote attack works, see: 
-https://agus.red/ConfusedTCP#exploiting
+Note on vulnerability IDs:
 
-Remote code execution
----------------------
-RCE was achieved under these conditions:
-- Kernel: 6.12.118+deb13-cloud-amd64
-- Configuration: default except for KASLR, which was disabled.
-- Server: a Go server on port 8080.
+Since MITRE no longer hsa a non-Google-forms-based CVE request
+workflow and since it is not clear which if any CNAs are behaving
+responsibly in handling the information required to request a CVE, I
+will be using Openwall OVEs instead of CVEs for the forseeable future.
 
-The remote attacker was another machine in the same datacenter. It took
-80 minutes to exploit the primitive to overwrite core_pattern with an
-attacker chosen command. core_pattern sets where core dumps go. If it
-starts with a pipe, the kernel runs the rest as a command, as root, the
-next time a program crashes and dumps core.
+OVEs can be obtained by anyone with the click of a button at
+https://www.openwall.com/ove/
 
-The exploit was given a hash collision for free, before the attack
-started. The guessing oracle was tested separately, it took an average
-of 16.1 hours per server (n=6) to guess and detect a hash collision
-remotely.
-
-The SYN cookie route is the fastest for a crash and the hash collision
-route is the only realistic one for code execution since it has an
-oracle that does not rely on crashing the kernel and the attacker can
-use the colliding tuple as many times as they want until reboot.
-
-Bug summary
------------
-A type confusion flaw was found in the Linux kernel's TCP/IP stack. The
-code that handles IPv4 ICMP errors does not check whether the socket it
-finds is communicating over IPv6. By sending a forged "fragmentation
-needed" error that quotes 127.0.0.6, the placeholder that the kernel
-stores in the IPv4 address fields of IPv6 connections, a remote attacker
-can cause an IPv4 route to be saved in an IPv6 socket. For the kernel to
-find such a socket, the attacker must first find a hash collision or
-guess a SYN cookie, except for certain L2TP tunnels, which need neither.
-
-The next time that socket sends a packet, the IPv6 code treats the saved
-route as an IPv6 route, which is a larger structure, and reads a pointer
-out of bounds. The kernel follows that pointer to find a per-CPU
-statistics counter and increments it. This corrupts kernel memory, which
-can lead to a kernel panic or, potentially, remote code execution.
-
-For an accessible and detailed explanation of the bug, see:
-https://agus.red/ConfusedTCP#bug
-
-Proof of Concept
-----------------
-A proof of concept is not yet provided and the RCE technique is not yet
-described because a patch is not available for the stable branches 6.12,
-6.6 and 6.1 as of 2026-12-29.
-
-Credit
-------
-Discovered by: Hyunwoo Kim (syncookie route) and Juan Agustin Niccolini
-(hash collision route and L2TP route)
-Fixed by: Juan Agustin Niccolini
-
-Thanks to Willem de Bruijn for reviewing the patch.
-
-Further references
-------------------
-For a detailed technical writeup, see: https://agus.red/ConfusedTCP
-
-CVE.org entry for the CVE:
-https://www.cve.org/CVERecord?id=CVE-2026-157840
-
-The fix is available here:
-https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=10d1066aa67c856816581a4c474dc57db092078e
-
-I am happy to answer any questions. You may reply to this email or
-email in private if preferred.
-
-Best,
-Juan Agustin Niccolini
-juanagusnicco@...il.com
-https://agus.red
+View attachment "0001-netlink-guard-against-non-kernel-source-and-or-overs.patch" of type "text/plain" (2177 bytes)
