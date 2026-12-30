@@ -1,83 +1,75 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/9
-Message-ID: <87ik0bt0f2.fsf@gentoo.org>
-Date: Wed, 30 Dec 2026 12:31:29 +0000
-From: Sam James <sam@...too.org>
-To: Donald Buczek <buczek@...gen.mpg.de>
-Cc: oss-security@...ts.openwall.com, Özgün Kültekin <ozgun@...efield.co>
-Subject: Re: The GNU C Library security advisories update for 2026-12-08
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/14
+Message-ID: <CAHCzpv64RNWPE6V9qPvXGt+rQcG--iBSM1w5WTFUVe9XztRZVQ@mail.gmail.com>
+Date: Wed, 30 Dec 2026 08:53:42 -0800
+From: Jonathan Corners <jonathan.corners@...ell.ai>
+To: oss-security@...ts.openwall.com
+Subject: Nightingale <= v9.3.0: unauthenticated OpenSearch proxy routes and dashboard annotations (vciy-2026-0004)
 Content-Type: text/plain; charset=utf-8
 
-Sam James <sam@...too.org> writes:
+Advisory ID: vciy-2026-0004
+Canonical URL:
+https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0004&source=gmail&ust=1798734238248000&sa=E
+Related CVE: CVE-2026-58167 (
+https://www.google.com/url?q=https://vciy.com/cve/CVE-2026-58167&source=gmail&ust=1798734238248000&sa=E
+)
+Upstream project:
+https://www.google.com/url?q=https://github.com/ccfos/nightingale&source=gmail&ust=1798734238248000&sa=E
+Affected versions: Nightingale <= v9.3.0
+Upstream fix: PR #3506 (commit 75888945e8e5fca199adbabd6b28680daa38a457)
+for OpenSearch proxy routes; GET /api/n9e/dashboard-annotations
+remains unauthenticated on main.
+Weakness class: CWE-306 (Missing Authentication for Critical Function)
 
-> <#secure method=pgpmime mode=sign>
-> Donald Buczek <buczek@...gen.mpg.de> writes:
->
->> I hate that nowadays everything assumes you are using a distribution. The report mentions several distribution versions
->> but omits the basic information: which glibc releases are affected. The major vendors coordinate everything among
->> themselves while the embargo is still active, yet upstream (glibc) doesn't even publish a release or a patch.
->>
->> If you are not using a distribution, you don't get any information until the embargo is lifted. And because distributions
->> have already fixed the issue, upstream does not seem to feel the need to help those who use glibc directly. We are left
->> to dig through repositories and cherry-pick the patches ourselves.
->>
->> I don't object to the embargo. I object to what we get when it ends. By then, large distributions have fixed packages
->> ready, but those who use glibc directly get no clear list of affected releases, no new release and no ready-to-apply
->> patch from upstream. The information should be complete and useful to everyone, not only to those who can wait for their
->> distribution. Free software should not leave small organisations and individuals to piece together their own security
->> fixes from the repository.
->
-> The information is there: the Fix-Commit is one you can cherry-pick, the
-> Fix-Commit also has a version after it, it's also on the
-> e.g. release/2.44/master branch, and upstream have encouraged using that
-> branch on a rolling basis (per-release) for a few cycles now in the
-> announcements.
->
-> (Vulnerable-Commit too has the first affected version after it.)
+Summary
+=======
+In ccfos/nightingale through v9.3.0 (center/router/router.go, following
+commit 8b57bf05195df88e1d718d362520e3748ddbc883), Prometheus and
+Elasticsearch datasource proxy routes are gated inside the
+`if rt.Center.AnonymousAccess.PromQuerier` conditional block so that when
+AnonymousAccess.PromQuerier is false (the default), every route requires
+rt.auth() and rt.user() middleware.
 
-The format does allow Fix-Commits for each branch but I think at the
-time Sid sent this, it wasn't yet backported to the various branches.
+Verification alongside CVE-2026-58167 identified routes registered outside
+that conditional block without authentication middleware:
 
->
->>
->> Of course, my grumbling is not aimed at the author of the mail I am replying to. I only wanted to use the current case as
->> an example.
->>
->> Donald
->>
->> On December 29, 2026 9:52:39 PM GMT+01:00, Sam James <sam@...too.org> wrote:
->>
->>  Siddhesh Poyarekar <siddhesh.poyarekar@...il.com> writes:
->>
->>   The following security advisories have been published:
->>
->>  GLIBC-SA-2026-0033
->> -------------------------------------------------------------------------------------------------------------------------
->>  Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET
->>  environment variable
->>
->>  The OUTPUT_CHARSET environment variable is not sanitized and is passed
->>  to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44,
->>  which may allow an attacker to pass a crafted value for the environment
->>  variable, resulting in a privilege escalation.
->>
->>  The attacker must have access to influence the environment on the target
->>  system to exploit this, and must also have access to execute standard
->>  setuid programs on that system.
->>
->>  CVE-Id: CVE-2026-136270
->>  Public-Date: 2026-12-08
->>  Vulnerable-Commit: c90a2db6e0c4661091a9c5b1454a9beffc611e9e
->>  (glibc-2.1.9000-385)
->>  Fix-Commit: 360590d3b2339f1418e82806c334a3dffc7313e7 (2.45)
->>  CVSS: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H - 7.8
->>  Reported-By: ozgun kultekin, wakefield (wakefield.co)
->>
->> The writeup for this one is now available:
->> https://wakefield.co/research/glibc-local-privilege-escalation
->>
->>  [...]
->>
->> sam
+1. Unauthenticated OpenSearch proxy endpoints in v9.3.0
+(center/router/router.go:369-371):
+POST /api/n9e/os-indices (rt.QueryOSIndices), POST /api/n9e/os-variable
+(rt.QueryOSVariable), and POST /api/n9e/os-fields (rt.QueryOSFields) were
+registered on the base /api/n9e group outside the conditional block,
+invoking dscache.DsCache.Get(f.Cate, f.DatasourceId) -> plug.OSIndices /
+plug.OSVariable / plug.OSFields against configured OpenSearch clusters
+without authentication. Upstream merged PR #3506 (commit 75888945e8e5)
+on 2026-11-24 gating all three OpenSearch proxy routes.
 
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+2. Unauthenticated GET /api/n9e/dashboard-annotations
+(center/router/router.go:535 on main):
+Registered without rt.auth() and rt.user(), whereas its sibling POST,
+PUT, and DELETE handlers require rt.auth(), rt.user(), and dashboard
+permissions.
+
+Remediation
+===========
+Apply upstream commit 75888945e8e5fca199adbabd6b28680daa38a457 (PR #3506)
+and add rt.auth(), rt.user() to GET /api/n9e/dashboard-annotations in
+center/router/router.go, or restrict unauthenticated ingress access to
+/api/n9e/.
+
+Timeline
+========
+2026-10-22: Reported privately via GitHub PVR (GHSA-vhwq-q4p4-5wjf).
+2026-11-12: 21-day triage follow-up posted on GHSA-vhwq-q4p4-5wjf.
+2026-11-22: 31-day coordinated embargo ceiling reached.
+2026-11-24: Upstream merged PR #3506 (commit 75888945e8e5) gating OpenSearch
+proxy routes.
+2026-11-26: Public advisory published at
+https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0004&source=gmail&ust=1798734238248000&sa=E
+.
+
+Credit
+======
+Jonathan Corners (@JCorners68), Voxell, Inc. (
+https://www.google.com/url?q=https://vciy.com&source=gmail&ust=1798734238248000&sa=E
+)
+
