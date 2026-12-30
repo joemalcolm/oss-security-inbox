@@ -1,79 +1,83 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/16
-Message-ID: <CAHCzpv6o0eR93TpAjHV5xC_wotyz5i+TbUB9pc_f1qn+GXsD_g@mail.gmail.com>
-Date: Wed, 30 Dec 2026 08:53:47 -0800
-From: Jonathan Corners <jonathan.corners@...ell.ai>
-To: oss-security@...ts.openwall.com
-Subject: CVE-2026-126372: Vvveb <= 1.0.8.6: incomplete CVE-2026-41934 fix (vciy-2026-0009)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/9
+Message-ID: <87ik0bt0f2.fsf@gentoo.org>
+Date: Wed, 30 Dec 2026 12:31:29 +0000
+From: Sam James <sam@...too.org>
+To: Donald Buczek <buczek@...gen.mpg.de>
+Cc: oss-security@...ts.openwall.com, Özgün Kültekin <ozgun@...efield.co>
+Subject: Re: The GNU C Library security advisories update for 2026-12-08
 Content-Type: text/plain; charset=utf-8
 
-Advisory ID: vciy-2026-0009
-Assigned CVE: CVE-2026-126372 (
-https://www.google.com/url?q=https://vciy.com/cve/CVE-2026-126372&source=gmail&ust=1798734236813000&sa=E
-)
-Vendor advisory: GHSA-7h6v-ww3f-24pp
-Canonical URL:
-https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0009&source=gmail&ust=1798734236813000&sa=E
-Technical analysis:
-https://www.google.com/url?q=https://vciy.com/articles/sibling-handlers-incomplete-cve-fixes&source=gmail&ust=1798734236813000&sa=E
-Related CVE: CVE-2026-41934 (
-https://www.google.com/url?q=https://vciy.com/cve/CVE-2026-41934&source=gmail&ust=1798734236813000&sa=E
-)
-Upstream project:
-https://www.google.com/url?q=https://github.com/givanz/Vvveb&source=gmail&ust=1798734236813000&sa=E
-Affected versions: Vvveb <= 1.0.8.6
-Fixed version: Vvveb 1.0.9.0 (commit b89c5ea323df)
-Weakness class: CWE-434 (Unrestricted Upload of File with Dangerous Type)
+Sam James <sam@...too.org> writes:
 
-Summary
-=======
-Commit 1196561276a3f49da5a714fef89ac9a6c6f9e33b (addressing
-GHSA-vfjj-gcvv-w248 / CVE-2026-41934) restricted
-Vvveb\Controller\Editor\Code::save() in admin/controller/editor/code.php by
-blocking extensions listed in $saveDenyExtensions (including 'tpl') for
-non-administrator roles.
+> <#secure method=pgpmime mode=sign>
+> Donald Buczek <buczek@...gen.mpg.de> writes:
+>
+>> I hate that nowadays everything assumes you are using a distribution. The report mentions several distribution versions
+>> but omits the basic information: which glibc releases are affected. The major vendors coordinate everything among
+>> themselves while the embargo is still active, yet upstream (glibc) doesn't even publish a release or a patch.
+>>
+>> If you are not using a distribution, you don't get any information until the embargo is lifted. And because distributions
+>> have already fixed the issue, upstream does not seem to feel the need to help those who use glibc directly. We are left
+>> to dig through repositories and cherry-pick the patches ourselves.
+>>
+>> I don't object to the embargo. I object to what we get when it ends. By then, large distributions have fixed packages
+>> ready, but those who use glibc directly get no clear list of affected releases, no new release and no ready-to-apply
+>> patch from upstream. The information should be complete and useful to everyone, not only to those who can wait for their
+>> distribution. Free software should not leave small organisations and individuals to piece together their own security
+>> fixes from the repository.
+>
+> The information is there: the Fix-Commit is one you can cherry-pick, the
+> Fix-Commit also has a version after it, it's also on the
+> e.g. release/2.44/master branch, and upstream have encouraged using that
+> branch on a rolling basis (per-release) for a few cycles now in the
+> announcements.
+>
+> (Vulnerable-Commit too has the first affected version after it.)
 
-Source verification of Vvveb 1.0.8.6 identified a residual sibling-action
-bypass fixed upstream in Vvveb 1.0.9.0 under GHSA-7h6v-ww3f-24pp (commit
-b89c5ea323df5908fa14ab4ed207c999f31a531c):
+The format does allow Fix-Commits for each branch but I think at the
+time Sid sent this, it wasn't yet backported to the various branches.
 
-1. Missing 'tpl' in MediaTrait::$uploadDenyExtensions
-(system/traits/media.php:44, 123-136, 271-278):
-Vvveb\Controller\Editor\Code includes MediaTrait
-(admin/controller/editor/code.php:32), exposing action=upload and
-action=rename on module=editor/code. Because $uploadDenyExtensions
-(['php', 'svg', 'js', 'exe', 'html', 'phtml', 'htaccess', 'phar'])
-omitted 'tpl', authenticated editor or site_admin roles blocked in
-Code::save() could still upload .tpl server-side templates via
-module=editor/code&action=upload or rename an uploaded file to .tpl via
-module=editor/code&action=rename under theme and plugin directories.
+>
+>>
+>> Of course, my grumbling is not aimed at the author of the mail I am replying to. I only wanted to use the current case as
+>> an example.
+>>
+>> Donald
+>>
+>> On December 29, 2026 9:52:39 PM GMT+01:00, Sam James <sam@...too.org> wrote:
+>>
+>>  Siddhesh Poyarekar <siddhesh.poyarekar@...il.com> writes:
+>>
+>>   The following security advisories have been published:
+>>
+>>  GLIBC-SA-2026-0033
+>> -------------------------------------------------------------------------------------------------------------------------
+>>  Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET
+>>  environment variable
+>>
+>>  The OUTPUT_CHARSET environment variable is not sanitized and is passed
+>>  to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44,
+>>  which may allow an attacker to pass a crafted value for the environment
+>>  variable, resulting in a privilege escalation.
+>>
+>>  The attacker must have access to influence the environment on the target
+>>  system to exploit this, and must also have access to execute standard
+>>  setuid programs on that system.
+>>
+>>  CVE-Id: CVE-2026-136270
+>>  Public-Date: 2026-12-08
+>>  Vulnerable-Commit: c90a2db6e0c4661091a9c5b1454a9beffc611e9e
+>>  (glibc-2.1.9000-385)
+>>  Fix-Commit: 360590d3b2339f1418e82806c334a3dffc7313e7 (2.45)
+>>  CVSS: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H - 7.8
+>>  Reported-By: ozgun kultekin, wakefield (wakefield.co)
+>>
+>> The writeup for this one is now available:
+>> https://wakefield.co/research/glibc-local-privilege-escalation
+>>
+>>  [...]
+>>
+>> sam
 
-2. Pre-write check ordering in Code::save()
-(admin/controller/editor/code.php:133-145):
-Code::save() called $this->isExecutableFile($file) against the existing
-file on disk prior to file_put_contents($file, $content). Upstream
-commit b89c5ea323df added 'tpl' to MediaTrait::$uploadDenyExtensions and
-removed the redundant pre-write check.
-
-Upstream Patch Excerpt (commit b89c5ea323df)
-============================================
-In system/traits/media.php:
-- public array $uploadDenyExtensions =
-['php', 'svg', 'js', 'exe', 'html', 'phtml', 'htaccess', 'phar'];
-+ public array $uploadDenyExtensions =
-['php', 'tpl', 'svg', 'js', 'exe', 'html', 'phtml', 'htaccess',
-'phar'];
-
-Remediation
-===========
-Upgrade to Vvveb >=
-https://www.google.com/url?q=http://1.0.9.0&source=gmail&ust=1798734236813000&sa=E
-:
-https://www.google.com/url?q=https://github.com/givanz/Vvveb/security/advisories/GHSA-7h6v-ww3f-24pp&source=gmail&ust=1798734236813000&sa=E
-https://www.google.com/url?q=https://github.com/givanz/Vvveb/commit/b89c5ea323df&source=gmail&ust=1798734236813000&sa=E
-
-Credit
-======
-Discovered and reported by Jonathan Corners, Voxell, Inc.
-https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0009&source=gmail&ust=1798734236813000&sa=E
-
+Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
