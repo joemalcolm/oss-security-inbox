@@ -1,20 +1,40 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/2
-Message-ID: <20261229233442.GS5716@oevtugenva.nrevsny.pk>
-Date: Tue, 29 Dec 2026 18:34:45 -0500
-From: Rich Felker <dalias@...c.org>
-To: musl@...ts.openwall.com
-Cc: oss-security@...ts.openwall.com
-Subject: Re: [musl] CVE-2026-107891: musl libc: multiple integer overflow in regcomp, possibly leading to incorrect allocation sizes and out-of-bounds heap writes
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/11
+Message-ID: <azTlXgbTiJA1UKT1@gxis.de>
+Date: Wed, 30 Dec 2026 12:05:02 +0100
+From: Alexander Bochmann <ab@...ts.gxis.de>
+To: oss-security@...ts.openwall.com
+Subject: CVE-2026-160795 SOGo/SOPE web server path traversal allows unauthenticated file read
 Content-Type: text/plain; charset=utf-8
 
-On Wed, Oct 21, 2026 at 11:43:08AM -0400, Rich Felker wrote:
-> CVE-2026-107891: musl libc: multiple integer overflow in regcomp,
-> possibly leading to incorrect allocation sizes and out-of-bounds heap
-> writes
+Hi -
 
-The original fix for CVE-2026-107891 was incomplete and left some
-avenues for integer overflow unfixed. The attached patch should be
-applied on top of the original patch to close them off.
+not affiliated with either of the projects nor bug discovery, 
+just writing here for some more visibility. SOGo is a webmail / 
+calendar / contacts application that also provides CalDAV and 
+CardDAV sync.
 
-View attachment "0001-regex-fix-missed-int-overflow-check-in-regcomp.patch" of type "text/plain" (1446 bytes)
+Two days ago, the Mailcow project discovered that a vulnerability 
+in the SOGo SOPE framework was actively used in attacks. They 
+identified a fix in the SOPE master branch that was not yet in any 
+SOGo release:
+https://mailcow.email/posts/2026/release-2026-12/#2026-12b-release-28th-december-2026
+
+The maintainers of the SOGo project published an adivsory yesterday,
+"Unauthenticated file read in SOGo (actively exploited)":
+https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v
+
+Since I'm running SOGo on a Debian fork myself, I notified Debian, 
+which resulted in:
+https://security-tracker.debian.org/tracker/CVE-2026-160795
+
+When running SOGo as part of a Mailcow installation, their release 
+2026-12b has the fix.
+
+Debian stable is still vulnerable (haven't checked any other distributions 
+or projects packaging SOGo), so the only workaround short of shutting 
+down SOGo probably is to use the request filter rules mentioned in the 
+Mailcow and SOGo advisories.
+
+Alex.
+
