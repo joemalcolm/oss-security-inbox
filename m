@@ -1,98 +1,83 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/13
-Message-ID: <CAHCzpv5g7UWUR9m6sYNR3_hDOidU6SrQdvwfgDkTOSXwzx=+Bg@mail.gmail.com>
-Date: Wed, 30 Dec 2026 08:53:36 -0800
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/12
+Message-ID: <CAHCzpv5DPwqfbVDVf1ouEzymr_hi5dXooF0QCtpFNsu5Oj6ULQ@mail.gmail.com>
+Date: Wed, 30 Dec 2026 08:53:25 -0800
 From: Jonathan Corners <jonathan.corners@...ell.ai>
 To: oss-security@...ts.openwall.com
-Subject: Modoboa < 2.12.0: incomplete CVE-2026-56780 fix (vciy-2026-0005)
+Subject: CVE-2026-141983: CordysCRM <= v1.9.7: incomplete CVE-2026-108692 fix in ModuleFieldController (vciy-2026-0006)
 Content-Type: text/plain; charset=utf-8
 
-Advisory ID: vciy-2026-0005
+Advisory ID: vciy-2026-0006
+Assigned CVE: CVE-2026-141983 (covers Finding 2 getSourceRefDetail;
+Findings 1 and 3 remain unassigned)
 Canonical URL:
-https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0005&source=gmail&ust=1798734237740000&sa=E
-Technical analysis:
-https://www.google.com/url?q=https://vciy.com/articles/cve-2026-56780-modoboa-drf-viewset-bypass-teardown&source=gmail&ust=1798734237740000&sa=E
-https://www.google.com/url?q=https://vciy.com/articles/sibling-handlers-incomplete-cve-fixes&source=gmail&ust=1798734237740000&sa=E
-Related CVEs: CVE-2026-56780 (
-https://www.google.com/url?q=https://vciy.com/cve/CVE-2026-56780&source=gmail&ust=1798734237740000&sa=E
+https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0006&source=gmail&ust=1798734238704000&sa=E
+Related CVE: CVE-2026-108692 (
+https://www.google.com/url?q=https://vciy.com/cve/CVE-2026-108692&source=gmail&ust=1798734238704000&sa=E
 )
 Upstream project:
-https://www.google.com/url?q=https://github.com/modoboa/modoboa&source=gmail&ust=1798734237740000&sa=E
-Affected versions: Modoboa < 2.12.0 (verified through 2.11.1)
-Fixed version: Modoboa 2.12.0 (PR #4340, commit 9ff8d7368ff7)
-Weakness class: CWE-639 (Authorization Bypass Through User-Controlled Key)
+https://www.google.com/url?q=https://github.com/1Panel-dev/CordysCRM&source=gmail&ust=1798734238704000&sa=E
+Affected versions: CordysCRM <= v1.9.7 (verified on main HEAD)
+Weakness class: CWE-862 (Missing Authorization)
 
 Summary
 =======
-Commit a1878c4920a6e47c3217c6ff1ed4a8753c202661 (released in Modoboa 2.9.0
-to fix CVE-2026-56780) updated AccountViewSet.password to resolve target
-accounts via self.get_object() so AccountViewSet.get_queryset() enforces
-domain and role scoping.
+Commit a31fa16fb2dc86ab6b0fdc1ee58a204af424f38d (fixing CVE-2026-108692)
+added PermissionUtils.hasPermission(...) and
+DataScopeService.getDataScope(...) checks to 10 /field/source/* endpoints in
+backend/crm/src/main/java/cn/cordys/crm/system/controller/ModuleFieldController.java.
 
-Verification of Modoboa through 2.11.1 identified sibling endpoints in
-modoboa/admin/api/v1/viewsets.py and modoboa/admin/api/v2/viewsets.py that
-remained unscoped after CVE-2026-56780 and commit 23b65ca62c23. Upstream
-fixed
-all four defects in PR #4340 (commit
-9ff8d7368ff77b0fcff19ff011cb746a30fc9b1b), shipped in Modoboa 2.12.0:
+Verification through CordysCRM v1.9.7 confirmed five sibling endpoints in
+ModuleFieldController.java and ModuleFieldService.java that omit module read
+permission and department/organization data-scope checks:
 
-1. Global ORM lookup in AccountViewSet.reset_password
-(modoboa/admin/api/v1/viewsets.py:164-191, inherited by v2):
-Queried core_models.User.objects.filter(email=...).first() directly
-instead of self.get_queryset(). Because Django REST Framework's
-DjangoModelPermissions maps HTTP POST to core.add_user (held by
-DomainAdmins and Resellers), an authenticated DomainAdmin could trigger
-an SMS password reset overwrite against a SuperAdmin or cross-tenant
-account when sms_password_recovery was enabled.
+1. POST /field/source/product and POST /field/source/price
+(ModuleFieldController.java:245-261):
+Unlike ProductController.list
+(@RequiresPermissions(PRODUCT_MANAGEMENT_READ))
+and ProductPriceController.list (@RequiresPermissions(PRICE_READ)),
+sourceProductPage performs no permission check, and
+POST /field/resolve/business delegates directly to those handlers.
 
-2. Cross-tenant enumeration in AccountViewSet.exists
-(modoboa/admin/api/v1/viewsets.py:145-162):
-Queried core_models.User.objects.filter(email=email).exists() globally
-instead of self.get_queryset().filter(email=email).exists().
+2. POST /field/source/ref-detail
+(ModuleFieldController.java:423-427 ->
+ModuleFieldService.getSourceRefDetail):
+SOURCE_REF_CLASS maps PRODUCT, PRICE, and BUSINESS_TITLE domain services
+and fetches entities by primary key without checking
+PRODUCT_MANAGEMENT_READ, PRICE_READ, or CONTRACT_BUSINESS_TITLE_READ and
+without verifying OrganizationContext.getOrganizationId() ownership.
 
-3. Omitted custom POST actions in v2.DomainViewSet.get_permissions
-(modoboa/admin/api/v2/viewsets.py:94-108):
-Following commit 23b65ca62c23, get_permissions() overrode bulk_delete and
-generate_dkim_key, while omitting custom POST actions delete,
-add_administrator, and remove_administrator, which fell back to
-DjangoModelPermissions (checking admin.add_domain instead of
-CanDeleteDomain or CanChangeDomain).
-
-4. Missing get_permissions override on v2.AccountViewSet delete actions
-(modoboa/admin/api/v2/viewsets.py:338-380):
-Custom POST actions delete and bulk_delete evaluated core.add_user
-rather than CanDeleteUser (core.delete_user).
-
-Upstream Patch Excerpt (commit 9ff8d7368ff7)
-============================================
-In modoboa/admin/api/v1/viewsets.py:
-- core_models.User.objects.filter(email=email).exists()
-+ self.get_queryset().filter(email=email).exists()
-
-- user = core_models.User.objects.filter(email=...).first()
-+ user = self.get_queryset().filter(email=...).first()
-
-In modoboa/admin/api/v2/viewsets.py:
-- action == "bulk_delete" -> action in ["delete", "bulk_delete"]
-- action == "generate_dkim_key" ->
-action in ["generate_dkim_key", "add_administrator",
-"remove_administrator"]
-- Added CanDeleteUser() for v2.AccountViewSet delete and bulk_delete.
+3. POST /field/check/repeat
+(ModuleFieldController.java:324-328 -> ModuleFieldService.checkRepeat):
+Queries extModuleFieldMapper.checkRepeat across all 14 business tables in
+FORM_TABLE (customer, clue, customer_contact, opportunity,
+opportunity_quotation, contract, product, product_price, follow_up_record,
+follow_up_plan, contract_payment_plan, contract_payment_record,
+contract_invoice, business_title) without module read permission or
+department DataScope checks, returning matching record names in
+RepeatCheckResponse.
 
 Remediation
 ===========
-Upgrade to Modoboa >= 2.12.0:
-https://www.google.com/url?q=https://github.com/modoboa/modoboa/releases/tag/2.12.0&source=gmail&ust=1798734237741000&sa=E
-https://www.google.com/url?q=https://github.com/modoboa/modoboa/pull/4340&source=gmail&ust=1798734237741000&sa=E
-https://www.google.com/url?q=https://github.com/modoboa/modoboa/commit/9ff8d7368ff7&source=gmail&ust=1798734237741000&sa=E
+Enforce PermissionUtils.hasPermission(...) for the target module and
+DataScopeService department/organization scoping in
+ModuleFieldController.sourceProductPage, getDatasourceRefDetail, and
+checkRepeat.
 
 Timeline
 ========
-2026-10-22: Reported to security@...oboa.org and GHSA-j4m9-292m-cf73.
-2026-10-26: Fix merged in PR #4340 and released in Modoboa 2.12.0.
+2026-10-22: Reported privately via GitHub PVR (GHSA-cf47-36cc-qj3f).
+2026-10-27: Maintainer closed GHSA-cf47-36cc-qj3f citing internal tracking
+while endpoints remained unpatched on main.
+2026-11-22: 31-day coordinated embargo ceiling reached; verified unpatched
+through v1.9.7.
+2026-11-26: Public advisory published at
+https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0006&source=gmail&ust=1798734238704000&sa=E
+.
 
 Credit
 ======
-Discovered and reported by Jonathan Corners, Voxell, Inc.
-https://www.google.com/url?q=https://vciy.com/advisories/vciy-2026-0005&source=gmail&ust=1798734237740000&sa=E
+Jonathan Corners (@JCorners68), Voxell, Inc. (
+https://www.google.com/url?q=https://vciy.com&source=gmail&ust=1798734238704000&sa=E
+)
 
