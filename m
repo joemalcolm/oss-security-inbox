@@ -1,66 +1,58 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/3
-Message-ID: <20261230002825.GA24935@oevtugenva.nrevsny.pk>
-Date: Tue, 29 Dec 2026 19:28:28 -0500
-From: Rich Felker <dalias@...c.org>
-To: musl@...ts.openwall.com
-Cc: oss-security@...ts.openwall.com
-Subject: OVE-20261229-0001: musl libc: elevation from CAP_NET_ADMIN to code execution in processes using if_nameindex/getifaddrs
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/5
+Message-ID: <20261230060031.GA16554@openwall.com>
+Date: Wed, 30 Dec 2026 07:00:31 +0100
+From: Solar Designer <solar@...nwall.com>
+To: oss-security@...ts.openwall.com
+Cc: Juan Agustin Niccolini <juanagusnicco@...il.com>
+Subject: Re: CVE-2026-157840 "ConfusedTCP": Linux remote kernel memory corruption on default configuration from v3.6 (2012-09-30) to v7.4
 Content-Type: text/plain; charset=utf-8
 
-OVE-20261229-0001: musl libc: elevation from CAP_NET_ADMIN to code
-execution in processes using if_nameindex/getifaddrs
+Hi,
 
-Overview:
+On Tue, Dec 29, 2026 at 02:01:59PM -0500, Juan Agustin Niccolini wrote:
+> I am writing to inform you about CVE-2026-157840, "ConfusedTCP", a flaw
+> in the Linux IP/TCP stack that allows a remote unauthenticated attacker
+> to trigger an out-of-bounds read of a value that the kernel uses as a
+> pointer for an increment.
+> 
+> Servers that support both IPv4 and IPv6 are vulnerable. The flaw is
+> remotely reachable in three different ways
 
-The netlink backend using to implement if_nameindex and getifaddrs in
-musl libc does not validate netlink data structures, assuming they
-originate from a trusted source (the kernel). However, Linux allows a
-process with CAP_NET_ADMIN capabilities to forge netlink packets to
-processes with an open netlink socket.
+Does triggering this issue require an IPv6 address to be configured and
+reachable, or can it be triggered via IPv4 as long as IPv6 is supported
+in the kernel (even if not configured)?
 
+Red Hat's current statement here:
 
-Impact:
+https://access.redhat.com/security/cve/cve-2026-157840
 
-By crafting forged netlink packets, an attacker with the CAP_NET_ADMIN
-capability can cause a process which calls if_nameindex or getifaddrs
-to clobber memory in a controlled manner, potentially obtaining
-control over the flow of execution.
+says "The issue arises when IPv4 ICMP error routines process packets
+directed at IPv6 sockets. Systems running default configurations of Red
+Hat Enterprise Linux with active IPv6 interfaces exposed to untrusted
+network traffic are susceptible to remote exploitation."
 
-In ordinary usage this is expected only to be an escalation from a
-compromised network-configuration process, but the impact may be more
-complex in certain containerized setups where network configuration
-and in-namespace execution are designed as entirely separate privilege
-domains.
+I wonder if "active IPv6 interfaces exposed to untrusted network
+traffic" is in fact a requirement or not?  My reading of your message
+suggested that it is not, so this statement surprised me.
 
+> Mitigation
+> ----------
+> The two default configuration attack methods involve an ICMPv4 error
+> that quotes a packet sent from 127.0.0.6 to 127.0.0.6. While such packet
+> is valid, a legitimate client will never send it. Block it:
+> 
+>     sudo iptables -I INPUT ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@20=0x7f000006" -j DROP
 
-Affected versions:
+Should this be in INPUT or maybe in PREROUTING -t raw?
 
-The affected code was introduced in version 1.1.4 and affects all
-versions up through 1.2.6.
+On Tue, Dec 29, 2026 at 02:25:17PM -0500, Juan Agustin Niccolini wrote:
+> The web archive altered the iptables rule in my message, because it
+> mistook part of it for an email address.
 
+I found this unfortunate enough that I've just patched it in blists, the
+tool we use to publish the web archive.
 
-Mitigation:
+Thanks,
 
-Affected users should apply the patch, which rejects netlink packets
-from non-kernel sources as well as oversides packets the kernel may
-have been manipulated to emit.
-
-Other mitigations through kernel policy may be possible but have not
-been researched.
-
-
-
-
-
-Note on vulnerability IDs:
-
-Since MITRE no longer hsa a non-Google-forms-based CVE request
-workflow and since it is not clear which if any CNAs are behaving
-responsibly in handling the information required to request a CVE, I
-will be using Openwall OVEs instead of CVEs for the forseeable future.
-
-OVEs can be obtained by anyone with the click of a button at
-https://www.openwall.com/ove/
-
-View attachment "0001-netlink-guard-against-non-kernel-source-and-or-overs.patch" of type "text/plain" (2177 bytes)
+Alexander
