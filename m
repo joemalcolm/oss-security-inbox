@@ -1,471 +1,89 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/9
-Message-Id: <A8DC3BD9-264A-4ADF-8D21-5DF118DB3DAD@stig.io>
-Date: Thu, 31 Dec 2026 14:09:42 +0100
-From: Stig Palmquist <stig@...g.io>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: JSON::PP versions before 4.19 for Perl (7 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/6
+Message-ID: <aa240249-5fd3-4ece-93bc-602b0af5d357@oracle.com>
+Date: Thu, 31 Dec 2026 10:24:38 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
+To: oss-security@...ts.openwall.com
+Subject: US Government advisory on cryptographic algorithms
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-118860
-  JSON::PP versions from 3.99_01 before 4.19 for Perl let input
-  chunking change the decoded value of top-level numbers in incr_parse
-
-CVE-2026-118861
-  JSON::PP versions before 4.19 for Perl allow memory exhaustion by
-  encoding exponent notation as full decimal digits under allow_bignum
-
-CVE-2026-118862
-  JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
-  exhaustion via nested tagged values under allow_tags in decode
-
-CVE-2026-118863
-  JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
-  use on non-ASCII text in decode and incr_parse
-
-CVE-2026-118864
-  JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
-  exhaustion by buffering input past max_size after a NUL byte in
-  incr_parse
-
-CVE-2026-160812
-  JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
-  written as \u0030 from strings and object keys in decode
-
-CVE-2026-160813
-  JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
-  injection via unencoded FREEZE return values under allow_tags in
-  encode
-
-
-========================================================================
-CVE-2026-118860                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-118860
-
-  Distribution:  JSON-PP
-      Versions:  from 3.99_01 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.29.8 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 3.99_01 before 4.19 for Perl let input chunking
-change the decoded value of top-level numbers in incr_parse
-
-Description
------------
-JSON::PP versions from 3.99_01 before 4.19 for Perl let input chunking
-change the decoded value of top-level numbers in incr_parse.
-
-allow_nonref is enabled by default and incr_parse inherits it. A
-top-level number has no closing delimiter, and the incremental parser
-returns it as soon as the buffered input ends. The bytes 12 decode as
-one value when read together, but as 1 and then 2 when split across two
-reads.
-
-A peer that can influence read boundaries can change how many values a
-stream consumer decodes and what they are.
-
-Problem types
--------------
-- CWE-436 Interpretation Conflict
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/9ff25d5b9aef56b42299c746c623b05b8952ab80.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Ivan Kolesnyk, reporter
-
-
-========================================================================
-CVE-2026-118861                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-118861
-
-  Distribution:  JSON-PP
-      Versions:  before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.13.9 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions before 4.19 for Perl allow memory exhaustion by
-encoding exponent notation as full decimal digits under allow_bignum
-
-Description
------------
-JSON::PP versions before 4.19 for Perl allow memory exhaustion by
-encoding exponent notation as full decimal digits under allow_bignum.
-
-With allow_bignum, a JSON number with a fraction or exponent decodes to
-a Math::BigFloat, which stores the exponent separately and so decodes
-cheaply. encode writes it in plain decimal form with one digit per unit
-of exponent. Nothing bounds the exponent, so the 12-byte text
-[1e10000000] encodes to 10 MB.
-
-Untrusted JSON decoded with allow_bignum and encoded again can exhaust
-memory.
-
-Problem types
--------------
-- CWE-405 Asymmetric Resource Consumption (Amplification)
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/855fa25d7d80a393c5d9b07be23db2c772d8e306.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Ivan Kolesnyk, reporter
-
-
-========================================================================
-CVE-2026-118862                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-118862
-
-  Distribution:  JSON-PP
-      Versions:  from 3.99_01 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.29.8 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
-exhaustion via nested tagged values under allow_tags in decode
-
-Description
------------
-JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
-exhaustion via nested tagged values under allow_tags in decode.
-
-With allow_tags, "(" starts a tagged value. Its tag and value are
-decoded recursively, and each can start another tagged value. Unlike
-arrays and objects, this nesting is not counted against max_depth.
-
-An attacker can exhaust process memory with a run of "(" bytes, each
-costing more than 1 KB, regardless of max_depth.
-
-Problem types
--------------
-- CWE-674 Uncontrolled Recursion
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/f7e48c4493599cd035afee38ef2909130e3accd1.patch
-https://github.com/makamaka/JSON-PP/commit/dc8463bbc64bafa894be3776df9eb9a5455f6695.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Ivan Kolesnyk, reporter
-
-
-========================================================================
-CVE-2026-118863                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-118863
-
-  Distribution:  JSON-PP
-      Versions:  from 4.07 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.35.7 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
-use on non-ASCII text in decode and incr_parse
-
-Description
------------
-JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
-use on non-ASCII text in decode and incr_parse.
-
-For every non-ASCII character in a string, decode copies the rest of
-the input to check that the character is valid UTF-8. With utf8
-disabled, incr_parse converts the whole remaining buffer to and from
-UTF-8 for each value it returns. In both cases, doubling the input
-quadruples the work.
-
-incr_parse is affected from version 4.07, and decode and decode_json
-from version 4.08.
-
-An attacker can tie up the process for seconds of CPU time with less
-than a megabyte of non-ASCII JSON.
-
-Problem types
--------------
-- CWE-407 Inefficient Algorithmic Complexity
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/0e03070ad3de39e92b4ed51c3c956564105b5a51.patch
-https://github.com/makamaka/JSON-PP/commit/5643798abf28a31684eecb5be0730eaba83a2564.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Ivan Kolesnyk, reporter
-
-
-========================================================================
-CVE-2026-118864                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-118864
-
-  Distribution:  JSON-PP
-      Versions:  from 2.91_01 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.27.1 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
-exhaustion by buffering input past max_size after a NUL byte in
-incr_parse
-
-Description
------------
-JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
-exhaustion by buffering input past max_size after a NUL byte in
-incr_parse.
-
-incr_parse appends each chunk to its buffer and compares max_size with
-how far the parser has progressed, not with the buffer length. A NUL
-byte inside an array or object stops the parser without an error, so
-the input after it is buffered but does not count towards max_size.
-
-A peer streaming data to an incr_parse consumer can exhaust process
-memory regardless of max_size.
-
-Problem types
--------------
-- CWE-770 Allocation of Resources Without Limits or Throttling
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/75ae69ab463315708360403fb2108fe6e9239758.patch
-https://github.com/makamaka/JSON-PP/commit/5c2484e8b3dde12537e43104075f8d887413e953.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Ivan Kolesnyk, reporter
-
-
-========================================================================
-CVE-2026-160812                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-160812
-
-  Distribution:  JSON-PP
-      Versions:  from 4.08 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.37.2 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
-written as \u0030 from strings and object keys in decode
-
-Description
------------
-JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
-written as \u0030 from strings and object keys in decode.
-
-decode appends the character for a \uXXXX escape only if that character
-is true in Perl. "0" is false, so \u0030 is skipped without an error.
-`["1\u0030"]` decodes to "1" instead of "10", and
-`{"role":"user","role\u0030":"admin"}` to the single key role with the
-value admin.
-
-An attacker can craft JSON that passes a check made with another
-decoder and yields different values or keys when JSON::PP decodes it.
-
-Problem types
--------------
-- CWE-436 Interpretation Conflict
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/8aa3aa37c845da87a62d09bcaa016ae3441ce613.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
-Credits
--------
-Tomohiro Momose, reporter
-
-
-========================================================================
-CVE-2026-160813                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-160813
-
-  Distribution:  JSON-PP
-      Versions:  from 3.99_01 before 4.19
-      MetaCPAN:  https://metacpan.org/dist/JSON-PP
-      VCS Repo:  https://github.com/makamaka/JSON-PP
-
-  Distribution:  perl
-      Versions:  from 5.29.8 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
-injection via unencoded FREEZE return values under allow_tags in encode
-
-Description
------------
-JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
-injection via unencoded FREEZE return values under allow_tags in
-encode.
-
-With allow_tags, encode calls an object's FREEZE method and writes the
-returned values as the array of a tagged value. They are joined into
-the output as they are instead of being encoded as JSON, so a string
-such as `0],"role":["admin"` closes the array and adds a key to the
-enclosing object.
-
-An attacker who controls a string returned by FREEZE can add or
-overwrite keys in the encoded JSON. If the output is decoded with
-allow_tags, they can also have THAW called with chosen arguments on any
-loaded class that defines it.
-
-Problem types
--------------
-- CWE-116 Improper Encoding or Escaping of Output
-
-Workarounds
------------
-Install JSON-PP 4.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to JSON-PP 4.19 or later.
-
-References
-----------
-https://github.com/makamaka/JSON-PP/commit/76ffa0b1f5237e57433ee05a0ff8576434b1bf2c.patch
-https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
-
-Timeline
---------
-- 2026-12-07: Version 4.19 released with fix.
-
+[While the below is not about a specific piece of open source software,
+  since it involves algorithms implemented by a fair number of open source
+  cryptography providers, and used by an even larger number of open source
+  cryptography consumers, I believe it's on topic here - but please don't
+  bring tangents on how these issues were disclosed in general or other
+  impacts outside of open source to this list - there are other forums for
+  those non-open-source-software related discussions.]
+
+Yesterday, the US government issued more detailed advisories on their
+recommendations for moving from certain existing cryptographic algorithms
+to newer ones.
+
+https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/
+states:
+> We are advising that the following cryptographic algorithms should be
+> migrated to PQC on an accelerated timeline to ensure the security of
+> sensitive information:
+> 
+>  * DSA (Digital Signature Algorithm)
+>  * Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)
+>  * Elliptic Curve Pairing-based cryptography
+>  * Cryptography based on Prime Field Elliptic Curves other than P-384 or P-521]
+>    (such as EC DH P-256, EC DSA P-256, or Ed25519)
+> 
+> In addition to practicing good cyber hygiene, including continuously
+> reaffirming credentials and updating patches as vulnerabilities are
+> identified, we strongly encourage and advocate for accelerated
+> migration from these algorithms to NIST’s PQC standards when securing
+> sensitive information or systems. Where needed as an interim step,
+> industry should migrate to algorithms that remain approved in NIST’s
+> revised cryptographic algorithm guidelines. National security systems
+> owners should migrate to Commercial National Security Algorithm (CNSA)
+> 2.0, or CNSA 1.0 until the 2.0 algorithm implementations are possible
+> in your environment.
+> 
+> 
+>  * Of the above, DSA, the deprecated Diffie-Hellman groups, and
+>    pairing-based cryptography are the most vulnerable and should be
+>    mitigated immediately by configuring or updating to approved
+>    cryptography, implementing other compensating controls which
+>    eliminate exposure to adversary attack, and/or adding layers of
+>    protection until full configuration or updates can be implemented.
+> 
+>  * Elliptic curve cryptography should be quickly transitioned in accordance
+>    with NSA’s CSA and guidance from NIST and CISA.
+> 
+>  * High-value assets and related systems should be prioritized over other
+>    assets, assuming algorithms and exposure are the same.
+> 
+>  * Along with algorithm brittleness and system value, prioritization
+>    should account for confidentiality risks to long-term sensitive
+>    data, keys underpinning trust infrastructure and authentication,
+>    exposure to adversarial attack (e.g., internet-facing versus
+>    internal system), and time to transition.
+
+https://csrc.nist.gov/projects/crypto-transitions advises:
+> NIST is therefore accelerating the transition from quantum-vulnerable
+> public-key algorithms, such as RSA and elliptic-curve cryptography, to
+> ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205):
+> 
+>  * Now: elliptic-curve cryptography on curves smaller than 384 bits,
+>    including P-256 and Ed25519, is deprecated. NIST recommends
+>    migrating off these curves now. Finite-field Diffie-Hellman and MQV
+>    with FIPS 186-type parameters are disallowed.
+>  
+>  * After December 31, 2027: those elliptic curves are disallowed. The
+>    only exception is legacy use: verifying signatures and recomputing
+>    keys for information that is already protected.
+>  
+>  * After December 31, 2028: other quantum-vulnerable public-key
+>    algorithms, such as RSA and elliptic-curve cryptography on P-384
+>    and larger curves, are deprecated.
+>  
+>  * After December 31, 2032: quantum-vulnerable public-key algorithms
+>    are planned to be generally disallowed.
+
+-- 
+         -Alan Coopersmith-                 alan.coopersmith@...cle.com
+          Oracle Solaris Engineering - https://blogs.oracle.com/solaris
 
