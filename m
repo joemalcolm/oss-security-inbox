@@ -1,74 +1,41 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/11
-Message-ID: <4115698d-65fa-4dfc-b531-2a2d886c1f8d@cpansec.org>
-Date: Thu, 31 Dec 2026 14:08:46 +0000
-From: Robert Rothenberg <rrwo@...nsec.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/17
+Message-ID: <179873286881.347098.1614670012516499582@subjective.work>
+Date: Thu, 31 Dec 2026 16:01:08 -0000
+From: Mohammed al-Ramadany <me@...jective.work>
 To: oss-security@...ts.openwall.com
-Subject: Re: CVE-2026-162488: Time::Local versions before 1.37 for Perl return a wrong epoch for a valid date after a call with an out-of-range or fractional year poisons the day count cache
+Subject: Qt 5.9 to 6.12.1: TLS certificate check can be bypassed for IPv6 addresses
 Content-Type: text/plain; charset=utf-8
 
-Note updated distribution and workarounds below.
+Hello,
 
-========================================================================
-CVE-2026-162488                                      CPAN Security Group
-========================================================================
+when a Qt program connects to an IPv6 address, somebody on the network
+path can pose as the server. Qt 5.9 to 6.12.1 are affected. There is no
+fix yet, but a patch is attached.
 
-         CVE ID:  CVE-2026-162488
+All they need is a certificate for an IPv6 address of their own, with
+that address in the CN. GlobalSign, DigiCert and SSL.com issue such
+certificates, one of each is attached. Let's Encrypt does not, it leaves
+the CN empty.
 
-   Distribution:  Time-Local
-       Versions:  before 1.37
-       MetaCPAN:  https://metacpan.org/dist/Time-Local
-       VCS Repo:  https://github.com/houseabsolute/Time-Local
+The name check of Qt 6.12.1 accepts all three for ::1 and every other
+IPv6 address I tried. QUrl::toAce() turns any IPv6 address into an empty
+string, so isMatchingHostname() in qsslsocket.cpp finds the two equal.
 
-   Distribution:  perl
-       Versions:  through 5.45.6
-       MetaCPAN:  https://metacpan.org/dist/perl
-       VCS Repo:  https://github.com/Perl/perl5
+In a test with my own CA, Nextcloud's nextcloudcmd sent its user name and
+password to such a server.
 
+Qt has known since 24 December (INC-12875). There is no CVE number yet.
 
-Time::Local versions before 1.37 for Perl return a wrong epoch for a
-valid date after a call with an out-of-range or fractional year poisons
-the day count cache
+Found and tested by AI agents working for me.
 
-Description
------------
-Time::Local versions before 1.37 for Perl return a wrong epoch for a
-valid date after a call with an out-of-range or fractional year poisons
-the day count cache.
+Regards,
+Mohammed
 
-Time::Local computes epoch times from local and GMT time.
+View attachment "qt_ipv6_certificate_fix.diff" of type "text/x-patch" (610 bytes)
 
-The number of days before each month is cached under a key that keeps
-only 16 bits of the month and year and drops any fraction, and the year
-is not range checked. A year such as 67560 or 2024.5 shares a key with
-2024. If it is seen first, its day count is returned for that month of
-2024 for the life of the process.
+Download attachment "globalsign.pem" of type "application/octet-stream" (2171 bytes)
 
-Example:
+Download attachment "digicert.pem" of type "application/octet-stream" (2228 bytes)
 
-   timegm( 0, 0, 0, 1, 0, 67560 );
-   timegm( 0, 0, 0, 1, 0, 2024 );  # 2069820432000, not 1704067200
-
-An attacker who supplies the year of a date that an application
-converts can make later conversions of valid dates return a wrong
-epoch.
-
-Problem types
--------------
-- CWE-197 Numeric Truncation Error
-
-Workarounds
------------
-Install Time-Local 1.37 or later into your @INC include path, so it
-takes precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to Time-Local 1.37 or later.
-
-References
-----------
-https://github.com/houseabsolute/Time-Local/security/advisories/GHSA-988v-rv5m-68v8
-https://github.com/houseabsolute/Time-Local/commit/d3f70bbc47c79ddb02ae77c483b9419cdb284134.patch
-https://metacpan.org/release/DROLSKY/Time-Local-1.37/changes
-
+Download attachment "sslcom.pem" of type "application/octet-stream" (1814 bytes)
