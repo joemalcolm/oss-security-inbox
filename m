@@ -1,24 +1,74 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/5
-Message-ID: <2026123146-hunting-sterilize-9cfb@gregkh>
-Date: Thu, 31 Dec 2026 08:37:30 +0100
-From: Greg KH <greg@...ah.com>
-To: Jose R Rodriguez <jose.r.r@...ztli.com>
-Cc: oss-security@...ts.openwall.com, Edward Shishkin <edward.shishkin@...il.com>, Reiserfs Devel <reiserfs-devel@...r.kernel.org>
-Subject: Re: NoisyTCP — CVE-2026-99288 (Was Re:  Backports available - cBPF JIT spray hardening)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/11
+Message-ID: <4115698d-65fa-4dfc-b531-2a2d886c1f8d@cpansec.org>
+Date: Thu, 31 Dec 2026 14:08:46 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: oss-security@...ts.openwall.com
+Subject: Re: CVE-2026-162488: Time::Local versions before 1.37 for Perl return a wrong epoch for a valid date after a call with an out-of-range or fractional year poisons the day count cache
 Content-Type: text/plain; charset=utf-8
 
-On Wed, Dec 30, 2026 at 08:19:45PM -0800, Jose R Rodriguez wrote:
-> Fact is there are no reiser4 patches for 6.x.y, much less 7.x.y.
-> Accordingly, looking at 5.15.227 LTS even CVE-2026-157840 "ConfusedTCP" has
-> not made it yet. Thus, I have, as well, backported a patch to address
-> referenced vulnerability (as I have resources online running LTS):
+Note updated distribution and workarounds below.
 
-The 5.15.y kernel branch is end-of-life, as can be seen on the front
-page of kernel.org which always lists the actively supported branches,
-which is why this, and thousands of other known kernel CVEs, are not
-fixed in that branch.
+========================================================================
+CVE-2026-162488                                      CPAN Security Group
+========================================================================
 
-thanks,
+         CVE ID:  CVE-2026-162488
 
-greg k-h
+   Distribution:  Time-Local
+       Versions:  before 1.37
+       MetaCPAN:  https://metacpan.org/dist/Time-Local
+       VCS Repo:  https://github.com/houseabsolute/Time-Local
+
+   Distribution:  perl
+       Versions:  through 5.45.6
+       MetaCPAN:  https://metacpan.org/dist/perl
+       VCS Repo:  https://github.com/Perl/perl5
+
+
+Time::Local versions before 1.37 for Perl return a wrong epoch for a
+valid date after a call with an out-of-range or fractional year poisons
+the day count cache
+
+Description
+-----------
+Time::Local versions before 1.37 for Perl return a wrong epoch for a
+valid date after a call with an out-of-range or fractional year poisons
+the day count cache.
+
+Time::Local computes epoch times from local and GMT time.
+
+The number of days before each month is cached under a key that keeps
+only 16 bits of the month and year and drops any fraction, and the year
+is not range checked. A year such as 67560 or 2024.5 shares a key with
+2024. If it is seen first, its day count is returned for that month of
+2024 for the life of the process.
+
+Example:
+
+   timegm( 0, 0, 0, 1, 0, 67560 );
+   timegm( 0, 0, 0, 1, 0, 2024 );  # 2069820432000, not 1704067200
+
+An attacker who supplies the year of a date that an application
+converts can make later conversions of valid dates return a wrong
+epoch.
+
+Problem types
+-------------
+- CWE-197 Numeric Truncation Error
+
+Workarounds
+-----------
+Install Time-Local 1.37 or later into your @INC include path, so it
+takes precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to Time-Local 1.37 or later.
+
+References
+----------
+https://github.com/houseabsolute/Time-Local/security/advisories/GHSA-988v-rv5m-68v8
+https://github.com/houseabsolute/Time-Local/commit/d3f70bbc47c79ddb02ae77c483b9419cdb284134.patch
+https://metacpan.org/release/DROLSKY/Time-Local-1.37/changes
+
