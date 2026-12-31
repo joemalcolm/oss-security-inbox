@@ -1,56 +1,471 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/16
-Message-ID: <115f8fe3-3fff-46b6-850c-3d115ec7bbf9@space.twc.de>
-Date: Thu, 31 Dec 2026 16:10:23 +0100
-From: Stefan Westerfeld <stefan@...ce.twc.de>
-To: oss-security@...ts.openwall.com
-Subject: gst123 0.1.3 through 0.5.0: stack-based buffer overflow in HTTP playlist handling
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/9
+Message-Id: <A8DC3BD9-264A-4ADF-8D21-5DF118DB3DAD@stig.io>
+Date: Thu, 31 Dec 2026 14:09:42 +0100
+From: Stig Palmquist <stig@...g.io>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: JSON::PP versions before 4.19 for Perl (7 CVEs)
 Content-Type: text/plain; charset=utf-8
 
-    Hi!
+CVE-2026-118860
+  JSON::PP versions from 3.99_01 before 4.19 for Perl let input
+  chunking change the decoded value of top-level numbers in incr_parse
 
-I'm the upstream maintainer of gst123.
+CVE-2026-118861
+  JSON::PP versions before 4.19 for Perl allow memory exhaustion by
+  encoding exponent notation as full decimal digits under allow_bignum
 
-I've released gst123 0.5.1 and 1.0.0, which both fix a security
-vulnerability affecting gst123 versions 0.1.3 through 0.5.0.
+CVE-2026-118862
+  JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
+  exhaustion via nested tagged values under allow_tags in decode
 
-A stack-based buffer overflow in HTTP response parsing allows a
-malicious server, or an attacker able to modify network traffic,
-to crash gst123 and potentially execute arbitrary code when a user
-loads a playlist over HTTP using the -@ option.
+CVE-2026-118863
+  JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
+  use on non-ASCII text in decode and incr_parse
 
-A crash has been confirmed. Arbitrary code execution has not been
-demonstrated.
+CVE-2026-118864
+  JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
+  exhaustion by buffering input past max_size after a NUL byte in
+  incr_parse
 
-Local playlists and ordinary media URLs are unaffected.
+CVE-2026-160812
+  JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
+  written as \u0030 from strings and object keys in decode
 
-Severity: High (CVSS 3.1: 7.1)
-Identifier: GHSA-cvjc-6qw2-8pxr
-CVE: requested via GitHub, assignment pending
+CVE-2026-160813
+  JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
+  injection via unencoded FREEZE return values under allow_tags in
+  encode
 
-Security advisory:
-https://github.com/swesterfeld/gst123/security/advisories/GHSA-cvjc-6qw2-8pxr
 
-Standalone fix:
-https://github.com/swesterfeld/gst123/commit/6982eff99686739a86a8e9c590c56bb2c8869c88
+========================================================================
+CVE-2026-118860                                      CPAN Security Group
+========================================================================
 
-Patch:
-https://github.com/swesterfeld/gst123/commit/6982eff99686739a86a8e9c590c56bb2c8869c88.patch
+        CVE ID:  CVE-2026-118860
 
-The fix is small and self-contained and should be straightforward
-to backport to older versions.
+  Distribution:  JSON-PP
+      Versions:  from 3.99_01 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
 
-Please consider updating packaged versions of gst123 to 0.5.1 or 1.0.0,
-or backporting the fix to older supported releases.
+  Distribution:  perl
+      Versions:  from 5.29.8 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
 
-As a workaround, users can download HTTP playlists with a separate
-tool and load them as local files.
 
-This vulnerability was reported by the Deus Rex research team.
+JSON::PP versions from 3.99_01 before 4.19 for Perl let input chunking
+change the decoded value of top-level numbers in incr_parse
 
-I'll follow up with the CVE identifier once it is available.
+Description
+-----------
+JSON::PP versions from 3.99_01 before 4.19 for Perl let input chunking
+change the decoded value of top-level numbers in incr_parse.
 
-    Cu... Stefan
--- 
-Stefan Westerfeld, http://space.twc.de/~stefan
+allow_nonref is enabled by default and incr_parse inherits it. A
+top-level number has no closing delimiter, and the incremental parser
+returns it as soon as the buffered input ends. The bytes 12 decode as
+one value when read together, but as 1 and then 2 when split across two
+reads.
+
+A peer that can influence read boundaries can change how many values a
+stream consumer decodes and what they are.
+
+Problem types
+-------------
+- CWE-436 Interpretation Conflict
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/9ff25d5b9aef56b42299c746c623b05b8952ab80.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Ivan Kolesnyk, reporter
+
+
+========================================================================
+CVE-2026-118861                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-118861
+
+  Distribution:  JSON-PP
+      Versions:  before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.13.9 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions before 4.19 for Perl allow memory exhaustion by
+encoding exponent notation as full decimal digits under allow_bignum
+
+Description
+-----------
+JSON::PP versions before 4.19 for Perl allow memory exhaustion by
+encoding exponent notation as full decimal digits under allow_bignum.
+
+With allow_bignum, a JSON number with a fraction or exponent decodes to
+a Math::BigFloat, which stores the exponent separately and so decodes
+cheaply. encode writes it in plain decimal form with one digit per unit
+of exponent. Nothing bounds the exponent, so the 12-byte text
+[1e10000000] encodes to 10 MB.
+
+Untrusted JSON decoded with allow_bignum and encoded again can exhaust
+memory.
+
+Problem types
+-------------
+- CWE-405 Asymmetric Resource Consumption (Amplification)
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/855fa25d7d80a393c5d9b07be23db2c772d8e306.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Ivan Kolesnyk, reporter
+
+
+========================================================================
+CVE-2026-118862                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-118862
+
+  Distribution:  JSON-PP
+      Versions:  from 3.99_01 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.29.8 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
+exhaustion via nested tagged values under allow_tags in decode
+
+Description
+-----------
+JSON::PP versions from 3.99_01 before 4.19 for Perl allow memory
+exhaustion via nested tagged values under allow_tags in decode.
+
+With allow_tags, "(" starts a tagged value. Its tag and value are
+decoded recursively, and each can start another tagged value. Unlike
+arrays and objects, this nesting is not counted against max_depth.
+
+An attacker can exhaust process memory with a run of "(" bytes, each
+costing more than 1 KB, regardless of max_depth.
+
+Problem types
+-------------
+- CWE-674 Uncontrolled Recursion
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/f7e48c4493599cd035afee38ef2909130e3accd1.patch
+https://github.com/makamaka/JSON-PP/commit/dc8463bbc64bafa894be3776df9eb9a5455f6695.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Ivan Kolesnyk, reporter
+
+
+========================================================================
+CVE-2026-118863                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-118863
+
+  Distribution:  JSON-PP
+      Versions:  from 4.07 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.35.7 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
+use on non-ASCII text in decode and incr_parse
+
+Description
+-----------
+JSON::PP versions from 4.07 before 4.19 for Perl allow quadratic CPU
+use on non-ASCII text in decode and incr_parse.
+
+For every non-ASCII character in a string, decode copies the rest of
+the input to check that the character is valid UTF-8. With utf8
+disabled, incr_parse converts the whole remaining buffer to and from
+UTF-8 for each value it returns. In both cases, doubling the input
+quadruples the work.
+
+incr_parse is affected from version 4.07, and decode and decode_json
+from version 4.08.
+
+An attacker can tie up the process for seconds of CPU time with less
+than a megabyte of non-ASCII JSON.
+
+Problem types
+-------------
+- CWE-407 Inefficient Algorithmic Complexity
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/0e03070ad3de39e92b4ed51c3c956564105b5a51.patch
+https://github.com/makamaka/JSON-PP/commit/5643798abf28a31684eecb5be0730eaba83a2564.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Ivan Kolesnyk, reporter
+
+
+========================================================================
+CVE-2026-118864                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-118864
+
+  Distribution:  JSON-PP
+      Versions:  from 2.91_01 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.27.1 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
+exhaustion by buffering input past max_size after a NUL byte in
+incr_parse
+
+Description
+-----------
+JSON::PP versions from 2.91_01 before 4.19 for Perl allow memory
+exhaustion by buffering input past max_size after a NUL byte in
+incr_parse.
+
+incr_parse appends each chunk to its buffer and compares max_size with
+how far the parser has progressed, not with the buffer length. A NUL
+byte inside an array or object stops the parser without an error, so
+the input after it is buffered but does not count towards max_size.
+
+A peer streaming data to an incr_parse consumer can exhaust process
+memory regardless of max_size.
+
+Problem types
+-------------
+- CWE-770 Allocation of Resources Without Limits or Throttling
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/75ae69ab463315708360403fb2108fe6e9239758.patch
+https://github.com/makamaka/JSON-PP/commit/5c2484e8b3dde12537e43104075f8d887413e953.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Ivan Kolesnyk, reporter
+
+
+========================================================================
+CVE-2026-160812                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-160812
+
+  Distribution:  JSON-PP
+      Versions:  from 4.08 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.37.2 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
+written as \u0030 from strings and object keys in decode
+
+Description
+-----------
+JSON::PP versions from 4.08 before 4.19 for Perl drop the digit 0
+written as \u0030 from strings and object keys in decode.
+
+decode appends the character for a \uXXXX escape only if that character
+is true in Perl. "0" is false, so \u0030 is skipped without an error.
+`["1\u0030"]` decodes to "1" instead of "10", and
+`{"role":"user","role\u0030":"admin"}` to the single key role with the
+value admin.
+
+An attacker can craft JSON that passes a check made with another
+decoder and yields different values or keys when JSON::PP decodes it.
+
+Problem types
+-------------
+- CWE-436 Interpretation Conflict
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/8aa3aa37c845da87a62d09bcaa016ae3441ce613.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
+Credits
+-------
+Tomohiro Momose, reporter
+
+
+========================================================================
+CVE-2026-160813                                      CPAN Security Group
+========================================================================
+
+        CVE ID:  CVE-2026-160813
+
+  Distribution:  JSON-PP
+      Versions:  from 3.99_01 before 4.19
+      MetaCPAN:  https://metacpan.org/dist/JSON-PP
+      VCS Repo:  https://github.com/makamaka/JSON-PP
+
+  Distribution:  perl
+      Versions:  from 5.29.8 before 5.45.6
+      MetaCPAN:  https://metacpan.org/dist/perl
+      VCS Repo:  https://github.com/Perl/perl5
+
+
+JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
+injection via unencoded FREEZE return values under allow_tags in encode
+
+Description
+-----------
+JSON::PP versions from 3.99_01 before 4.19 for Perl allow JSON
+injection via unencoded FREEZE return values under allow_tags in
+encode.
+
+With allow_tags, encode calls an object's FREEZE method and writes the
+returned values as the array of a tagged value. They are joined into
+the output as they are instead of being encoded as JSON, so a string
+such as `0],"role":["admin"` closes the array and adds a key to the
+enclosing object.
+
+An attacker who controls a string returned by FREEZE can add or
+overwrite keys in the encoded JSON. If the output is decoded with
+allow_tags, they can also have THAW called with chosen arguments on any
+loaded class that defines it.
+
+Problem types
+-------------
+- CWE-116 Improper Encoding or Escaping of Output
+
+Workarounds
+-----------
+Install JSON-PP 4.19 or later into your @INC include path, so it takes
+precedence over the vulnerable core module shipped with Perl.
+
+Solutions
+---------
+Upgrade to JSON-PP 4.19 or later.
+
+References
+----------
+https://github.com/makamaka/JSON-PP/commit/76ffa0b1f5237e57433ee05a0ff8576434b1bf2c.patch
+https://metacpan.org/release/ISHIGAKI/JSON-PP-4.19/changes
+
+Timeline
+--------
+- 2026-12-07: Version 4.19 released with fix.
+
 
