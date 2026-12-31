@@ -1,71 +1,46 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/7
-Message-ID: <7BB34F1A-3491-4787-9863-094199847301@molgen.mpg.de>
-Date: Wed, 30 Dec 2026 09:36:20 +0100
-From: Donald Buczek <buczek@...gen.mpg.de>
-To: oss-security@...ts.openwall.com, Sam James <sam@...too.org>
-CC: Özgün Kültekin <ozgun@...efield.co>
-Subject: Re: The GNU C Library security advisories update for 2026-12-08
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/3
+Message-ID: <cb69cc64-b2e6-400d-9cf5-a246ab9db727@oracle.com>
+Date: Wed, 30 Dec 2026 20:33:15 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
+To: oss-security@...ts.openwall.com
+Subject: lz4 1.12.0 released with security fixes
 Content-Type: text/plain; charset=utf-8
 
-Just to avoid misunderstanding: I'm grateful that you've sent the id of the fix commit here! Again: Not aimed at author, just a general note.
+https://github.com/lz4/lz4/releases/tag/v1.12.0 states:
+> LZ4 v1.12.0 is a major effort that integrates 300+ commits in just 6
+> weeks (since the previous release, v1.11.1). Like the rest of the
+> industry, LZ4 has faced a deluge of AI-generated requests and
+> contributions of varying quality, costing substantial review time and
+> maintainer attention.
+> 
+> This level of effort is a one-off reaction to the changing landscape —
+> let's be clear that it is not sustainable in the long term. In the short
+> term, however, it has resulted in substantial updates on multiple
+> fronts, the most important of which are detailed below:
+> 
+>  * Major speed, latency, and memory improvements to both the lz4 CLI and
+>    liblz4,
+>  * Freestanding frame decoding,
+>  * Hardened CLI file handling,
+>  * Many bug fixes and defensive updates (notably reducing the number of
+>    UBs), some of which are being considered for a CVE.
+> 
+>
+> Upgrading is highly recommended, considering that Security Advisories
+> are going to be published for versions <= v1.11.1 in the coming weeks.
+> These candidate CVEs impact niche use cases and environments, but we
+> still want them fixed in distributions.
+> 
+> liblz4 remains binary compatible with previous v1.x releases.
+> 
+> Note for static-linking in-place decompression users:
+> 
+> LZ4_DECOMPRESS_INPLACE_MARGIN() was too small since v1.11.0 due to 
+> 64-byte wild copies (+32 -> +65). Applications using in-place
+> decompression should be recompiled with v1.12.0 headers.
 
-D.
-
-
-
-
-On December 30, 2026 9:32:23 AM GMT+01:00, Donald Buczek <buczek@...gen.mpg.de> wrote:
->I hate that nowadays everything assumes you are using a distribution. The report mentions several distribution versions but omits the basic information: which glibc releases are affected. The major vendors coordinate everything among themselves while the embargo is still active, yet upstream (glibc) doesn't even publish a release or a patch.
->
->If you are not using a distribution, you don't get any information until the embargo is lifted. And because distributions have already fixed the issue, upstream does not seem to feel the need to help those who use glibc directly. We are left to dig through repositories and cherry-pick the patches ourselves.
->
->I don't object to the embargo. I object to what we get when it ends. By then, large distributions have fixed packages ready, but those who use glibc directly get no clear list of affected releases, no new release and no ready-to-apply patch from upstream. The information should be complete and useful to everyone, not only to those who can wait for their distribution. Free software should not leave small organisations and individuals to piece together their own security fixes from the repository.
->
->Of course, my grumbling is not aimed at the author of the mail I am replying to. I only wanted to use the current case as an example.
->
->Donald
->
->On December 29, 2026 9:52:39 PM GMT+01:00, Sam James <sam@...too.org> wrote:
->>Siddhesh Poyarekar <siddhesh.poyarekar@...il.com> writes:
->>
->>> The following security advisories have been published:
->>>
->>> GLIBC-SA-2026-0033
->>> ==================
->>>
->>> Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET
->>> environment variable
->>>
->>> The OUTPUT_CHARSET environment variable is not sanitized and is passed
->>> to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44,
->>> which may allow an attacker to pass a crafted value for the environment
->>> variable, resulting in a privilege escalation.
->>>
->>> The attacker must have access to influence the environment on the target
->>> system to exploit this, and must also have access to execute standard
->>> setuid programs on that system.
->>>
->>> CVE-Id: CVE-2026-136270
->>> Public-Date: 2026-12-08
->>> Vulnerable-Commit: c90a2db6e0c4661091a9c5b1454a9beffc611e9e
->>> (glibc-2.1.9000-385)
->>> Fix-Commit: 360590d3b2339f1418e82806c334a3dffc7313e7 (2.45)
->>> CVSS: CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H - 7.8
->>> Reported-By: ozgun kultekin, wakefield (wakefield.co)
->>
->>The writeup for this one is now available:
->>https://wakefield.co/research/glibc-local-privilege-escalation
->>
->>> [...]
->>
->>sam
->
->-- 
->Donald Buczek
->buczek@...gen.mpg.de
->Tel: +49 30 8413 1433
 -- 
-Donald Buczek
-buczek@...gen.mpg.de
-Tel: +49 30 8413 1433
+	-Alan Coopersmith-                 alan.coopersmith@...cle.com
+          Oracle Solaris Engineering - https://blogs.oracle.com/solaris
+
