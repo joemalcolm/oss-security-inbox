@@ -1,77 +1,220 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/30/18
-Message-ID: <m17bgqo1eu.fsf@gmail.com>
-Date: Wed, 30 Dec 2026 14:21:13 -0800
-From: Collin Funk <collin.funk1@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/2
+Message-ID: <e8d72355ffbb7fa529d71ea63a74d444@metztli.com>
+Date: Wed, 30 Dec 2026 20:19:45 -0800
+From: Jose R Rodriguez <jose.r.r@...ztli.com>
 To: oss-security@...ts.openwall.com
-Cc: Sam James <sam@...too.org>,  Özgün Kültekin <ozgun@...efield.co>
-Subject: Re: The GNU C Library security advisories update for 2026-12-08
+Cc: Greg KH <greg@...ah.com>, Edward Shishkin <edward.shishkin@...il.com>, Reiserfs Devel <reiserfs-devel@...r.kernel.org>
+Subject: Re: NoisyTCP — CVE-2026-99288 (Was Re: Backports available - cBPF JIT spray hardening)
 Content-Type: text/plain; charset=utf-8
 
-Donald Buczek <buczek@...gen.mpg.de> writes:
+On 2026-11-19 16:45, Dominique Martinet wrote:
+> Hi Jose,
+> 
+> (not sure why this comes as a reply to the bpf hardening CVE..)
+> 
+> Jose R Rodriguez wrote on Thu, Nov 19, 2026 at 03:25:25PM -0800:
+>> Since the time of your comment I have been keeping up with reiser4 
+>> -enhanced
+>> 5.15 LTS build iterations -- with the latest being 5.15.224.
+>> Notwithstanding, 'NoisyTCP — CVE-2026-99288' came along and the latest
+>> 5.15.225 LTS iteration did not address the critical vulnerability. I 
+>> have
+>> the 5.15 LTS kernel(s) deployed online and I got spooked. Accordingly, 
+>> on a
+>> best effort basis, I backported the patch from upstream:
+> 
+> The patch "inet: reject unhashed sockets during established lookups"
+> marked as fixing this CVE already has been backported to older trees,
+> including 5.15 already and is in the 5.15.226-rc1 (which will likely be
+> released today (11/20) or tomorrow)
+> 
+> You can already pull the patch from
+> git://git.kernel.org/pub/scm/linux/kernel/git/stable/linux-stable-rc.git
+> if you want to rebuild your own kernel early
+> 
+> 
+> OTOH if you want quick fixes it's best to upgrade to a newer release if
+> possible
+Fact is there are no reiser4 patches for 6.x.y, much less 7.x.y. 
+Accordingly, looking at 5.15.227 LTS even CVE-2026-157840 "ConfusedTCP" 
+has not made it yet. Thus, I have, as well, backported a patch to 
+address referenced vulnerability (as I have resources online running 
+LTS):
 
-> I hate that nowadays everything assumes you are using a distribution.
-> The report mentions several distribution versions but omits the basic
-> information: which glibc releases are affected. The major vendors
-> coordinate everything among themselves while the embargo is still
-> active, yet upstream (glibc) doesn't even publish a release or a
-> patch.
+ From 8154a65d7b126d62d20bb6d92ee472979e3820cd Mon Sep 17 00:00:00 2001
+ From: Metztli Information Technology <jose@...ocoiatzin.metztli.it>
+Date: Wed, 30 Dec 2026 20:03:27 -0800
+Subject: [PATCH] Ic ce (First) commit patch for 5.15.227 LTS against
+  ConfusedTCP - CVE-2026-157840
 
-I don't really understand the criticism here. If every package were
-required to be released whenever a vulnerability was discovered, the
-cadence would be unsustainable, especially in current year.
+---
+  net/ipv4/route.c     |  3 ++-
+  net/ipv4/tcp_ipv4.c  | 28 ++++++++++++++++++++++++++++
+  net/ipv4/udp.c       | 15 ++++++++++++++-
+  net/mptcp/protocol.h |  2 +-
+  net/mptcp/subflow.c  |  2 +-
+  5 files changed, 46 insertions(+), 4 deletions(-)
 
-Maybe it would be possible for certain severe vulnerabilities, but then
-inevitably someone will be unhappy when they consider something severe
-that the project doesn't. Perhaps any time a software security company
-thinks it is warranted to register a condescending domain name [1], a
-new release should be made? That seems like the most objective measure.
+diff --git a/net/ipv4/route.c b/net/ipv4/route.c
+index 0440fe07e0a1..3dd76ecae6e9 100644
+--- a/net/ipv4/route.c
++++ b/net/ipv4/route.c
+@@ -1191,7 +1191,8 @@ void ipv4_sk_update_pmtu(struct sk_buff *skb, 
+struct sock *sk, u32 mtu)
 
-> If you are not using a distribution, you don't get any information
-> until the embargo is lifted. And because distributions have already
-> fixed the issue, upstream does not seem to feel the need to help those
-> who use glibc directly. We are left to dig through repositories and
-> cherry-pick the patches ourselves.
+  	odst = sk_dst_get(sk);
 
-There isn't any possible way to contact every person who uses glibc
-directly, i.e., not using a distribution, without effectively making the
-issue public. That would make any embargo meaningless.
+-	if (sock_owned_by_user(sk) || !odst) {
++	if (sock_owned_by_user(sk) || !odst ||
++	    odst->ops->family != AF_INET) {
+  		__ipv4_sk_update_pmtu(skb, sk, mtu);
+  		goto out;
+  	}
+diff --git a/net/ipv4/tcp_ipv4.c b/net/ipv4/tcp_ipv4.c
+index 3a4dce8ea95c..11b32cfe81d2 100644
+--- a/net/ipv4/tcp_ipv4.c
++++ b/net/ipv4/tcp_ipv4.c
+@@ -474,6 +474,23 @@ EXPORT_SYMBOL(tcp_ld_RTO_revert);
+   *
+   */
 
-> I don't object to the embargo. I object to what we get when it ends.
-> By then, large distributions have fixed packages ready, but those who
-> use glibc directly get no clear list of affected releases, no new
-> release and no ready-to-apply patch from upstream. The information
-> should be complete and useful to everyone, not only to those who can
-> wait for their distribution. Free software should not leave small
-> organisations and individuals to piece together their own security
-> fixes from the repository.
++/* Checks the ops, not sk_family, because v4-mapped sockets and 
+requests
++ * made from an IPv4 SYN are AF_INET6 too but send IPv4.
++ */
++static bool tcp_sk_sends_ipv6(const struct sock *sk)
++{
++#if IS_ENABLED(CONFIG_IPV6)
++	if (sk->sk_family != AF_INET6)
++		return false;
++	if (sk->sk_state == TCP_NEW_SYN_RECV)
++		return inet_reqsk(sk)->rsk_ops->family == AF_INET6;
++	return READ_ONCE(inet_csk(sk)->icsk_af_ops)->net_header_len ==
++	       sizeof(struct ipv6hdr);
++#else
++	return false;
++#endif
++}
++
+  int tcp_v4_err(struct sk_buff *skb, u32 info)
+  {
+  	const struct iphdr *iph = (const struct iphdr *)skb->data;
+@@ -501,6 +518,11 @@ int tcp_v4_err(struct sk_buff *skb, u32 info)
+  	}
+  	seq = ntohl(th->seq);
+  	if (sk->sk_state == TCP_NEW_SYN_RECV) {
++		if (unlikely(tcp_sk_sends_ipv6(sk))) {
++			sock_gen_put(sk);
++			__ICMP_INC_STATS(net, ICMP_MIB_INERRORS);
++			return -ENOENT;
++		}
+  		tcp_req_err(sk, seq, type == ICMP_PARAMETERPROB ||
+  				     type == ICMP_TIME_EXCEEDED ||
+  				     (type == ICMP_DEST_UNREACH &&
+@@ -510,6 +532,12 @@ int tcp_v4_err(struct sk_buff *skb, u32 info)
+  	}
 
->From the glibc git repository [2]:
+  	bh_lock_sock(sk);
++	if (unlikely(tcp_sk_sends_ipv6(sk))) {
++		bh_unlock_sock(sk);
++		sock_put(sk);
++		__ICMP_INC_STATS(net, ICMP_MIB_INERRORS);
++		return -ENOENT;
++	}
+  	/* If too many ICMPs get dropped on busy
+  	 * servers this needs to be solved differently.
+  	 * We do take care of PMTU discovery (RFC1191) special case :
+diff --git a/net/ipv4/udp.c b/net/ipv4/udp.c
+index b3878e610c2a..b353cd5975f2 100644
+--- a/net/ipv4/udp.c
++++ b/net/ipv4/udp.c
+@@ -647,6 +647,17 @@ static int __udp4_lib_err_encap_no_sk(struct 
+sk_buff *skb, u32 info)
+  	return -ENOENT;
+  }
 
-    Vulnerable-Commit: c90a2db6e0c4661091a9c5b1454a9beffc611e9e (glibc-2.1.9000-385)
-    Fix-Commit: 360590d3b2339f1418e82806c334a3dffc7313e7 (2.45)
-    Fix-Commit: dbfe61f146a2360cae7c1a02f1b2df7cdb053269 (2.44-98)
-    Fix-Commit: 6570e979ffea228a65f43ac56f01b641d138f882 (2.43-104)
-    Fix-Commit: 52413b8eddd0e14bd558a4e20a50639867972717 (2.42-123)
-    Fix-Commit: d9087f90b8422f76ce07aec025668fb15b3e519b (2.41-186)
-    Fix-Commit: 8042da2f3ff7cfb82138067d524b2cfc0511065e (2.40-276)
-    Fix-Commit: 33f8312522b07750cfbab8f1533b71f4e2c61f11 (2.39-341)
-    Fix-Commit: 2ac4bf00e0a23f9b4e74b75a7dac076fbc5b1793 (2.38-263)
-    Fix-Commit: f4fd9ae87afb6ceecfb8b838687b599f7d630d92 (2.37-232)
-    Fix-Commit: 2b751cf94f07df7f2381de0db1c4dbdd9c63bad4 (2.36-304)
-    Fix-Commit: 80c48b60b9aa3568ef89118de84386ba75734229 (2.35-440)
-    Fix-Commit: be95f7699dce0ad9516d9cabaeee4b68d4e49607 (2.34-566)
++static bool inet6_sk_no_ipv4_addr(const struct sock *sk)
++{
++#if IS_ENABLED(CONFIG_IPV6)
++	return sk->sk_family == AF_INET6 &&
++	       !ipv6_addr_any(&sk->sk_v6_rcv_saddr) &&
++	       !ipv6_addr_v4mapped(&sk->sk_v6_rcv_saddr);
++#else
++	return false;
++#endif
++}
++
+  /* Try to match ICMP errors to UDP tunnels by looking up a socket 
+without
+   * reversing source and destination port: this will match tunnels that 
+force the
+   * same destination port on both endpoints (e.g. VXLAN, GENEVE). Note 
+that
+@@ -701,7 +712,7 @@ static struct sock *__udp4_lib_err_encap(struct net 
+*net,
+  		up = udp_sk(sk);
 
-The tag to the right of the "Vulnerable-Commit" shows the first affected
-version, generally, and you can easily see other affected versions using
-'git tag --contains' on the commit hash in the "Fixed-Version".
+  		lookup = READ_ONCE(up->encap_err_lookup);
+-		if (!lookup || lookup(sk, skb))
++		if (!lookup || inet6_sk_no_ipv4_addr(sk) || lookup(sk, skb))
+  			sk = NULL;
+  	}
 
-You can easily get the patch for any of those versions using 'git diff'
-with the hash, or from the online repository [3]. I'm not convinced that
-this is much more work than downloading a patch attached to the email.
+@@ -743,6 +754,8 @@ int __udp4_lib_err(struct sk_buff *skb, u32 info, 
+struct udp_table *udptable)
+  			       iph->saddr, uh->source, skb->dev->ifindex,
+  			       inet_sdif(skb), udptable, NULL);
 
-Collin
++	if (sk && unlikely(inet6_sk_no_ipv4_addr(sk)))
++		sk = NULL;
+  	if (!sk || udp_sk(sk)->encap_type) {
+  		/* No socket for error: try tunnels before discarding */
+  		if (static_branch_unlikely(&udp_encap_needed_key)) {
+diff --git a/net/mptcp/protocol.h b/net/mptcp/protocol.h
+index 0e1136783873..f03b1e22b116 100644
+--- a/net/mptcp/protocol.h
++++ b/net/mptcp/protocol.h
+@@ -621,7 +621,7 @@ static inline void mptcp_subflow_tcp_fallback(struct 
+sock *sk,
+  	sk->sk_write_space = ctx->tcp_write_space;
+  	sk->sk_error_report = ctx->tcp_error_report;
 
-[1] https://glibchit.com/ for this one, gpg.fail, and so on...
-[2] https://forge.sourceware.org/glibc/glibc-mirror/src/commit/fe05cb2c56dc2c2977a11821c38d57773ed5de82/advisories/GLIBC-SA-2026-0033
-[3] https://forge.sourceware.org/glibc/glibc-mirror/commit/360590d3b2339f1418e82806c334a3dffc7313e7.patch
+-	inet_csk(sk)->icsk_af_ops = ctx->icsk_af_ops;
++	WRITE_ONCE(inet_csk(sk)->icsk_af_ops, ctx->icsk_af_ops);
+  }
+
+  static inline bool mptcp_has_another_subflow(struct sock *ssk)
+diff --git a/net/mptcp/subflow.c b/net/mptcp/subflow.c
+index c0fb2400b907..258a4afc64a2 100644
+--- a/net/mptcp/subflow.c
++++ b/net/mptcp/subflow.c
+@@ -1441,7 +1441,7 @@ void mptcpv6_handle_mapped(struct sock *sk, bool 
+mapped)
+  		return;
+
+  	subflow->icsk_af_ops = icsk->icsk_af_ops;
+-	icsk->icsk_af_ops = target;
++	WRITE_ONCE(icsk->icsk_af_ops, target);
+  }
+  #endif
+
+-- 
+2.53.0
+
+  - except for embedded or platforms with specific hardware it's
+> generally not too hard to switch to the latest LTS.
+
+-- 
+Best Professional Regards.
+
+--
+Jose R R
+http://metztli.it
+---------------------------------------------------------------------------------------------
+Download Metztli Reiser4: Debian Trixie w/ Linux 5.17.15-4 AMD64
+---------------------------------------------------------------------------------------------
+feats ZSTD compression https://sf.net/projects/metztli-reiser4/
+-------------------------------------------------------------------------------------------
+Official current Reiser4 resources: https://reiser4.wiki.kernel.org/
+View attachment "metztli-5_15_227-LTS-ConfusedTCP.patch" of type "text/x-diff" (4892 bytes)
