@@ -1,51 +1,63 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/7
-Message-ID: <20261231190844._G6cCXgj@steffen%sdaoden.eu>
-Date: Thu, 31 Dec 2026 20:08:44 +0100
-From: Steffen Nurpmeso <steffen@...oden.eu>
-To: oss-security@...ts.openwall.com
-Subject: Re: US Government advisory on cryptographic algorithms
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/12
+Message-ID: <51d743d1-8002-4f2e-86ab-26e20e3004b7@cpansec.org>
+Date: Thu, 31 Dec 2026 14:11:23 +0000
+From: Robert Rothenberg <rrwo@...nsec.org>
+To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
+Subject: CVE-2026-162426: Data::Dig versions before 1.001 for Perl allow a step that names a package to call any loaded function or CORE builtin in dig and dig_m
 Content-Type: text/plain; charset=utf-8
 
-Alan Coopersmith wrote in
- <aa240249-5fd3-4ece-93bc-602b0af5d357@...cle.com>:
- |[While the below is not about a specific piece of open source software,
- |  since it involves algorithms implemented by a fair number of open source
- |  cryptography providers, and used by an even larger number of open source
- |  cryptography consumers, I believe it's on topic here - but please don't
- |  bring tangents on how these issues were disclosed in general or other
- |  impacts outside of open source to this list - there are other forums for
- |  those non-open-source-software related discussions.]
- |
- |Yesterday, the US government issued more detailed advisories on their
- |recommendations for moving from certain existing cryptographic algorithms
- |to newer ones.
+========================================================================
+CVE-2026-162426                                      CPAN Security Group
+========================================================================
 
-I want to point out that also hash aka checksum algorithms are
-present in
+         CVE ID:  CVE-2026-162426
 
-  https://csrc.nist.gov/projects/crypto-transitions/timelines
+   Distribution:  Data-Dig
+       Versions:  before 1.001
+       MetaCPAN:  https://metacpan.org/dist/Data-Dig
+       VCS Repo:  https://github.com/tmhall/perl-Data-Dig
 
-to quite some (enormous) extend.
-Regarding algorithms i still look forward for the NIST 2027 round
-with especially FAEST, MQOM and SQIsign (all regarding signatures
-that, for me, say).
 
-I personally still think lots of this is pushing forward hasty
-jumps onto already existing hardware for example, and i as
-a german am still ashamed of how the german and the us agencies
-together used Swiss companies to fool half of the world in using
-backdoored security environments, and all that...
-And it reminds me also of exploding phones delivered by companies
-created years in advance of actual movements, all very fishy, to
-say the least.
+Data::Dig versions before 1.001 for Perl allow a step that names a
+package to call any loaded function or CORE builtin in dig and dig_m
 
-A "Einen guten Rutsch!  Und ein frohes neues Jahr!" i wish from
-Germany
+Description
+-----------
+Data::Dig versions before 1.001 for Perl allow a step that names a
+package to call any loaded function or CORE builtin in dig and dig_m.
 
---steffen
-|
-|Der Kragenbaer,                The moon bear,
-|der holt sich munter           he cheerfully and one by one
-|einen nach dem anderen runter  wa.ks himself off
-|(By Robert Gernhardt)
+Data::Dig walks a chain of methods, hash keys and array indexes,
+stopping at the first undef.
+
+A step taken on an object or a string is called as a method, and
+nothing refuses a name that contains "::". Perl resolves such a name in
+the named package, so a step such as File::Path::remove_tree or
+CORE::readpipe calls that function with the walked value as its
+argument. dig takes every string it reaches as a class name, so no
+object is needed and the strings in decoded JSON are enough.
+
+An attacker who chooses the steps, such as through a dotted field
+selector, can call any function loaded in the process with a value from
+the data. If a string in the data is also theirs, they can run it as a
+shell command or as Perl code.
+
+Problem types
+-------------
+- CWE-470 Use of Externally-Controlled Input to Select Classes or Code
+
+Workarounds
+-----------
+For deployments that cannot upgrade to Data-Dig 1.001, refuse steps
+that contain "::" or "'" before passing them to dig or dig_m.
+
+Solutions
+---------
+Upgrade to Data-Dig 1.001 or later.
+
+References
+----------
+https://github.com/tmhall/perl-Data-Dig/commit/23e1fac993c9d5e30c90415ab5763642eaec16e5.patch
+https://github.com/tmhall/perl-Data-Dig/security/advisories/GHSA-9fh4-fqwc-8j88
+https://metacpan.org/release/TMHALL/Data-Dig-1.001/changes
+
