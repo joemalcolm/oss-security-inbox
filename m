@@ -1,390 +1,56 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/13
-Message-Id: <105E45F7-598C-4733-9862-A4DF885AC48D@stig.io>
-Date: Thu, 31 Dec 2026 15:27:04 +0100
-From: Stig Palmquist <stig@...g.io>
-To: cve-announce@...urity.metacpan.org, oss-security@...ts.openwall.com
-Subject: libnet for Perl (6 CVEs)
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2026/12/31/16
+Message-ID: <115f8fe3-3fff-46b6-850c-3d115ec7bbf9@space.twc.de>
+Date: Thu, 31 Dec 2026 16:10:23 +0100
+From: Stefan Westerfeld <stefan@...ce.twc.de>
+To: oss-security@...ts.openwall.com
+Subject: gst123 0.1.3 through 0.5.0: stack-based buffer overflow in HTTP playlist handling
 Content-Type: text/plain; charset=utf-8
 
-CVE-2026-93469
-  Net::Cmd versions before 3.16 for Perl buffer server responses of any
-  size in memory
+    Hi!
 
-CVE-2026-140091
-  Net::FTP versions before 3.18 for Perl accept an active mode data
-  connection from any peer
+I'm the upstream maintainer of gst123.
 
-CVE-2026-160808
-  Net::FTP versions from 1.28 before 3.19 for Perl accept plaintext
-  replies sent before the TLS handshake as TLS replies in starttls
+I've released gst123 0.5.1 and 1.0.0, which both fix a security
+vulnerability affecting gst123 versions 0.1.3 through 0.5.0.
 
-CVE-2026-160809
-  Net::NNTP versions from 3.03 before 3.19 for Perl continue in
-  plaintext after a failed TLS handshake in new
+A stack-based buffer overflow in HTTP response parsing allows a
+malicious server, or an attacker able to modify network traffic,
+to crash gst123 and potentially execute arbitrary code when a user
+loads a playlist over HTTP using the -@ option.
 
-CVE-2026-160810
-  Net::SMTP versions before 3.19 for Perl allow ESMTP parameter
-  injection via an envelope address containing >
+A crash has been confirmed. Arbitrary code execution has not been
+demonstrated.
 
-CVE-2026-161207
-  Net::Config versions from 1.0607 before 3.19 for Perl run the user's
-  .libnetrc file as Perl code in a set-gid process
+Local playlists and ordinary media URLs are unaffected.
 
+Severity: High (CVSS 3.1: 7.1)
+Identifier: GHSA-cvjc-6qw2-8pxr
+CVE: requested via GitHub, assignment pending
 
-========================================================================
-CVE-2026-93469                                       CPAN Security Group
-========================================================================
+Security advisory:
+https://github.com/swesterfeld/gst123/security/advisories/GHSA-cvjc-6qw2-8pxr
 
-        CVE ID:  CVE-2026-93469
+Standalone fix:
+https://github.com/swesterfeld/gst123/commit/6982eff99686739a86a8e9c590c56bb2c8869c88
 
-  Distribution:  libnet
-      Versions:  before 3.16
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
+Patch:
+https://github.com/swesterfeld/gst123/commit/6982eff99686739a86a8e9c590c56bb2c8869c88.patch
 
-  Distribution:  perl
-      Versions:  from 5.7.2 before 5.45.5
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
+The fix is small and self-contained and should be straightforward
+to backport to older versions.
 
+Please consider updating packaged versions of gst123 to 0.5.1 or 1.0.0,
+or backporting the fix to older supported releases.
 
-Net::Cmd versions before 3.16 for Perl buffer server responses of any
-size in memory
+As a workaround, users can download HTTP playlists with a separate
+tool and load them as local files.
 
-Description
------------
-Net::Cmd versions before 3.16 for Perl buffer server responses of any
-size in memory.
+This vulnerability was reported by the Deus Rex research team.
 
-getline collects data until a line ending arrives, response keeps every
-line of a multiline reply, and read_until_dot keeps every line up to
-the terminating dot when called without a filehandle. None of them has
-a size limit. The timeout only measures inactivity, so it does not stop
-a server that keeps sending.
+I'll follow up with the CVE identifier once it is available.
 
-A malicious server can exhaust the memory of a client built on
-Net::Cmd, such as Net::SMTP, Net::FTP, Net::POP3 or Net::NNTP.
-
-Problem types
--------------
-- CWE-770 Allocation of Resources Without Limits or Throttling
-
-Workarounds
------------
-Install libnet 3.16 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.16 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/3b6f054bfee28c62983e0069eb32f7775ab7df19.patch
-https://github.com/steve-m-hay/perl-libnet/commit/a6caebda645065b2135fcb7e35f7e7f00489b0eb.patch
-https://metacpan.org/release/SHAY/libnet-3.16/changes
-
-Timeline
---------
-- 2026-10-24: Version 3.16 released with fix.
-
-Credits
--------
-Jitka Plesnikova, reporter
-
-
-========================================================================
-CVE-2026-140091                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-140091
-
-  Distribution:  libnet
-      Versions:  before 3.18
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
-
-  Distribution:  perl
-      Versions:  from 5.7.2 before 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-Net::FTP versions before 3.18 for Perl accept an active mode data
-connection from any peer
-
-Description
------------
-Net::FTP versions before 3.18 for Perl accept an active mode data
-connection from any peer.
-
-In active mode the client listens on a port and uses the first
-connection that arrives for the transfer. It does not check that the
-connection comes from the FTP server.
-
-A local user, or a remote host that can reach the port, can connect
-before the server does. They can then supply the contents of a
-downloaded file or receive an uploaded one.
-
-Passive mode, the default since libnet 1.21, is not affected.
-
-Problem types
--------------
-- CWE-940 Improper Verification of Source of a Communication Channel
-
-Workarounds
------------
-Install libnet 3.18 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.18 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/bf71d9dbde01d489549d2a9cf679bfda71fe596e.patch
-https://metacpan.org/release/SHAY/libnet-3.18/changes
-
-Timeline
---------
-- 2026-12-12: Version 3.18 released with fix.
-
-Credits
--------
-Todd Rinaldo, reporter
-
-
-========================================================================
-CVE-2026-160808                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-160808
-
-  Distribution:  libnet
-      Versions:  from 1.28 before 3.19
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
-
-  Distribution:  perl
-      Versions:  from 5.21.5 through 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-Net::FTP versions from 1.28 before 3.19 for Perl accept plaintext
-replies sent before the TLS handshake as TLS replies in starttls
-
-Description
------------
-Net::FTP versions from 1.28 before 3.19 for Perl accept plaintext
-replies sent before the TLS handshake as TLS replies in starttls.
-
-starttls does not discard replies received before the handshake, so
-later commands take them as their own. It also ignores a failure to
-turn on encryption for data connections.
-
-A network attacker can append an error line to the server's plaintext
-reply to AUTH TLS. starttls then returns true but leaves data
-connections unencrypted, and login can return true without sending the
-password.
-
-Problem types
--------------
-- CWE-349 Acceptance of Extraneous Untrusted Data With Trusted Data
-
-Workarounds
------------
-Install libnet 3.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.19 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/73c12a844d33d58feb61bde9aa92bd879376e6ce.patch
-https://metacpan.org/release/SHAY/libnet-3.19/changes
-
-Timeline
---------
-- 2026-12-24: Version 3.19 released with fix.
-
-
-========================================================================
-CVE-2026-160809                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-160809
-
-  Distribution:  libnet
-      Versions:  from 3.03 before 3.19
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
-
-  Distribution:  perl
-      Versions:  from 5.21.7 through 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-Net::NNTP versions from 3.03 before 3.19 for Perl continue in plaintext
-after a failed TLS handshake in new
-
-Description
------------
-Net::NNTP versions from 3.03 before 3.19 for Perl continue in plaintext
-after a failed TLS handshake in new.
-
-With the SSL option, new connects to the server and then starts TLS. If
-the handshake fails on the last host tried, new keeps the open socket
-and returns an unencrypted connection instead of an error. authinfo
-then sends the user name and password in plaintext.
-
-A network attacker can make the handshake fail and answer in place of
-the server to obtain the credentials and to read or modify articles.
-
-Problem types
--------------
-- CWE-636 Not Failing Securely
-- CWE-319 Cleartext Transmission of Sensitive Information
-
-Workarounds
------------
-Install libnet 3.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.19 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/d8aee46c020b5fb497b07f437ad819a775033443.patch
-https://metacpan.org/release/SHAY/libnet-3.19/changes
-
-Timeline
---------
-- 2026-12-24: Version 3.19 released with fix.
-
-
-========================================================================
-CVE-2026-160810                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-160810
-
-  Distribution:  libnet
-      Versions:  before 3.19
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
-
-  Distribution:  perl
-      Versions:  from 5.7.2 through 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-Net::SMTP versions before 3.19 for Perl allow ESMTP parameter injection
-via an envelope address containing >
-
-Description
------------
-Net::SMTP versions before 3.19 for Perl allow ESMTP parameter injection
-via an envelope address containing >.
-
-Methods such as mail and recipient put the address in angle brackets
-without checking it for >. The server reads whatever follows that
-character as ESMTP parameters. No line break is needed.
-
-Example:
-
-  $smtp->mail('user@...mple.org> AUTH=<admin@...mple.org');
-  # MAIL FROM:<user@...mple.org> AUTH=<admin@...mple.org>
-
-An attacker who supplies a sender or recipient address can set
-parameters that the application did not, such as AUTH to name another
-submitter or NOTIFY to suppress bounce messages.
-
-Problem types
--------------
-- CWE-88 Improper Neutralization of Argument Delimiters in a Command
-
-Workarounds
------------
-Install libnet 3.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.19 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/95901cad53bd9e9812f9ebefa0802b00a0ab87c8.patch
-https://metacpan.org/release/SHAY/libnet-3.19/changes
-
-Timeline
---------
-- 2026-12-24: Version 3.19 released with fix.
-
-
-========================================================================
-CVE-2026-161207                                      CPAN Security Group
-========================================================================
-
-        CVE ID:  CVE-2026-161207
-
-  Distribution:  libnet
-      Versions:  from 1.0607 before 3.19
-      MetaCPAN:  https://metacpan.org/dist/libnet
-      VCS Repo:  https://github.com/steve-m-hay/perl-libnet
-
-  Distribution:  perl
-      Versions:  from 5.7.2 through 5.45.6
-      MetaCPAN:  https://metacpan.org/dist/perl
-      VCS Repo:  https://github.com/Perl/perl5
-
-
-Net::Config versions from 1.0607 before 3.19 for Perl run the user's
-.libnetrc file as Perl code in a set-gid process
-
-Description
------------
-Net::Config versions from 1.0607 before 3.19 for Perl run the user's
-.libnetrc file as Perl code in a set-gid process.
-
-When loaded, Net::Config runs .libnetrc from the home directory of the
-user. It skips the file if the real and effective user IDs differ, but
-does not compare the group IDs.
-
-A local user can run arbitrary code with the group privileges of a
-set-gid Perl program that loads Net::Config, directly or through a
-module such as Net::FTP or Net::SMTP.
-
-Problem types
--------------
-- CWE-250 Execution with Unnecessary Privileges
-- CWE-427 Uncontrolled Search Path Element
-
-Workarounds
------------
-Install libnet 3.19 or later into your @INC include path, so it takes
-precedence over the vulnerable core module shipped with Perl.
-
-Solutions
----------
-Upgrade to libnet 3.19 or later.
-
-References
-----------
-https://github.com/steve-m-hay/perl-libnet/commit/886d11f7907a787af00d2b6b0fc2dfc2ff29467c.patch
-https://metacpan.org/release/SHAY/libnet-3.19/changes
-
-Timeline
---------
-- 2026-12-24: Version 3.19 released with fix.
-
+    Cu... Stefan
+-- 
+Stefan Westerfeld, http://space.twc.de/~stefan
 
