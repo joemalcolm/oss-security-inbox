@@ -1,37 +1,27 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/7
-Message-ID: <CADmcvhtgw_=_rXT9ZE9r17+W0A4x-BrgVaTOQc29vM5EdRJYag@mail.gmail.com>
-Date: Fri, 1 Jan 2027 18:09:24 +0100
-From: Andreas Røsdal <andreas.rosdal@...il.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/6
+Message-ID: <azezW9ibKb7ltwoM@einval.com>
+Date: Fri, 1 Jan 2027 14:08:27 +0000
+From: "Andrew M.A. Cater" <amacater@...val.com>
 To: oss-security@...ts.openwall.com
-Subject: Northstar web browser
+Subject: Northstar etc.
 Content-Type: text/plain; charset=utf-8
 
-Hello everyone,
+It's probably instructive to look through the last few days of the
+debian-devel mailing list to see the attitudes expressed by the
+main developer, especially today January 1st.
 
-With reference to the previous email from Aaron Rainbolt about Northstar
-web browser:
+It's amounted to a request directly to a main Debian Account Manager
+who has already effectively said no.
 
-The Northstar web browser is actually a legitimate web browser, and we are
-trying to get the browser included in various Linux distributions.
+Disclaimer: I'm a Debian developer and have been involved with the
+discussion. I've also been mailed privately by interested parties.
+As a member of the Debian Community Team: the most important quality
+in Debian is to be able to work with others cooperatively. Rockstar
+coders - even if at genius level - also need to work within the 
+wider Project.
 
-We believe there is a need for new web browsers on the Internet, and
-alternatives to the Firefox and Google Chrome browser monopoly/duopoly.
+Hope this helps,
 
-Please see the browser project here:
-https://nordstjernen.org/
-
-https://github.com/nordstjernen-web/nordstjernen-sol-browser
-
-At the moment it is difficult to new browser projects to get market access
-to the Linux distributions, and unfortunately we are treated unfairly by
-Debian Linux, and also Mr Aaron Rainbolt as can be seen in his message.
-
-
-The Nordstjernen web browser is available on Windows store and Google play
-store, and has been approved by the review process of those marketplaces:
-https://apps.microsoft.com/detail/9nw8t7w5z4pl
-
-Sincerely,
-Andreas Røsdal
-
+Andrew Cater
+(amacater@...ian.org)
