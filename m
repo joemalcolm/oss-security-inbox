@@ -1,51 +1,35 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/8
-Message-ID: <LmO3lJXL79Awl33iRp5wj-RdqhsD_9jB8SV2q2h-a4TViG_QDZ5C0PkYysKbm7DHWSs4Fc_7SHE3Oisbpc4R4uZe8sSqj6lTioX97AiLJRg=@protonmail.com>
-Date: Fri, 01 Jan 2027 22:04:29 +0000
-From: John Merriam <johnmerriam@...tonmail.com>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/5
+Message-ID: <2b28d75c-0950-9e3d-717a-6fe3388dafd8@apache.org>
+Date: Fri, 01 Jan 2027 18:29:55 +0000
+From: Akira Ajisaka <aajisaka@...che.org>
 To: oss-security@...ts.openwall.com
-Subject: Re: Northstar web browser
+Subject: CVE-2026-102617: Apache Kyuubi: Remote code execution in the Hive JDBC driver 
 Content-Type: text/plain; charset=utf-8
 
-Fair? It is unfair that I don't have a billion dollars.
+Severity: moderate 
 
-Your beliefs should never be allowed to dictate the actions of others.
+Affected versions:
 
-Debian owes you nothing. The Debian developers and maintainers owe you nothing.
+- Apache Kyuubi 1.6.0 through 1.12.0
 
-If Debian were to offer your unknown web browser to their consumers it would give legitimacy to your browser across a very large audience. Your browser has not earned that legitimacy. It would be irresponsible of the Debian community to do anything different than what they have done until your product is proven.
+Description:
 
---
-John Merriam
+When establishing a connection, the Apache Kyuubi Hive JDBC driver reconstructs server-reported exceptions from class names supplied by the remote server, loading and initializing those classes without first verifying their expected type. Successful exploitation could result in arbitrary code execution in the client JVM.
 
+This issue affects Apache Kyuubi: from 1.6.0 through 1.12.0.
 
--------- Original Message --------
-On Friday, 01/01/27 at 15:31 Andreas Røsdal <andreas.rosdal@...il.com> wrote:
-Hello everyone,
+Users are recommended to upgrade to version 1.12.1 or higher, which fixes the issue.
 
-With reference to the previous email from Aaron Rainbolt about Northstar
-web browser:
+Credit:
 
-The Northstar web browser is actually a legitimate web browser, and we are
-trying to get the browser included in various Linux distributions.
+Fushuling (finder)
+RacerZ (finder)
+Fushuling (reporter)
 
-We believe there is a need for new web browsers on the Internet, and
-alternatives to the Firefox and Google Chrome browser monopoly/duopoly.
+References:
 
-Please see the browser project here:
-https://nordstjernen.org/
-
-https://github.com/nordstjernen-web/nordstjernen-sol-browser
-
-At the moment it is difficult to new browser projects to get market access
-to the Linux distributions, and unfortunately we are treated unfairly by
-Debian Linux, and also Mr Aaron Rainbolt as can be seen in his message.
-
-
-The Nordstjernen web browser is available on Windows store and Google play
-store, and has been approved by the review process of those marketplaces:
-https://apps.microsoft.com/detail/9nw8t7w5z4pl
-
-Sincerely,
-Andreas Røsdal
+https://github.com/apache/kyuubi/pull/7769
+https://kyuubi.apache.org
+https://www.cve.org/CVERecord?id=CVE-2026-102617
 
