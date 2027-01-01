@@ -1,35 +1,37 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/5
-Message-ID: <2b28d75c-0950-9e3d-717a-6fe3388dafd8@apache.org>
-Date: Fri, 01 Jan 2027 18:29:55 +0000
-From: Akira Ajisaka <aajisaka@...che.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/3
+Message-ID: <68d17457-dbd5-45e5-823a-b594ba511d75@oracle.com>
+Date: Fri, 1 Jan 2027 11:46:51 -0800
+From: Alan Coopersmith <alan.coopersmith@...cle.com>
 To: oss-security@...ts.openwall.com
-Subject: CVE-2026-102617: Apache Kyuubi: Remote code execution in the Hive JDBC driver 
+Subject: CPython [CVE-2026-159501] asyncio.StreamWriter.start_tls() reads plaintext buffered before a client-side TLS upgrade as TLS-protected data
 Content-Type: text/plain; charset=utf-8
 
-Severity: moderate 
 
-Affected versions:
 
-- Apache Kyuubi 1.6.0 through 1.12.0
 
-Description:
+-------- Forwarded Message --------
+Subject: 	[Security-announce][CVE-2026-159501] asyncio.StreamWriter.start_tls() reads plaintext buffered before a client-side TLS upgrade as TLS-protected data
+Date: 	Mon, 28 Dec 2026 18:37:22 +0000
+From: 	Stan Ulbrych via Security-announce <security-announce@...hon.org>
+Reply-To: 	security-sig@...hon.org
+To: 	security-announce@...hon.org
+CC: 	Stan Ulbrych <stanulbrych@...il.com>
 
-When establishing a connection, the Apache Kyuubi Hive JDBC driver reconstructs server-reported exceptions from class names supplied by the remote server, loading and initializing those classes without first verifying their expected type. Successful exploitation could result in arbitrary code execution in the client JVM.
+There is a MEDIUM severity vulnerability affecting CPython.
 
-This issue affects Apache Kyuubi: from 1.6.0 through 1.12.0.
+When a client upgraded a connection to TLS with asyncio.StreamWriter.start_tls(), data that was received before the upgrade but not yet read stayed in the asyncio.StreamReader buffer. Later reads returned that data as if it had been received over TLS. An attacker able to modify the plaintext part of the connection could append data to the server's reply before the handshake, and the application would read it after the handshake as coming from the authenticated server.
 
-Users are recommended to upgrade to version 1.12.1 or higher, which fixes the issue.
+With the fix, any leftover plaintext now makes the handshake fail. Only the client side of the asyncio streams API is affected.
 
-Credit:
+Please see the linked CVE ID for the latest information on affected versions:
 
-Fushuling (finder)
-RacerZ (finder)
-Fushuling (reporter)
+* https://www.cve.org/CVERecord?id=CVE-2026-159501
+* https://github.com/python/cpython/pull/164496
 
-References:
+-- 
+Stan Ulbrych  (<https://stan.ulbrych.org>)
 
-https://github.com/apache/kyuubi/pull/7769
-https://kyuubi.apache.org
-https://www.cve.org/CVERecord?id=CVE-2026-102617
-
+_______________________________________________
+Security-announce mailing list -- security-announce@...hon.org
+https://mail.python.org/mailman3//lists/security-announce.python.org
