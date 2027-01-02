@@ -1,60 +1,45 @@
 X-Archive-Source: openwall-scrape
-X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/01/10
-Message-ID: <87qzevvjk6.fsf@gentoo.org>
-Date: Fri, 01 Jan 2027 22:44:09 +0000
-From: Sam James <sam@...too.org>
+X-Archive-Source-URL: https://www.openwall.com/lists/oss-security/2027/01/02/2
+Message-ID: <4e44f087-c3c6-44a5-b85d-8363680fbfb7@mrkva.eu>
+Date: Sat, 2 Jan 2027 05:22:02 +0100
+From: Radek Pilar <mrkva@...va.eu>
 To: oss-security@...ts.openwall.com
-Subject: Re: Qt 5.9 to 6.12.1: TLS certificate check can be bypassed for IPv6 addresses
+Subject: Secureboot bypass using shim >=15.7
 Content-Type: text/plain; charset=utf-8
 
-Mohammed al-Ramadany <me@...jective.work> writes:
+Happy new year everyone!
+shim since version 15.7 can be used to bypass UEFI Secure Boot, assuming 
+attacker has root/Administrator access on system not booted using shim.
 
-> Hello,
->
-> when a Qt program connects to an IPv6 address, somebody on the network
-> path can pose as the server. Qt 5.9 to 6.12.1 are affected. There is no
-> fix yet, but a patch is attached.
->
-> All they need is a certificate for an IPv6 address of their own, with
-> that address in the CN. GlobalSign, DigiCert and SSL.com issue such
-> certificates, one of each is attached. Let's Encrypt does not, it leaves
-> the CN empty.
->
-> The name check of Qt 6.12.1 accepts all three for ::1 and every other
-> IPv6 address I tried. QUrl::toAce() turns any IPv6 address into an empty
-> string, so isMatchingHostname() in qsslsocket.cpp finds the two equal.
->
-> In a test with my own CA, Nextcloud's nextcloudcmd sent its user name and
-> password to such a server.
->
-> Qt has known since 24 December (INC-12875). There is no CVE number yet.
+The issue is quite trivial:
+     0. Attacker with superuser access sets non-volatile MokListRT EFI 
+variable with their certificate.
+     1. efi_main() calls load_unbundled_trust() before calling 
+import_mok_state()
+     2. load_unbundled_trust() reads shim_certificate_0.efi from the ESP 
+and verifies it via verify_image() -> check_allowlist().
+     3. check_allowlist() checks the image signature against db, and 
+MokListRT via check_db_cert() / check_db_hash(). But that happens before 
+MokListRT variable gets created/checked in import_mok_state().
+     4. Because of this the signature verification succeeds and the 
+certificate from .db section in shim_certificate_0.efi gets imported.
+     5. efi_main deletes planted MokListRT (making it necessary to the 
+set the variable from trusted OS again).
+     6. Shim continues the boot and verifies next stage against the 
+certificates/hashes it has (including the certificate loaded from 
+shim_certificate_0.efi). It also might be possible to gain persistence 
+here by writing to MokList, but I haven't verified this.
 
-I think it's fair to note that Thiago did respond the other day, and
-said they acknowledge your report, they think it's a real issue (though
-with low severity), and that the relevant people were not in the office
-yet to handle it.
+The biggest mitigating factor for this vulnerability is that it needs 
+superuser (root/Administrator) access for OS not booted using shim 
+(because once shim sets MokListRT it cannot get overwritten).
 
->
-> Found and tested by AI agents working for me.
->
-> Regards,
-> Mohammed
+This means setups that use their custom Secure Boot keys are mostly not 
+vulnerable (unless they also sign a shim binary) - however setups using 
+standard Microsoft signed keys are.
 
-qt_ipv6_certificate_fix.diff:
---- a/src/network/ssl/qsslsocket.cpp
-+++ b/src/network/ssl/qsslsocket.cpp
-@@ -3032,6 +3032,12 @@
-     }
- 
-     const QString lowerPeerName = QString::fromLatin1(QUrl::toAce(peerName));
-+    // toAce() returns an empty string for anything that is not a valid host
-+    // name, for example an IPv6 address. It would also do so for a common name
-+    // like "Some Company", and the two empty strings would match.
-+    if (lowerPeerName.isEmpty())
-+        return false;
-+
-     const QStringList commonNames = cert.subjectInfo(QSslCertificate::CommonName);
- 
-     for (const QString &commonName : commonNames) {
+Instructions how to put everything together are on:
+https://github.com/Mrkvak/secureboot-bypass/
 
-Download attachment "signature.asc" of type "application/pgp-signature" (419 bytes)
+Regards
+Radek Pilar
